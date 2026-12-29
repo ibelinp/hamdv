@@ -7,21 +7,21 @@ if(UNIX AND NOT APPLE)
     foreach(size 16 24 32 48)
         install(FILES icon/Windows/${size}.png
             DESTINATION ${ICON_INSTALL_PREFIX}/${size}x${size}/apps
-            RENAME freedv.png)
+            RENAME hamdv.png)
     endforeach(size)
     foreach(size 64 96 128 256 512)
         install(FILES icon/Linux/${size}.png
             DESTINATION ${ICON_INSTALL_PREFIX}/${size}x${size}/apps
-            RENAME freedv.png)
+            RENAME hamdv.png)
     endforeach(size)
 
     set(DESKTOP_INSTALL_DIR ${CMAKE_INSTALL_PREFIX}/share/applications
         CACHE PATH "Location to install desktop files.")
-    install(FILES freedv.desktop
+    install(FILES hamdv.desktop
         DESTINATION ${DESKTOP_INSTALL_DIR})
 
     # AppStream metadata, for software centres.
     include(GNUInstallDirs)
-    install(FILES org.freedv.FreeDV.metainfo.xml
+    install(FILES io.github.ibelinp.HamDV.metainfo.xml
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/metainfo)
 endif(UNIX AND NOT APPLE)

@@ -1,4 +1,17 @@
-# Building FreeDV GUI
+# HamDV
+
+HamDV is a digital voice program for amateur radio, for Windows, macOS and Linux. It is a fork of
+[FreeDV GUI](https://github.com/freedv/freedv-gui) that keeps its radio control, sound card handling and
+RADE V2 mode, and adds the NORA V2 and Mondrian voice modes. It installs alongside FreeDV, with settings of
+its own. It isn't made or supported by the FreeDV project.
+
+  * [User Manual](USER_MANUAL.md)
+  * [Adding a voice mode](src/vocoders/README.md)
+  * Problems and requests: https://github.com/ibelinp/hamdv/issues
+
+HamDV is distributed under the same licence as FreeDV GUI: see [COPYING](COPYING).
+
+# Building HamDV
 
 This document describes how to build the FreeDV GUI program for various operating systems.  FreeDV GUI is developed on Ubuntu Linux, and then cross compiled for Windows using Fedora Linux (Fedora has great cross compiling support) and Docker.
 
@@ -15,8 +28,8 @@ This document describes how to build the FreeDV GUI program for various operatin
   libwxgtk3.2-dev libhamlib-dev libasound2-dev libao-dev \
   libgsm1-dev libsndfile1-dev cmake module-assistant build-essential \
   autoconf automake libtool libebur128-dev gettext libssl-dev
-  $ git clone https://github.com/freedv/freedv-gui.git
-  $ cd freedv-gui
+  $ git clone https://github.com/ibelinp/hamdv.git
+  $ cd hamdv
 
   (if using pipewire/PulseAudio -- recommended and the default) 
   $ sudo apt install libpulse-dev pulseaudio-utils
@@ -34,8 +47,8 @@ This document describes how to build the FreeDV GUI program for various operatin
   $ sudo dnf install cmake wxGTK3-devel \
     libsndfile-devel speexdsp-devel hamlib-devel alsa-lib-devel libao-devel \
     gsm-devel gcc-c++ sox autoconf automake libtool libebur128-devel gettext openssl-devel
-  $ git clone https://github.com/freedv/freedv-gui.git
-  $ cd freedv-gui
+  $ git clone https://github.com/ibelinp/hamdv.git
+  $ cd hamdv
 
   (if using pipewire/PulseAudio -- default and recommended)
   $ sudo dnf install pulseaudio-libs-devel pulseaudio-utils
@@ -60,7 +73,7 @@ This document describes how to build the FreeDV GUI program for various operatin
    (rade-venv) $ pwd
    /home/<user>/freedv-gui/build_linux
    (rade-venv) $ export GDK_BACKEND=x11 # optional, see (*) below
-   (rade-venv) $ src/freedv
+   (rade-venv) $ src/hamdv
    ```
 
 (*) If your Linux distribution and/or desktop environment uses Wayland, FreeDV will always open in the middle 
@@ -170,7 +183,7 @@ $ brew install automake libtool git sox cmake wget pkgconf gettext
 ```
 
 Once the dependencies are installed, you can then run the `build_osx.sh` script inside the source tree to build
-FreeDV and associated libraries (codec2, hamlib). A FreeDV.app app bundle will be created inside the build_osx/src
+FreeDV and associated libraries (codec2, hamlib). A HamDV.app app bundle will be created inside the build_osx/src
 folder which can be copied to your system's Applications folder.
 
 *Note: for distribution, code signing is required. The following commands can be run to enable this:*

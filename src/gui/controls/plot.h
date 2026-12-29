@@ -131,6 +131,15 @@ class PlotPanel : public wxPanel
         
         void setSync(bool sync) { sync_ = sync; }
         void setMistuneState(MistuneState state) { mistuneState_ = state; }
+
+        // The part of the band the mode in use takes up, marked on the
+        // spectrum and waterfall. Both 0: not marked.
+        void setPassband(float lowHz, float highHz)
+        {
+            passbandLowHz_ = lowHz;
+            passbandHighHz_ = highHz;
+        }
+
         void addOffset(float offset)
         {
             rxOffsets_.push_back(offset);
@@ -168,12 +177,18 @@ class PlotPanel : public wxPanel
         std::deque<float> rxOffsets_;
         bool        sync_;
         MistuneState mistuneState_;
+        float       passbandLowHz_;
+        float       passbandHighHz_;
 
         // The RX tuning indicator, at the top of the spectrum and waterfall:
         // where the modem is tuned (rxFreqHz plus the averaged offset, green
         // with sync, orange without), ">>>" or "<<<" beside it when the signal
         // is mistuned, and rxFreqHz itself in red. dataX0 is the x of 0 Hz.
         void drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0);
+
+        // Dashed lines at both ends of the band set by setPassband(), moved
+        // along with the frequency tuned to, from y0 to y1.
+        void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0, int y0, int y1);
 
         virtual bool repaintAll_(wxPaintEvent&) { return true; }
         

@@ -346,13 +346,13 @@ function Test-RadeLoss {
     $recordProcess.StartInfo = $recordPsi
     [void]$recordProcess.Start()
 
-    # Start freedv.exe in TX mode
+    # Start hamdv.exe in TX mode
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.CreateNoWindow = $true
     $psi.UseShellExecute = $false
     $psi.RedirectStandardError = $true
     $psi.RedirectStandardOutput = $true
-    $psi.FileName = "$current_loc\freedv.exe"
+    $psi.FileName = "$current_loc\hamdv.exe"
     $psi.WorkingDirectory = $current_loc
     $psi.Arguments = @("/f $quoted_tmp_filename /ut tx /utmode RADEV2 /txfile `"$current_loc\tx_in.wav`" /txfeaturefile `"$current_loc\txfeatures.f32`"")
 

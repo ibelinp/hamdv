@@ -515,12 +515,12 @@ msgid "Enable Time-Out Timer (TOT):"
 msgstr "Aktivera Time-Out Timer (TOT):"
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "When enabled, FreeDV will automatically stop transmitting after the configured time period has elapsed."
-msgstr "När den är aktiverad kommer FreeDV automatiskt att sluta sända efter att den konfigurerade tidsperioden har förflutit."
+msgid "When enabled, HamDV will automatically stop transmitting after the configured time period has elapsed."
+msgstr "När den är aktiverad kommer HamDV automatiskt att sluta sända efter att den konfigurerade tidsperioden har förflutit."
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "The number of seconds FreeDV will transmit before automatically dropping back to receive."
-msgstr "Antalet sekunder som FreeDV kommer att sända innan den automatiskt faller tillbaka för att ta emot."
+msgid "The number of seconds HamDV will transmit before automatically dropping back to receive."
+msgstr "Antalet sekunder som HamDV kommer att sända innan den automatiskt faller tillbaka för att ta emot."
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "seconds"
@@ -551,8 +551,8 @@ msgid "Save and restore the frequency on start and stop"
 msgstr "Spara och återställ frekvensen vid start och stopp"
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "When checked, Start sets the radio to the frequency FreeDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, FreeDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."
-msgstr "När det är markerat ställer Start in radion på den frekvens som FreeDV användes senast, och Stop återställer radion till den frekvens och det läge den hade före start. När avmarkerat visar FreeDV radions aktuella frekvens på Start och lämnar radion där den är på Stop."
+msgid "When checked, Start sets the radio to the frequency HamDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, HamDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."
+msgstr "När det är markerat ställer Start in radion på den frekvens som HamDV användes senast, och Stop återställer radion till den frekvens och det läge den hade före start. När avmarkerat visar HamDV radions aktuella frekvens på Start och lämnar radion där den är på Stop."
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Frequency entry in kHz"
@@ -877,8 +877,8 @@ msgid "Settings"
 msgstr "Inställningar"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "FreeDV Setup Wizard"
-msgstr "FreeDV-installationsguiden"
+msgid "HamDV Setup Wizard"
+msgstr "HamDV-installationsguiden"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 msgid "< Previous"
@@ -1033,8 +1033,8 @@ msgstr "seriell port PTT (%s)"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 #, c-format
-msgid "rig control (%s is not supported by FreeDV)"
-msgstr "riggkontroll (%s stöds inte av FreeDV)"
+msgid "rig control (%s is not supported by HamDV)"
+msgstr "riggkontroll (%s stöds inte av HamDV)"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 msgid "callsign"
@@ -1572,8 +1572,8 @@ msgid "Application Expired"
 msgstr "Ansökan har löpt ut"
 
 #: src/main.cpp
-msgid "This version of FreeDV has expired. Please download a new version from freedv.org."
-msgstr "Denna version av FreeDV har upphört att gälla. Ladda ner en ny version från freedv.org."
+msgid "This version of HamDV has expired. Please download a new version from github.com/ibelinp/hamdv."
+msgstr "Denna version av HamDV har upphört att gälla. Ladda ner en ny version från github.com/ibelinp/hamdv."
 
 #: src/main.cpp src/ongui.cpp
 msgid "Radio Freq. (kHz)"
@@ -1741,8 +1741,8 @@ msgid "Reporting requires a valid callsign and grid square in Tools->Settings. R
 msgstr "Rapportering kräver en giltig anropssignal och lokatorruta i Verktyg->Inställningar. Rapportering kommer att inaktiveras."
 
 #: src/main.cpp
-msgid "Microphone permissions must be granted to FreeDV for it to function properly."
-msgstr "Mikrofonbehörigheter måste ges till FreeDV för att det ska fungera korrekt."
+msgid "Microphone permissions must be granted to HamDV for it to function properly."
+msgstr "Mikrofonbehörigheter måste ges till HamDV för att det ska fungera korrekt."
 
 #: src/main.cpp
 msgid "&Stop Modem"
@@ -1805,12 +1805,12 @@ msgid ""
 "The following microphone/speaker devices are set to a sample rate below the recommended minimum of %d Hz:\n"
 "%s\n"
 "\n"
-"FreeDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."
+"HamDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."
 msgstr ""
 "Följande mikrofon-/högtalarenheter är inställda på en samplingsfrekvens under det rekommenderade minimum av %d Hz:\n"
 "%s\n"
 "\n"
-"FreeDV kommer fortfarande att fungera, men talet kommer att låta dämpat för dig eller för andra stationer, beroende på vilken enhet det är. Om din enhet stöder en samplingsfrekvens högre än 16 kHz, överväg att aktivera den."
+"HamDV kommer fortfarande att fungera, men talet kommer att låta dämpat för dig eller för andra stationer, beroende på vilken enhet det är. Om din enhet stöder en samplingsfrekvens högre än 16 kHz, överväg att aktivera den."
 
 #: src/main.cpp
 msgid "Low Sample Rate"
@@ -1848,7 +1848,7 @@ msgstr "Ett fel uppstod vid bearbetning av ljud: %s"
 #: src/ongui.cpp
 #, c-format
 msgid ""
-"FreeDV GUI %s\n"
+"HamDV GUI %s\n"
 "\n"
 "For Help and Support visit: http://freedv.org\n"
 "\n"
@@ -1860,7 +1860,7 @@ msgid ""
 "freedv-gui git hash: %s\n"
 "Using %s\n"
 msgstr ""
-"FreeDV GUI %s\n"
+"HamDV GUI %s\n"
 "\n"
 "För hjälp och support besök: http://freedv.org\n"
 "\n"
@@ -1882,8 +1882,8 @@ msgid "unk"
 msgstr "okänd"
 
 #: src/ongui.cpp
-msgid "The radio's model is empty. This is likely due to changes in Hamlib between FreeDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."
-msgstr "Radions modell är tom. Detta beror sannolikt på förändringar i Hamlib mellan FreeDV-släpp. Klicka på Stoppa modem, dubbelkolla dina CAT-inställningar och tryck på Start Modem igen."
+msgid "The radio's model is empty. This is likely due to changes in Hamlib between HamDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."
+msgstr "Radions modell är tom. Detta beror sannolikt på förändringar i Hamlib mellan HamDV-släpp. Klicka på Stoppa modem, dubbelkolla dina CAT-inställningar och tryck på Start Modem igen."
 
 #. TRANSLATORS: %s is the error message returned by Hamlib.
 #: src/ongui.cpp
@@ -1998,16 +1998,16 @@ msgid "&Delete %s%s from list"
 msgstr "&Radera %s%s från listan"
 
 #: src/ongui.cpp
-msgid "Export FreeDV Configuration"
-msgstr "Exportera FreeDV-konfiguration"
+msgid "Export HamDV Configuration"
+msgstr "Exportera HamDV-konfiguration"
 
 #: src/ongui.cpp
-msgid "FreeDV configuration files (*.conf)"
-msgstr "FreeDV-konfigurationsfiler (*.conf)"
+msgid "HamDV configuration files (*.conf)"
+msgstr "HamDV-konfigurationsfiler (*.conf)"
 
 #: src/ongui.cpp
-msgid "Import FreeDV Configuration"
-msgstr "Importera FreeDV-konfiguration"
+msgid "Import HamDV Configuration"
+msgstr "Importera HamDV-konfiguration"
 
 #: src/ongui.cpp
 msgid "Import Error"
@@ -2018,12 +2018,12 @@ msgid "The selected file does not exist."
 msgstr "Den valda filen finns inte."
 
 #: src/ongui.cpp
-msgid "The selected file could not be parsed as a FreeDV configuration."
-msgstr "Den valda filen kunde inte tolkas som en FreeDV-konfiguration."
+msgid "The selected file could not be parsed as a HamDV configuration."
+msgstr "Den valda filen kunde inte tolkas som en HamDV-konfiguration."
 
 #: src/ongui.cpp
-msgid "This will load the default FreeDV configuration. Are you sure?"
-msgstr "Detta kommer att ladda standard FreeDV-konfigurationen. Är du säker?"
+msgid "This will load the default HamDV configuration. Are you sure?"
+msgstr "Detta kommer att ladda standard HamDV-konfigurationen. Är du säker?"
 
 #: src/ongui.cpp
 msgid "Load Default Configuration"
@@ -2088,8 +2088,8 @@ msgid " point "
 msgstr " punkt "
 
 #: src/topFrame.cpp
-msgid "Always keeps FreeDV above other windows"
-msgstr "Håller alltid FreeDV ovanför andra fönster"
+msgid "Always keeps HamDV above other windows"
+msgstr "Håller alltid HamDV ovanför andra fönster"
 
 #: src/topFrame.cpp
 msgid "Keep &On Top"
@@ -2112,16 +2112,16 @@ msgid "&Edit Settings...\tCTRL-,"
 msgstr "&Redigera inställningar...\tCTRL-,"
 
 #: src/topFrame.cpp
-msgid "Miscellaneous FreeDV configuration options"
-msgstr "Diverse FreeDV-konfigurationsalternativ"
+msgid "Miscellaneous HamDV configuration options"
+msgstr "Diverse HamDV-konfigurationsalternativ"
 
 #: src/topFrame.cpp
 msgid "&Edit Settings..."
 msgstr "&Redigera inställningar..."
 
 #: src/topFrame.cpp
-msgid "Re-run the FreeDV Setup Wizard"
-msgstr "Kör om FreeDV Setup Wizard"
+msgid "Re-run the HamDV Setup Wizard"
+msgstr "Kör om HamDV Setup Wizard"
 
 #: src/topFrame.cpp
 msgid "Setup &Wizard..."
@@ -2132,24 +2132,24 @@ msgid "&Export Configuration..."
 msgstr "&Exportera konfiguration..."
 
 #: src/topFrame.cpp
-msgid "Exports the current FreeDV configuration to a file"
-msgstr "Exporterar den aktuella FreeDV-konfigurationen till en fil"
+msgid "Exports the current HamDV configuration to a file"
+msgstr "Exporterar den aktuella HamDV-konfigurationen till en fil"
 
 #: src/topFrame.cpp
 msgid "&Use Configuration..."
 msgstr "&Använd konfiguration..."
 
 #: src/topFrame.cpp
-msgid "Loads a FreeDV configuration from a file"
-msgstr "Laddar en FreeDV-konfiguration från en fil"
+msgid "Loads a HamDV configuration from a file"
+msgstr "Laddar en HamDV-konfiguration från en fil"
 
 #: src/topFrame.cpp
 msgid "Load &Default Configuration"
 msgstr "Ladda &Standardkonfiguration"
 
 #: src/topFrame.cpp
-msgid "Resets FreeDV to its default configuration"
-msgstr "Återställer FreeDV till dess standardkonfiguration"
+msgid "Resets HamDV to its default configuration"
+msgstr "Återställer HamDV till dess standardkonfiguration"
 
 #: src/topFrame.cpp
 msgid "&Settings"
@@ -2188,12 +2188,12 @@ msgid "&Check for Updates"
 msgstr "&Sök efter uppdateringar"
 
 #: src/topFrame.cpp
-msgid "Checks for updates to FreeDV"
-msgstr "Söker efter uppdateringar av FreeDV"
+msgid "Checks for updates to HamDV"
+msgstr "Söker efter uppdateringar av HamDV"
 
 #: src/topFrame.cpp
-msgid "&About FreeDV"
-msgstr "&Om FreeDV"
+msgid "&About HamDV"
+msgstr "&Om HamDV"
 
 #: src/topFrame.cpp
 msgid "About this program"
@@ -2212,8 +2212,8 @@ msgid "&Get Assistance"
 msgstr "&Få hjälp"
 
 #: src/topFrame.cpp
-msgid "Gets assistance with FreeDV setup"
-msgstr "Får hjälp med FreeDV-installation"
+msgid "Gets assistance with HamDV setup"
+msgstr "Får hjälp med HamDV-installation"
 
 #: src/topFrame.cpp
 msgid "&Help"
@@ -2364,8 +2364,8 @@ msgid "Switch between Receive and Transmit. Right-click for additional options."
 msgstr "Växla mellan mottagning och sändning. Högerklicka för fler alternativ."
 
 #: src/topFrame.h
-msgid "FreeDV "
-msgstr "FreeDV "
+msgid "HamDV "
+msgstr "HamDV "
 
 #: src/util.cpp
 #, c-format

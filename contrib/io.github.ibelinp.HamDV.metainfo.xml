@@ -1,41 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.freedv.FreeDV</id>
+  <id>io.github.ibelinp.HamDV</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LGPL-2.1-only</project_license>
-  <name>FreeDV</name>
+  <name>HamDV</name>
   <summary>Digital voice for HF radio</summary>
   <description>
     <p>
-      FreeDV is a digital voice mode for amateur (ham) radio. Connected to an
+      HamDV is a digital voice program for amateur (ham) radio. Connected to an
       HF transceiver through a sound card, it encodes your voice into a signal
       that fits in an ordinary SSB channel, and decodes the signals of other
-      FreeDV stations.
+      stations. It is based on FreeDV GUI.
     </p>
     <p>Features:</p>
     <ul>
       <li>RADE, a machine learning based mode that works at low signal-to-noise ratios</li>
+      <li>NORA V2 and Mondrian voice modes</li>
       <li>Rig control through Hamlib, and push-to-talk through serial ports</li>
       <li>Spectrum and waterfall displays</li>
-      <li>Reporting to FreeDV Reporter and PSK Reporter</li>
+      <li>Reporting to FreeDV Reporter, HamDV and PSK Reporter</li>
       <li>A voice keyer, and recording and playback of audio</li>
     </ul>
   </description>
-  <launchable type="desktop-id">freedv.desktop</launchable>
+  <launchable type="desktop-id">hamdv.desktop</launchable>
   <provides>
-    <binary>freedv</binary>
+    <binary>hamdv</binary>
   </provides>
-  <url type="homepage">https://freedv.org</url>
-  <url type="bugtracker">https://github.com/freedv/freedv-gui/issues</url>
-  <url type="help">https://github.com/freedv/freedv-gui/blob/master/USER_MANUAL.md</url>
-  <url type="vcs-browser">https://github.com/freedv/freedv-gui</url>
-  <developer id="org.freedv">
-    <name>The FreeDV project</name>
+  <url type="homepage">https://github.com/ibelinp/hamdv</url>
+  <url type="bugtracker">https://github.com/ibelinp/hamdv/issues</url>
+  <url type="help">https://github.com/ibelinp/hamdv/blob/master/USER_MANUAL.md</url>
+  <url type="vcs-browser">https://github.com/ibelinp/hamdv</url>
+  <developer id="io.github.ibelinp">
+    <name>HamDV</name>
   </developer>
   <screenshots>
     <screenshot type="default">
       <caption>The main window, with the spectrum and waterfall</caption>
-      <image>https://raw.githubusercontent.com/freedv/freedv-gui/master/contrib/multiple_panes.png</image>
+      <image>https://raw.githubusercontent.com/ibelinp/hamdv/master/contrib/multiple_panes.png</image>
     </screenshot>
   </screenshots>
   <categories>
@@ -43,7 +44,6 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="2.4.1" date="2026-10-30"/>
-    <release version="2.4.0" date="2026-08-25"/>
+    <release version="3.0.1" date="2026-12-29"/>
   </releases>
 </component>

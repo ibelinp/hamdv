@@ -186,6 +186,8 @@ class TopFrame : public wxFrame
         virtual void OnHelpManual( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnCheckSNRClick( wxCommandEvent& event ) { event.Skip(); }
 
+        virtual void OnChooseMode( wxCommandEvent& event ) { event.Skip(); }
+        virtual void OnChooseModeUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnTogBtnOnOff( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnTogBtnAnalogClick( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnTogBtnVoiceKeyerClick( wxCommandEvent& event ) { event.Skip(); }
@@ -247,6 +249,7 @@ class TopFrame : public wxFrame
         void setVoiceKeyerButtonLabel_(wxString filename);
         
     public:
+        wxChoice*       m_choiceMode;
         wxToggleButton* m_togBtnOnOff;
         wxToggleButton* m_togBtnAnalog;
         wxToggleButton* m_togBtnVoiceKeyer;
@@ -259,7 +262,7 @@ class TopFrame : public wxFrame
         wxStaticBox*  m_txLevelBox;
         wxStaticBox* micSpeakerBox;
 
-        TopFrame( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("FreeDV "), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize(561,300 ), long style = wxDEFAULT_FRAME_STYLE|wxRESIZE_BORDER );
+        TopFrame( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("HamDV "), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize(561,300 ), long style = wxDEFAULT_FRAME_STYLE|wxRESIZE_BORDER );
 
         ~TopFrame();
 };

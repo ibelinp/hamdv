@@ -516,12 +516,12 @@ msgid "Enable Time-Out Timer (TOT):"
 msgstr "Iespējot noildzes taimeri (TOT):"
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "When enabled, FreeDV will automatically stop transmitting after the configured time period has elapsed."
-msgstr "Ja iespējots, FreeDV automātiski pārtrauks raidīšanu pēc iestatītā laika perioda beigām."
+msgid "When enabled, HamDV will automatically stop transmitting after the configured time period has elapsed."
+msgstr "Ja iespējots, HamDV automātiski pārtrauks raidīšanu pēc iestatītā laika perioda beigām."
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "The number of seconds FreeDV will transmit before automatically dropping back to receive."
-msgstr "Sekunžu skaits, cik ilgi FreeDV raidīs, pirms automātiski pārslēgsies atpakaļ uz uztveršanu."
+msgid "The number of seconds HamDV will transmit before automatically dropping back to receive."
+msgstr "Sekunžu skaits, cik ilgi HamDV raidīs, pirms automātiski pārslēgsies atpakaļ uz uztveršanu."
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "seconds"
@@ -552,8 +552,8 @@ msgid "Save and restore the frequency on start and stop"
 msgstr "Saglabāt un atjaunot frekvenci startējot un apturot"
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "When checked, Start sets the radio to the frequency FreeDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, FreeDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."
-msgstr "Ja atzīmēts, Start iestata radio uz frekvenci, ko FreeDV izmantoja pēdējoreiz, un Stop atgriež radio uz frekvenci un režīmu, kāds bija pirms Start. Ja nav atzīmēts, FreeDV startējot parāda radio pašreizējo frekvenci un apturot atstāj radio esošajā stāvoklī."
+msgid "When checked, Start sets the radio to the frequency HamDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, HamDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."
+msgstr "Ja atzīmēts, Start iestata radio uz frekvenci, ko HamDV izmantoja pēdējoreiz, un Stop atgriež radio uz frekvenci un režīmu, kāds bija pirms Start. Ja nav atzīmēts, HamDV startējot parāda radio pašreizējo frekvenci un apturot atstāj radio esošajā stāvoklī."
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Frequency entry in kHz"
@@ -878,8 +878,8 @@ msgid "Settings"
 msgstr "Iestatījumi"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "FreeDV Setup Wizard"
-msgstr "FreeDV iestatīšanas vednis"
+msgid "HamDV Setup Wizard"
+msgstr "HamDV iestatīšanas vednis"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 msgid "< Previous"
@@ -1034,8 +1034,8 @@ msgstr "seriālā porta PTT (%s)"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 #, c-format
-msgid "rig control (%s is not supported by FreeDV)"
-msgstr "raiduztvērēja vadība (FreeDV neatbalsta %s)"
+msgid "rig control (%s is not supported by HamDV)"
+msgstr "raiduztvērēja vadība (HamDV neatbalsta %s)"
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 msgid "callsign"
@@ -1574,8 +1574,8 @@ msgid "Application Expired"
 msgstr "Lietojumprogrammas derīguma termiņš beidzies"
 
 #: src/main.cpp
-msgid "This version of FreeDV has expired. Please download a new version from freedv.org."
-msgstr "Šīs FreeDV versijas derīguma termiņš ir beidzies. Lūdzu, lejupielādējiet jaunu versiju no freedv.org."
+msgid "This version of HamDV has expired. Please download a new version from github.com/ibelinp/hamdv."
+msgstr "Šīs HamDV versijas derīguma termiņš ir beidzies. Lūdzu, lejupielādējiet jaunu versiju no github.com/ibelinp/hamdv."
 
 #: src/main.cpp src/ongui.cpp
 msgid "Radio Freq. (kHz)"
@@ -1743,8 +1743,8 @@ msgid "Reporting requires a valid callsign and grid square in Tools->Settings. R
 msgstr "Ziņošanai nepieciešams derīgs izsaukuma signāls un režģa kvadrāts sadaļā Rīki->Iestatījumi. Ziņošana tiks atspējota."
 
 #: src/main.cpp
-msgid "Microphone permissions must be granted to FreeDV for it to function properly."
-msgstr "FreeDV ir jāpiešķir mikrofona atļaujas, lai tas darbotos pareizi."
+msgid "Microphone permissions must be granted to HamDV for it to function properly."
+msgstr "HamDV ir jāpiešķir mikrofona atļaujas, lai tas darbotos pareizi."
 
 #: src/main.cpp
 msgid "&Stop Modem"
@@ -1807,12 +1807,12 @@ msgid ""
 "The following microphone/speaker devices are set to a sample rate below the recommended minimum of %d Hz:\n"
 "%s\n"
 "\n"
-"FreeDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."
+"HamDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."
 msgstr ""
 "Šīm mikrofona/skaļruņa ierīcēm ir iestatīta iztveršanas frekvence, kas ir zemāka par ieteicamo minimālo %d Hz:\n"
 "%s\n"
 "\n"
-"FreeDV joprojām darbosies, bet runa jums vai citām stacijām skanēs neskaidri atkarībā no tā, kura ierīce tā ir. Ja jūsu ierīce atbalsta iztveršanas frekvenci, kas ir lielāka par 16 kHz, apsveriet iespēju to iespējot."
+"HamDV joprojām darbosies, bet runa jums vai citām stacijām skanēs neskaidri atkarībā no tā, kura ierīce tā ir. Ja jūsu ierīce atbalsta iztveršanas frekvenci, kas ir lielāka par 16 kHz, apsveriet iespēju to iespējot."
 
 #: src/main.cpp
 msgid "Low Sample Rate"
@@ -1850,7 +1850,7 @@ msgstr "Apstrādājot audio, radās kļūda: %s"
 #: src/ongui.cpp
 #, c-format
 msgid ""
-"FreeDV GUI %s\n"
+"HamDV GUI %s\n"
 "\n"
 "For Help and Support visit: http://freedv.org\n"
 "\n"
@@ -1862,7 +1862,7 @@ msgid ""
 "freedv-gui git hash: %s\n"
 "Using %s\n"
 msgstr ""
-"FreeDV GUI %s\n"
+"HamDV GUI %s\n"
 "\n"
 "Palīdzībai un atbalstam apmeklējiet: http://freedv.org\n"
 "\n"
@@ -1884,8 +1884,8 @@ msgid "unk"
 msgstr "nezināms"
 
 #: src/ongui.cpp
-msgid "The radio's model is empty. This is likely due to changes in Hamlib between FreeDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."
-msgstr "Radio modelis nav norādīts. Tas, visticamāk, ir saistīts ar izmaiņām Hamlib starp FreeDV laidieniem. Lūdzu, noklikšķiniet uz \"Apturēt modemu\", vēlreiz pārbaudiet CAT iestatījumus un vēlreiz nospiediet \"Palaist modemu\"."
+msgid "The radio's model is empty. This is likely due to changes in Hamlib between HamDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."
+msgstr "Radio modelis nav norādīts. Tas, visticamāk, ir saistīts ar izmaiņām Hamlib starp HamDV laidieniem. Lūdzu, noklikšķiniet uz \"Apturēt modemu\", vēlreiz pārbaudiet CAT iestatījumus un vēlreiz nospiediet \"Palaist modemu\"."
 
 #. TRANSLATORS: %s is the error message returned by Hamlib.
 #: src/ongui.cpp
@@ -2000,16 +2000,16 @@ msgid "&Delete %s%s from list"
 msgstr "&Dzēst %s%s no saraksta"
 
 #: src/ongui.cpp
-msgid "Export FreeDV Configuration"
-msgstr "Eksportēt FreeDV konfigurāciju"
+msgid "Export HamDV Configuration"
+msgstr "Eksportēt HamDV konfigurāciju"
 
 #: src/ongui.cpp
-msgid "FreeDV configuration files (*.conf)"
-msgstr "FreeDV konfigurācijas faili (*.conf)"
+msgid "HamDV configuration files (*.conf)"
+msgstr "HamDV konfigurācijas faili (*.conf)"
 
 #: src/ongui.cpp
-msgid "Import FreeDV Configuration"
-msgstr "Importēt FreeDV konfigurāciju"
+msgid "Import HamDV Configuration"
+msgstr "Importēt HamDV konfigurāciju"
 
 #: src/ongui.cpp
 msgid "Import Error"
@@ -2020,12 +2020,12 @@ msgid "The selected file does not exist."
 msgstr "Atlasītais fails neeksistē."
 
 #: src/ongui.cpp
-msgid "The selected file could not be parsed as a FreeDV configuration."
-msgstr "Atlasīto failu neizdevās parsēt kā FreeDV konfigurāciju."
+msgid "The selected file could not be parsed as a HamDV configuration."
+msgstr "Atlasīto failu neizdevās parsēt kā HamDV konfigurāciju."
 
 #: src/ongui.cpp
-msgid "This will load the default FreeDV configuration. Are you sure?"
-msgstr "Tiks ielādēta FreeDV noklusējuma konfigurācija. Vai esat pārliecināts?"
+msgid "This will load the default HamDV configuration. Are you sure?"
+msgstr "Tiks ielādēta HamDV noklusējuma konfigurācija. Vai esat pārliecināts?"
 
 #: src/ongui.cpp
 msgid "Load Default Configuration"
@@ -2090,8 +2090,8 @@ msgid " point "
 msgstr " punkts "
 
 #: src/topFrame.cpp
-msgid "Always keeps FreeDV above other windows"
-msgstr "Vienmēr tur FreeDV virs citiem logiem"
+msgid "Always keeps HamDV above other windows"
+msgstr "Vienmēr tur HamDV virs citiem logiem"
 
 #: src/topFrame.cpp
 msgid "Keep &On Top"
@@ -2114,16 +2114,16 @@ msgid "&Edit Settings...\tCTRL-,"
 msgstr "&Rediģēt iestatījumus...\tCTRL-,"
 
 #: src/topFrame.cpp
-msgid "Miscellaneous FreeDV configuration options"
-msgstr "Dažādi FreeDV konfigurācijas iestatījumi"
+msgid "Miscellaneous HamDV configuration options"
+msgstr "Dažādi HamDV konfigurācijas iestatījumi"
 
 #: src/topFrame.cpp
 msgid "&Edit Settings..."
 msgstr "&Rediģēt iestatījumus..."
 
 #: src/topFrame.cpp
-msgid "Re-run the FreeDV Setup Wizard"
-msgstr "Atkārtoti palaist FreeDV iestatīšanas vedni"
+msgid "Re-run the HamDV Setup Wizard"
+msgstr "Atkārtoti palaist HamDV iestatīšanas vedni"
 
 #: src/topFrame.cpp
 msgid "Setup &Wizard..."
@@ -2134,24 +2134,24 @@ msgid "&Export Configuration..."
 msgstr "&Eksportēt konfigurāciju..."
 
 #: src/topFrame.cpp
-msgid "Exports the current FreeDV configuration to a file"
-msgstr "Eksportē pašreizējo FreeDV konfigurāciju failā"
+msgid "Exports the current HamDV configuration to a file"
+msgstr "Eksportē pašreizējo HamDV konfigurāciju failā"
 
 #: src/topFrame.cpp
 msgid "&Use Configuration..."
 msgstr "&Izmantot konfigurāciju..."
 
 #: src/topFrame.cpp
-msgid "Loads a FreeDV configuration from a file"
-msgstr "Ielādē FreeDV konfigurāciju no faila"
+msgid "Loads a HamDV configuration from a file"
+msgstr "Ielādē HamDV konfigurāciju no faila"
 
 #: src/topFrame.cpp
 msgid "Load &Default Configuration"
 msgstr "Ielādēt &noklusējuma konfigurāciju"
 
 #: src/topFrame.cpp
-msgid "Resets FreeDV to its default configuration"
-msgstr "Atiestata FreeDV uz noklusējuma konfigurāciju"
+msgid "Resets HamDV to its default configuration"
+msgstr "Atiestata HamDV uz noklusējuma konfigurāciju"
 
 #: src/topFrame.cpp
 msgid "&Settings"
@@ -2190,12 +2190,12 @@ msgid "&Check for Updates"
 msgstr "&Pārbaudīt atjauninājumus"
 
 #: src/topFrame.cpp
-msgid "Checks for updates to FreeDV"
-msgstr "Pārbauda FreeDV atjauninājumus"
+msgid "Checks for updates to HamDV"
+msgstr "Pārbauda HamDV atjauninājumus"
 
 #: src/topFrame.cpp
-msgid "&About FreeDV"
-msgstr "P&ar FreeDV"
+msgid "&About HamDV"
+msgstr "P&ar HamDV"
 
 #: src/topFrame.cpp
 msgid "About this program"
@@ -2214,8 +2214,8 @@ msgid "&Get Assistance"
 msgstr "&Saņemt palīdzību"
 
 #: src/topFrame.cpp
-msgid "Gets assistance with FreeDV setup"
-msgstr "Saņem palīdzību FreeDV iestatīšanā"
+msgid "Gets assistance with HamDV setup"
+msgstr "Saņem palīdzību HamDV iestatīšanā"
 
 #: src/topFrame.cpp
 msgid "&Help"
@@ -2366,8 +2366,8 @@ msgid "Switch between Receive and Transmit. Right-click for additional options."
 msgstr "Pārslēgt starp uztveršanu un raidīšanu. Noklikšķiniet ar peles labo pogu, lai skatītu papildu opcijas."
 
 #: src/topFrame.h
-msgid "FreeDV "
-msgstr "FreeDV "
+msgid "HamDV "
+msgstr "HamDV "
 
 #: src/util.cpp
 #, c-format

@@ -1,0 +1,73 @@
+//=========================================================================
+// Name:            VoiceMode.h
+// Purpose:         The list of digital voice modes. Everything that differs
+//                  between modes is here; the rest of FreeDV asks this.
+//
+// License:         BSD 2-clause, as the rest of FreeDV.
+//=========================================================================
+
+#ifndef VOCODERS__VOICE_MODE_H
+#define VOCODERS__VOICE_MODE_H
+
+#include <memory>
+#include <string>
+#include <vector>
+
+class IVoiceCodec;
+
+struct VoiceMode
+{
+    // Where stations using a mode are shown. A mode is never reported to the
+    // other one.
+    enum class Site
+    {
+        FREEDV_REPORTER, // qso.freedv.org
+        HAMDV            // hamdv.rfcake.com
+    };
+
+    const char* id;     // saved in the configuration and sent in reports
+    const char* name;   // shown to the user
+    Site site;
+
+    // The part of the band the signal takes up, for the spectrum and
+    // waterfall. Both 0: not marked.
+    float lowHz;
+    float highHz;
+
+    // The rest isn't used by RADE, which FreeDVInterface runs itself
+    // (openCodec is nullptr).
+    const char* weightsFile;
+    std::unique_ptr<IVoiceCodec> (*openCodec)(std::string const& weightsPath);
+
+    // Speech and modem samples in the mode's own frame.
+    int speechFrameSamples;
+    int modemFrameSamples;
+
+    // The most modem samples that still follow once the operator stops
+    // talking (the last frames, callsign and end marker). With the silence
+    // after them, they have to fit in a second.
+    int maxTxEndSamples;
+
+    bool isRade() const { return openCodec == nullptr; }
+};
+
+namespace VoiceModes
+{
+    // In the order they're shown. The first (RADE V2) is always available.
+    std::vector<VoiceMode> const& All();
+    VoiceMode const& Default();
+
+    // nullptr if there's no such mode in this build.
+    VoiceMode const* Find(std::string const& id);
+
+    // The folder with the weights files. Set once, before anything below.
+    void SetWeightsDir(std::string const& dir);
+
+    // Whether the mode's weights file is there.
+    bool IsAvailable(VoiceMode const& mode);
+
+    // nullptr if the weights can't be used.
+    std::unique_ptr<IVoiceCodec> OpenCodec(VoiceMode const& mode);
+}
+
+#endif // VOCODERS__VOICE_MODE_H

@@ -4,10 +4,10 @@
 OPERATING_SYSTEM=`uname`
 if [ "$OPERATING_SYSTEM" == "Darwin" ]; then
     SOX_DRIVER=coreaudio
-    FREEDV_BINARY=${FREEDV_BINARY:-src/FreeDV.app/Contents/MacOS/FreeDV}
+    FREEDV_BINARY=${FREEDV_BINARY:-src/HamDV.app/Contents/MacOS/HamDV}
 else
     SOX_DRIVER=alsa
-    FREEDV_BINARY=${FREEDV_BINARY:-src/freedv}
+    FREEDV_BINARY=${FREEDV_BINARY:-src/hamdv}
 fi
 PYTHON_BINARY=${PYTHON_BINARY:-python3}
 

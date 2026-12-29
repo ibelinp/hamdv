@@ -741,7 +741,9 @@ message(STATUS "Build type will be: ${CMAKE_BUILD_TYPE}")
 
 # CPack configuration for Windows and Linux.
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "HF Digital Voice for Radio Amateurs")
-set(CPACK_PACKAGE_VENDOR "CMake")
+# (Not the project's name, so that HamDV installs alongside FreeDV.)
+set(CPACK_PACKAGE_NAME "HamDV")
+set(CPACK_PACKAGE_VENDOR "HamDV")
 #set(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/README")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/COPYING")
 set(CPACK_PACKAGE_VERSION_MAJOR ${FreeDV_VERSION_MAJOR})
@@ -793,7 +795,7 @@ if(WIN32 AND FREEDV_USING_LLVM_MINGW)
     # -Wl,--pdb= in the toolchain file); gcc-mingw-w64 emits DWARF debug
     # info embedded in the binary instead, so there's nothing to install.
     install(
-        FILES ${CMAKE_CURRENT_BINARY_DIR}/src/freedv.pdb
+        FILES ${CMAKE_CURRENT_BINARY_DIR}/src/hamdv.pdb
         DESTINATION bin
     )
 endif(WIN32 AND FREEDV_USING_LLVM_MINGW)
@@ -819,16 +821,16 @@ if(WIN32)
     # There is a bug in NSI that does not handle full unix paths properly. Make
     # sure there is at least one set of four (4) backlasshes.
     #set(CPACK_PACKAGE_ICON "${CMake_SOURCE_DIR}/Utilities/Release\\\\InstallIcon.bmp")
-    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\freedv.exe")
+    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\hamdv.exe")
     set(CPACK_NSIS_DISPLAY_NAME "${CPACK_PACKAGE_INSTALL_DIRECTORY}")
-    set(CPACK_NSIS_PACKAGE_NAME "FreeDV")
-    set(CPACK_PACKAGE_EXECUTABLES freedv;FreeDV)
-    set(CPACK_NSIS_URL_INFO_ABOUT "http://freedv.org")
+    set(CPACK_NSIS_PACKAGE_NAME "HamDV")
+    set(CPACK_PACKAGE_EXECUTABLES hamdv;HamDV)
+    set(CPACK_NSIS_URL_INFO_ABOUT "https://github.com/ibelinp/hamdv")
     set(CPACK_NSIS_MODIFY_PATH OFF)
     set(CPACK_NSIS_MENU_LINKS
-        "http://freedv.org" "FreeDV Homepage")
-    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "${CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS}\r\nDeleteRegKey HKLM 'SOFTWARE\\\\CODEC2-Project\\\\FreeDV'")
-    set(CPACK_NSIS_MENU_LINKS "share/freedv-gui/USER_MANUAL.pdf" "FreeDV User Manual")
+        "https://github.com/ibelinp/hamdv" "HamDV Homepage")
+    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "${CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS}\r\nDeleteRegKey HKLM 'SOFTWARE\\\\CODEC2-Project\\\\HamDV'")
+    set(CPACK_NSIS_MENU_LINKS "share/freedv-gui/USER_MANUAL.pdf" "HamDV User Manual")
 
     set(CPACK_WIN_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_VER_TWEAK}")
 
@@ -837,11 +839,11 @@ if(WIN32)
         "${CPACK_NSIS_DEFINES}
 VIProductVersion \\\"${CPACK_WIN_VERSION}\\\"
 VIFileVersion \\\"${CPACK_WIN_VERSION}\\\"
-VIAddVersionKey \\\"ProductName\\\" \\\"FreeDV\\\"
+VIAddVersionKey \\\"ProductName\\\" \\\"HamDV\\\"
 VIAddVersionKey \\\"ProductVersion\\\" \\\"${CPACK_WIN_VERSION}\\\"
-VIAddVersionKey \\\"Company\\\" \\\"FreeDV\\\"
+VIAddVersionKey \\\"Company\\\" \\\"HamDV\\\"
 VIAddVersionKey \\\"LegalCopyright\\\" \\\"Copyright (c) ${COPYRIGHT_YEAR} FreeDV\\\"
-VIAddVersionKey \\\"FileDescription\\\" \\\"FreeDV - ${PROJECT_DESCRIPTION}\\\"
+VIAddVersionKey \\\"FileDescription\\\" \\\"HamDV - ${PROJECT_DESCRIPTION}\\\"
 VIAddVersionKey \\\"FileVersion\\\" \\\"${CPACK_WIN_VERSION}\\\"
 VIAddVersionKey \\\"GitHash\\\" \\\"${GIT_HASH}\\\"
     ")
@@ -852,7 +854,7 @@ VIAddVersionKey \\\"GitHash\\\" \\\"${GIT_HASH}\\\"
 
     # Already inside the if(WIN32) packaging block above, so this applies
     # to any MinGW flavor cross-compiling for Windows, not just llvm-mingw.
-    set(CPACK_PACKAGE_FILE_NAME "FreeDV-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-windows-${CMAKE_SYSTEM_PROCESSOR}")
+    set(CPACK_PACKAGE_FILE_NAME "HamDV-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-windows-${CMAKE_SYSTEM_PROCESSOR}")
 
     if(SIGN_WINDOWS_BINARIES)
         # Add finalize command for NSIS so the installer/uninstaller can be
@@ -959,12 +961,12 @@ add_test(NAME rade_verification_report
 set_tests_properties(rade_verification_report PROPERTIES PASS_REGULAR_EXPRESSION "rade_verification_report tests OK")
 endif(NOT WIN32)
 
-# The icon that macOS shows for FreeDV.app (in the Finder, the Dock and so on)
+# The icon that macOS shows for HamDV.app (in the Finder, the Dock and so on)
 # on the version of macOS it's run on. CI also runs this on older versions of
 # macOS than it builds on (see .github/workflows/cmake-macos.yml).
 if(APPLE)
 add_test(NAME macos_app_icon
-         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/test/test_macos_app_icon.sh ${CMAKE_BINARY_DIR}/src/FreeDV.app)
+         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/test/test_macos_app_icon.sh ${CMAKE_BINARY_DIR}/src/HamDV.app)
 set_tests_properties(macos_app_icon PROPERTIES PASS_REGULAR_EXPRESSION "PASS")
 endif(APPLE)
 

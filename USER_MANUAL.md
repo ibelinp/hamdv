@@ -1,7 +1,12 @@
 # Introduction
 
-FreeDV GUI (or just FreeDV) is a GUI program for Linux, Windows, and
-macOS for running FreeDV on a desktop PC or laptop.
+HamDV is a digital voice program for Linux, Windows, and macOS, for use on a
+desktop PC or laptop. It is based on FreeDV GUI, adds further voice modes, and can be
+installed alongside FreeDV: it has its own installer and its own settings. It isn't made
+or supported by the FreeDV project.
+
+Much of this manual is FreeDV GUI's. Where it says FreeDV, the same goes for HamDV, other
+than for services such as FreeDV Reporter.
 
 This is a live document.  Notes on new FreeDV features are being added as they are developed. 
 
@@ -21,7 +26,7 @@ While it may be possible to execute FreeDV on additional platforms and distribut
 (especially ones similar to ones currently supported), this is not guaranteed. Any 
 bugfixes required for an unsupported platform may be deferred or rejected, especially 
 if there is impact to supported platforms. Requests for official support of new platforms 
-should go through our existing [Feature Request process](https://github.com/freedv/freedv-gui/issues/new?template=feature_request.yml).
+should go through our existing [Feature Request process](https://github.com/ibelinp/hamdv/issues).
 
 ## Setup Wizard
 
@@ -228,7 +233,7 @@ on platform:
 
 | Platform | Typical Location                                             |
 |----------|--------------------------------------------------------------|
-| Windows  | C:\\Program Files\\FreeDV [version]\\share\\freedv-gui\\wav  |
+| Windows  | C:\\Program Files\\HamDV [version]\\share\\freedv-gui\\wav  |
 | Linux    | /usr/share/freedv-gui/wav or /usr/local/share/freedv-gui/wav |
 | macOS    | See https://github.com/freedv/freedv-gui/tree/master/wav    |
 
@@ -403,14 +408,14 @@ saved. By default, this is inside the current user's Documents folder.
 
 By default, FreeDV uses the following locations to store configuration:
 
-* Linux: $XDG_CONFIG_HOME/freedv/freedv.conf (see below)
-* macOS: ~/Library/Preferences/FreeDV\ Preferences
-* Windows: Registry (HKEY\_CURRENT\_USER\\SOFTWARE\\freedv)
+* Linux: $XDG_CONFIG_HOME/hamdv/hamdv.conf (see below)
+* macOS: ~/Library/Preferences/HamDV\ Preferences
+* Windows: Registry (HKEY\_CURRENT\_USER\\SOFTWARE\\hamdv)
 
 On Linux, XDG_CONFIG_HOME defaults to ~/.config if not explicitly overridden. Note that 
 if you are not running the AppImage, the behavior is different if your distro does not 
 include wxWidgets 3.3 or newer. In those cases, the default configuration file location
-is ~/.freedv, which is the same as in prior versions of FreeDV.
+is ~/.hamdv.
 
 If you'd like to store the configuration in another location (or store multiple configurations),
 FreeDV accepts the -f (or --config) command line arguments to provide an alternate location. An
@@ -433,8 +438,8 @@ On Windows, you can create shortcuts to FreeDV with different file names for the
 option as described above. To create a shortcut, right-click on the Desktop or in File Explorer and 
 choose New->Shortcut. Click on Browse and navigate to one of the following paths:
 
-* C:\\Program Files\\FreeDV [version]\\bin\\freedv.exe
-* C:\\Program Files (x86)\\FreeDV [version]\\bin\\freedv.exe (if the 32 bit version is installed on a 64 bit machine)
+* C:\\Program Files\\HamDV [version]\\bin\\hamdv.exe
+* C:\\Program Files (x86)\\HamDV [version]\\bin\\hamdv.exe (if the 32 bit version is installed on a 64 bit machine)
 
 Click Next and give the shortcut a unique description (e.g. "FreeDV IC-7300"). Then push Finish to create the shortcut.
 
@@ -445,7 +450,7 @@ quote marks.
 For example, to use a file called IC7300.conf stored in the Hamradio directory on the C drive the Target field should 
 appear as follows:
 
-"C:\\Program Files\\FreeDV [version]\\bin\\freedv.exe" -f C:\\Hamradio\\IC7300.conf
+"C:\\Program Files\\HamDV [version]\\bin\\hamdv.exe" -f C:\\Hamradio\\IC7300.conf
 
 # FreeDV Reporting
 
@@ -466,6 +471,10 @@ along with the reporting feature as a whole:
 
 * [PSK Reporter](https://pskreporter.info/) (using the "FREEDV" mode)
 * [FreeDV Reporter](https://qso.freedv.org/) -- also accessible via the Tools->FreeDV Reporter menu option.
+* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA and Mondrian. Off unless turned on.
+
+Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
+FreeDV Reporter only, and NORA V2 and Mondrian to HamDV only.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
@@ -501,7 +510,8 @@ be disabled by enabling "Manual Frequency Reporting" in Settings->Edit Settings.
 The FreeDV Reporter window includes a **Message:** field that allows you to broadcast a
 short status message (such as your location, antenna, or current activity) to other FreeDV
 Reporter users. Type a message and click **Send** to broadcast it, or **Clear** to remove
-the current message.
+the current message. While using NORA or Mondrian with reporting to HamDV turned on, the same 
+message is shown on the HamDV map (up to 100 characters).
 
 *Note: messages are only broadcast when reporting is enabled in Settings->Edit Settings->Reporting
 and the **Reporting** toggle button in the main window is on.*
@@ -727,7 +737,7 @@ the sound cards.
 On Linux, using the ALSA loopback module:
 ```
   $ sudo modprobe snd-aloop
-  $ ./freedv
+  $ ./hamdv
 
   In Tools - Audio Config - Receive Tab  - From Radio select -> Loopback: Loopback PCM (hw:1,0)
                           - Transmit Tab - To Radio select   -> Loopback: Loopback PCM (hw:1,1)
@@ -912,11 +922,11 @@ other types of builds may not be. This may result in a dialog box similar to the
 and execute FreeDV, run the following from Terminal:
 
 ```
-xattr -d com.apple.quarantine FreeDV.app
+xattr -d com.apple.quarantine HamDV.app
 ```
 or
 ```
-xattr -d -r com.apple.quarantine FreeDV.app
+xattr -d -r com.apple.quarantine HamDV.app
 ```
 
 ## I'm on a Mac and my preferred audio device isn't appearing
@@ -952,6 +962,8 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 ## V3.0.1 TBD 2027
 
 1. Feature enhancements:
+    * Rename this version of the program to HamDV, with settings and an installer of its own.
+    * Add the NORA V2 and Mondrian modes, with a mode selector and reporting to the HamDV map.
     * FreeDV Reporter: Display the user's containing mode if provided by their client. (PR #1722)
 2. Bugfixes:
     * Switch to the band's sideband, not the station's, when going to analog (PR #1718)

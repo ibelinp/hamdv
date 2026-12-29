@@ -87,7 +87,7 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: FreeDV-*-${{ matrix.arch }}.exe
+        pattern: HamDV-*-${{ matrix.arch }}.exe
         path: ${{ github.workspace }}
 
     - name: Download installer artifact (sanitizer build)
@@ -95,7 +95,7 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: sanitizer-${{ matrix.sanitizer_name }}-FreeDV-*-${{ matrix.arch }}.exe
+        pattern: sanitizer-${{ matrix.sanitizer_name }}-HamDV-*-${{ matrix.arch }}.exe
         path: ${{ github.workspace }}
 
     - uses: ./.github/actions/setup-windows-audio-drivers
@@ -124,7 +124,7 @@ jobs:
       run: |
           # Sanitizer options need bare relative filenames (see ASAN_OPTIONS/
           # UBSAN_OPTIONS above), so the suppression files need to live next
-          # to freedv.exe rather than being referenced by absolute path.
+          # to hamdv.exe rather than being referenced by absolute path.
           Copy-Item -Path ${{github.workspace}}/test/asan_suppressions.txt -Destination ${{github.workspace}}\FreeDV-Install-Location\bin
           Copy-Item -Path ${{github.workspace}}/test/ubsan_suppressions.txt -Destination ${{github.workspace}}\FreeDV-Install-Location\bin
 

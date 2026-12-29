@@ -88,13 +88,13 @@ function Test-FreeDV {
     $soxProcess.StartInfo = $soxPsi
     [void]$soxProcess.Start()
     
-    # Start freedv.exe
+    # Start hamdv.exe
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.CreateNoWindow = $true
     $psi.UseShellExecute = $false
     $psi.RedirectStandardError = $true
     $psi.RedirectStandardOutput = $true
-    $psi.FileName = "$current_loc\freedv.exe"
+    $psi.FileName = "$current_loc\hamdv.exe"
     $psi.WorkingDirectory = $current_loc
     $quoted_tmp_filename = "`"" + $tmp_file.FullName + "`""
     $psi.Arguments = @("/f $quoted_tmp_filename /ut tx /utmode RADEV2 /txtime 30 /txattempts 1 /txfile `"$current_loc\rade_src\wav\all.wav`"")

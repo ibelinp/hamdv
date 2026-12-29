@@ -357,7 +357,7 @@ void MainFrame::OnToolsOptionsUI(wxUpdateUIEvent&)
 //-------------------------------------------------------------------------
 void MainFrame::OnHelpCheckUpdates(wxCommandEvent&)
 {
-    LaunchBrowser("https://github.com/freedv/freedv-gui/releases");
+    LaunchBrowser("https://github.com/ibelinp/hamdv/releases");
 }
 
 //-------------------------------------------------------------------------
@@ -373,7 +373,7 @@ void MainFrame::OnHelpCheckUpdatesUI(wxUpdateUIEvent& event)
 //-------------------------------------------------------------------------
 void MainFrame::OnHelpManual( wxCommandEvent& )
 {
-    LaunchBrowser("https://github.com/freedv/freedv-gui/blob/master/USER_MANUAL.pdf");
+    LaunchBrowser("https://github.com/ibelinp/hamdv/blob/master/USER_MANUAL.md");
 }
 
 //-------------------------------------------------------------------------
@@ -381,7 +381,7 @@ void MainFrame::OnHelpManual( wxCommandEvent& )
 //-------------------------------------------------------------------------
 void MainFrame::OnHelp( wxCommandEvent& )
 {
-    LaunchBrowser("https://freedv.org/#getting-help");
+    LaunchBrowser("https://github.com/ibelinp/hamdv/issues");
 }
 
 //-------------------------------------------------------------------------
@@ -395,15 +395,16 @@ void MainFrame::OnHelpAbout(wxCommandEvent& event)
 
     // TRANSLATORS: The first two %s are the FreeDV version, the third is the git
     // commit hash and the fourth is the Hamlib version.
-    msg.Printf( _("FreeDV GUI %s\n\n"
-                "For Help and Support visit: http://freedv.org\n\n"
+    msg.Printf( _("HamDV %s\n\n"
+                "For Help and Support visit: https://github.com/ibelinp/hamdv\n\n"
+                "HamDV is based on FreeDV GUI (https://freedv.org), but is not made or supported by the FreeDV project.\n\n"
 
                 "GNU Public License V2.1\n\n"
-                "Created by David Witten KD0EAG and David Rowe VK5DGR (2012).  "
-                "Currently maintained by Mooneer Salem K6AQ and David Rowe VK5DGR.\n\n"
+                "FreeDV GUI was created by David Witten KD0EAG and David Rowe VK5DGR (2012).  "
+                "It is maintained by Mooneer Salem K6AQ and David Rowe VK5DGR.\n\n"
 		"Icon by Louie & Luka from Parakeet.co\n\n"
-		"freedv-gui version: %s\n"
-                "freedv-gui git hash: %s\n"
+		"HamDV version: %s\n"
+                "HamDV git hash: %s\n"
                 "Using %s\n")
                 , version, version, FREEDV_GIT_HASH, hamlib_version
                 );
@@ -660,7 +661,7 @@ bool MainFrame::OpenHamlibRig() {
     if (rig == -1)
     {
         CallAfter([&]() {
-            wxMessageBox(_("The radio's model is empty. This is likely due to changes in Hamlib between FreeDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."), _("Error"), wxOK | wxICON_ERROR, this);
+            wxMessageBox(_("The radio's model is empty. This is likely due to changes in Hamlib between HamDV releases. Please click Stop Modem, double-check your CAT settings and push Start Modem again."), _("Error"), wxOK | wxICON_ERROR, this);
         });
         return false;
     }
@@ -2005,9 +2006,19 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
         m_togBtnAnalog->SetLabel(_("Switch to A&nalog"));
     }
 
+    updateModeDisplay_(); // (the plots' markings)
+
     // Report analog change to registered reporters
     for (auto& obj : wxGetApp().m_reporters)
     {
+        if (obj == wxGetApp().m_hamdvReporterObject)
+        {
+            // Back on the map with the mode's name.
+            obj->transmit(freedvInterface.getCurrentTxModeStr(), false);
+            reportAnalogToHamDV_();
+            continue;
+        }
+
         if (obj != wxGetApp().m_sharedReporterObject || !m_reporterHidden->GetValue())
         {
             obj->inAnalogMode(g_analog.load(std::memory_order_relaxed));
@@ -2642,7 +2653,7 @@ void MainFrame::OnResetMicSpkrLevel(wxMouseEvent&)
 
 void MainFrame::OnToggleReporterVisibility (wxCommandEvent&)
 {
-    if (m_RxRunning.load(std::memory_order_acquire) && !g_analog.load(std::memory_order_relaxed) && wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
+    if (m_RxRunning.load(std::memory_order_acquire) && usesFreeDVReporter_() && !g_analog.load(std::memory_order_relaxed) && wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
     {
         if (m_reporterHidden->GetValue())
         {
@@ -2684,10 +2695,10 @@ void MainFrame::OnToolsExportConfig(wxCommandEvent& event)
 
     wxFileDialog saveFileDialog(
         this,
-        _("Export FreeDV Configuration"),
+        _("Export HamDV Configuration"),
         wxGetApp().defaultConfigFilePath,
         wxEmptyString,
-        _("FreeDV configuration files (*.conf)") + wxT("|*.conf|") + _("All files (*.*)") + wxT("|*.*"),
+        _("HamDV configuration files (*.conf)") + wxT("|*.conf|") + _("All files (*.*)") + wxT("|*.*"),
         wxFD_SAVE | wxFD_OVERWRITE_PROMPT
     );
 
@@ -2695,7 +2706,7 @@ void MainFrame::OnToolsExportConfig(wxCommandEvent& event)
     if (ShowPathDialog(saveFileDialog, path) == wxID_CANCEL)
         return;
 
-    wxFileConfig* exportConfig = new wxFileConfig(wxT("FreeDV"), wxT("CODEC2-Project"), path, path, wxCONFIG_USE_LOCAL_FILE);
+    wxFileConfig* exportConfig = new wxFileConfig(wxT("HamDV"), wxT("CODEC2-Project"), path, path, wxCONFIG_USE_LOCAL_FILE);
     exportConfiguration_(exportConfig);
     exportConfig->Flush();
     delete exportConfig;
@@ -2707,10 +2718,10 @@ void MainFrame::OnToolsImportConfig(wxCommandEvent& event)
 
     wxFileDialog openFileDialog(
         this,
-        _("Import FreeDV Configuration"),
+        _("Import HamDV Configuration"),
         wxGetApp().defaultConfigFilePath,
         wxEmptyString,
-        _("FreeDV configuration files (*.conf)") + wxT("|*.conf|") + _("All files (*.*)") + wxT("|*.*"),
+        _("HamDV configuration files (*.conf)") + wxT("|*.conf|") + _("All files (*.*)") + wxT("|*.*"),
         wxFD_OPEN | wxFD_FILE_MUST_EXIST
     );
 
@@ -2725,12 +2736,12 @@ void MainFrame::OnToolsImportConfig(wxCommandEvent& event)
         return;
     }
 
-    wxFileConfig* importConfig = new wxFileConfig(wxT("FreeDV"), wxT("CODEC2-Project"), path, path, wxCONFIG_USE_LOCAL_FILE);
+    wxFileConfig* importConfig = new wxFileConfig(wxT("HamDV"), wxT("CODEC2-Project"), path, path, wxCONFIG_USE_LOCAL_FILE);
 
     if (importConfig->GetNumberOfGroups() == 0 && importConfig->GetNumberOfEntries() == 0)
     {
         delete importConfig;
-        wxMessageBox(_("The selected file could not be parsed as a FreeDV configuration."), _("Import Error"), wxOK | wxICON_ERROR, this);
+        wxMessageBox(_("The selected file could not be parsed as a HamDV configuration."), _("Import Error"), wxOK | wxICON_ERROR, this);
         return;
     }
 
@@ -2738,7 +2749,7 @@ void MainFrame::OnToolsImportConfig(wxCommandEvent& event)
     wxFileName fn(path);
     wxGetApp().customConfigFileName = fn.GetFullName();
 
-    SetTitle(wxString::Format("%s (%s)", wxT("FreeDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
+    SetTitle(wxString::Format("%s (%s)", wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
 #if defined(UNOFFICIAL_RELEASE)
     wxDateTime buildDate(wxInvalidDateTime);
     wxString::const_iterator iter;
@@ -2763,7 +2774,7 @@ void MainFrame::OnToolsLoadDefaultConfig(wxCommandEvent& event)
     wxUnusedVar(event);
 
     wxMessageDialog messageDialog(
-        this, _("This will load the default FreeDV configuration. Are you sure?"),
+        this, _("This will load the default HamDV configuration. Are you sure?"),
         _("Load Default Configuration"),
         wxYES_NO | wxICON_QUESTION | wxCENTRE);
 
@@ -2787,7 +2798,7 @@ void MainFrame::OnToolsLoadDefaultConfig(wxCommandEvent& event)
         // so the same goes here. That place was worked out then, as
         // wxWidgets gives a different answer once it's been set up to use it.
         wxString defaultLocation = wxGetApp().defaultConfigFile;
-        defaultConfig = new wxFileConfig(wxT("FreeDV"), wxT("CODEC2-Project"), defaultLocation, defaultLocation, wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_SUBDIR | wxCONFIG_USE_XDG);
+        defaultConfig = new wxFileConfig(wxT("HamDV"), wxT("CODEC2-Project"), defaultLocation, defaultLocation, wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_SUBDIR | wxCONFIG_USE_XDG);
     }
 #endif // wxCHECK_VERSION(3,3,0) && defined(__linux__)
     if (defaultConfig == nullptr)
@@ -2804,7 +2815,7 @@ void MainFrame::OnToolsLoadDefaultConfig(wxCommandEvent& event)
 
     // Clear any custom config file indicator from the title bar.
     wxGetApp().customConfigFileName = wxEmptyString;
-    SetTitle(wxT("FreeDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()));
+    SetTitle(wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()));
 #if defined(UNOFFICIAL_RELEASE)
     wxDateTime buildDate(wxInvalidDateTime);
     wxString::const_iterator iter;

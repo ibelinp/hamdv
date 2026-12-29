@@ -295,7 +295,7 @@ jobs:
       id: appimage-filename
       working-directory: ${{github.workspace}}/appimage
       run: |
-          echo "APPIMAGE_FILENAME=$(echo -n FreeDV*.AppImage)" >> "$GITHUB_OUTPUT"
+          echo "APPIMAGE_FILENAME=$(echo -n HamDV*.AppImage)" >> "$GITHUB_OUTPUT"
 
     - name: Upload AppImage
       uses: actions/upload-artifact@v7
@@ -327,7 +327,7 @@ jobs:
     - uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: FreeDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
+        pattern: HamDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
         path: ${{github.workspace}}
 
     # As on a desktop: GTK, and PulseAudio's client library (which FreeDV
@@ -341,11 +341,11 @@ jobs:
     - name: System with GTK, chosen automatically
       run: |
         chmod +x *.AppImage
-        ./appimage/gtk-choice-test.sh FreeDV-*.AppImage system
+        ./appimage/gtk-choice-test.sh HamDV-*.AppImage system
 
     - name: System with GTK, bundled GTK chosen with FREEDV_APPIMAGE_GTK
       run: |
-        ./appimage/gtk-choice-test.sh FreeDV-*.AppImage bundled FREEDV_APPIMAGE_GTK=bundled
+        ./appimage/gtk-choice-test.sh HamDV-*.AppImage bundled FREEDV_APPIMAGE_GTK=bundled
 
     # A container without GTK: an X server, and the libraries an AppImage
     # never bundles (and GLib, which HarfBuzz needs), and the MIME database
@@ -358,7 +358,7 @@ jobs:
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends xvfb xauth libfontconfig1 libfreetype6 libharfbuzz0b libx11-6 libx11-xcb1 libxcb1 libgl1 libegl1 libasound2t64 libfribidi0 shared-mime-info > /dev/null
           if ldconfig -p | grep -q "libgtk-3"; then echo "The container has GTK"; exit 1; fi
-          ./appimage/gtk-choice-test.sh FreeDV-*.AppImage bundled'
+          ./appimage/gtk-choice-test.sh HamDV-*.AppImage bundled'
 
   # Software-only RADE feature-loss baseline for the RADE loss test and the
   # verification report, per the RADE integration verification procedure. The
@@ -401,7 +401,7 @@ jobs:
     - uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: FreeDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
+        pattern: HamDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
         path: ${{github.workspace}}
 
     - name: Start Fedora container
@@ -469,7 +469,7 @@ jobs:
     - uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: FreeDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
+        pattern: HamDV-*-${{ steps.save-arch.outputs.APPIMAGE_ARCH }}.AppImage
         path: ${{github.workspace}}
         
     - uses: ./.github/actions/setup-rtkit-linux

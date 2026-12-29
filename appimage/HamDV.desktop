@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=FreeDV
-Exec=freedv
-Icon=freedv
+Name=HamDV
+Exec=hamdv
+Icon=hamdv
 Type=Application
 Categories=Utility;

@@ -43,6 +43,12 @@ public:
     
     ConfigurationDataElement<bool> pskReporterEnabled;
     
+    // The HamDV map, for the modes shown there (see VoiceMode::Site). The
+    // server can only be changed in the configuration file, for testing.
+    ConfigurationDataElement<bool> hamdvReporterEnabled;
+    ConfigurationDataElement<wxString> hamdvReporterHostname;
+    ConfigurationDataElement<bool> hamdvReporterUseTls;
+
     ConfigurationDataElement<bool> freedvReporterEnabled;
     ConfigurationDataElement<bool> freedvReporterForcedOff;
     ConfigurationDataElement<wxString> freedvReporterHostname;

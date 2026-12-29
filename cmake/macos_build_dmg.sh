@@ -10,4 +10,4 @@ fi
 . ./dmg-venv/bin/activate
 pip3 install dmgbuild
 
-dmgbuild -s ${SCRIPT_DIR}/dmg_settings.py -D app=$APP_NAME "FreeDV" FreeDV.dmg
+dmgbuild -s ${SCRIPT_DIR}/dmg_settings.py -D app=$APP_NAME "HamDV" HamDV.dmg

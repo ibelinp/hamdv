@@ -440,7 +440,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 #if !defined(__WXGTK__)
     /* "On Top" isn't reliable on Linux, so there's no point in having it visible. */
     wxMenuItem* m_menuItemOnTop;
-    m_menuItemOnTop = new wxMenuItem(file, wxID_ANY, wxString(_("Keep &On Top")) , _("Always keeps FreeDV above other windows"), wxITEM_CHECK);
+    m_menuItemOnTop = new wxMenuItem(file, wxID_ANY, wxString(_("Keep &On Top")) , _("Always keeps HamDV above other windows"), wxITEM_CHECK);
     file->Append(m_menuItemOnTop);
     this->Connect(m_menuItemOnTop->GetId(), wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnTop));
 #endif // !defined(__WXGTK__)
@@ -457,26 +457,26 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // menu on macOS automatically. On other platforms it stays in Settings.
     wxMenuItem* m_menuItemOptions;
 #ifdef __WXMAC__
-    m_menuItemOptions = new wxMenuItem(settings, wxID_PREFERENCES, wxString(_("&Edit Settings...\tCTRL-,")) , _("Miscellaneous FreeDV configuration options"), wxITEM_NORMAL);
+    m_menuItemOptions = new wxMenuItem(settings, wxID_PREFERENCES, wxString(_("&Edit Settings...\tCTRL-,")) , _("Miscellaneous HamDV configuration options"), wxITEM_NORMAL);
 #else
-    m_menuItemOptions = new wxMenuItem(settings, wxID_PREFERENCES, wxString(_("&Edit Settings...")) , _("Miscellaneous FreeDV configuration options"), wxITEM_NORMAL);
+    m_menuItemOptions = new wxMenuItem(settings, wxID_PREFERENCES, wxString(_("&Edit Settings...")) , _("Miscellaneous HamDV configuration options"), wxITEM_NORMAL);
 #endif // __WXMAC__
     settings->Append(m_menuItemOptions);
 
     wxMenuItem* m_menuItemSetupWizard;
-    m_menuItemSetupWizard = new wxMenuItem(settings, wxID_ANY, wxString(_("Setup &Wizard...")), _("Re-run the FreeDV Setup Wizard"), wxITEM_NORMAL);
+    m_menuItemSetupWizard = new wxMenuItem(settings, wxID_ANY, wxString(_("Setup &Wizard...")), _("Re-run the HamDV Setup Wizard"), wxITEM_NORMAL);
     settings->Append(m_menuItemSetupWizard);
 
     settings->AppendSeparator();
 
-    m_menuItemExportConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("&Export Configuration...")) , _("Exports the current FreeDV configuration to a file"), wxITEM_NORMAL);
+    m_menuItemExportConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("&Export Configuration...")) , _("Exports the current HamDV configuration to a file"), wxITEM_NORMAL);
     settings->Append(m_menuItemExportConfig);
 
-    m_menuItemImportConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("&Use Configuration...")) , _("Loads a FreeDV configuration from a file"), wxITEM_NORMAL);
+    m_menuItemImportConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("&Use Configuration...")) , _("Loads a HamDV configuration from a file"), wxITEM_NORMAL);
     settings->Append(m_menuItemImportConfig);
 
     wxMenuItem* m_menuItemLoadDefaultConfig;
-    m_menuItemLoadDefaultConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("Load &Default Configuration")) , _("Resets FreeDV to its default configuration"), wxITEM_NORMAL);
+    m_menuItemLoadDefaultConfig = new wxMenuItem(settings, wxID_ANY, wxString(_("Load &Default Configuration")) , _("Resets HamDV to its default configuration"), wxITEM_NORMAL);
     settings->Append(m_menuItemLoadDefaultConfig);
 
     m_menubarMain->Append(settings, _("&Settings"));
@@ -501,12 +501,12 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     help = new wxMenu();
     wxMenuItem* m_menuItemHelpUpdates;
-    m_menuItemHelpUpdates = new wxMenuItem(help, wxID_ANY, wxString(_("&Check for Updates")) , _("Checks for updates to FreeDV"), wxITEM_NORMAL);
+    m_menuItemHelpUpdates = new wxMenuItem(help, wxID_ANY, wxString(_("&Check for Updates")) , _("Checks for updates to HamDV"), wxITEM_NORMAL);
     help->Append(m_menuItemHelpUpdates);
     m_menuItemHelpUpdates->Enable(false);
     
     wxMenuItem* m_menuItemAbout;
-    m_menuItemAbout = new wxMenuItem(help, wxID_ABOUT, wxString(_("&About FreeDV")) , _("About this program"), wxITEM_NORMAL);
+    m_menuItemAbout = new wxMenuItem(help, wxID_ABOUT, wxString(_("&About HamDV")) , _("About this program"), wxITEM_NORMAL);
     help->Append(m_menuItemAbout);
 
     wxMenuItem* m_menuItemHelpManual;
@@ -514,7 +514,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     help->Append(m_menuItemHelpManual);
 
     wxMenuItem* m_menuItemHelpGetAssistance;
-    m_menuItemHelpGetAssistance = new wxMenuItem(help, wxID_ANY, wxString(_("&Get Assistance")), _("Gets assistance with FreeDV setup"), wxITEM_NORMAL);
+    m_menuItemHelpGetAssistance = new wxMenuItem(help, wxID_ANY, wxString(_("&Get Assistance")), _("Gets assistance with HamDV setup"), wxITEM_NORMAL);
     help->Append(m_menuItemHelpGetAssistance);
         
     m_menubarMain->Append(help, _("&Help"));
@@ -834,6 +834,16 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     sbSizer5 = new wxStaticBoxSizer(controlBox, wxVERTICAL);
 
     //-------------------------------
+    // Digital voice mode (filled in by MainFrame)
+    //-------------------------------
+    wxBoxSizer* modeSizer = new wxBoxSizer(wxHORIZONTAL);
+    modeSizer->Add(new wxStaticText(controlBox, wxID_ANY, _("Mode:"), wxDefaultPosition, wxDefaultSize, 0), 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 5);
+    m_choiceMode = new wxChoice(controlBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr, 0);
+    m_choiceMode->SetToolTip(_("The digital voice mode to transmit and receive."));
+    modeSizer->Add(m_choiceMode, 1, static_cast<int>(wxALIGN_CENTER_VERTICAL));
+    sbSizer5->Add(modeSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+
+    //-------------------------------
     // Stop/Stop signal processing (rx and tx)
     //-------------------------------
     m_togBtnOnOff = new wxToggleButton(controlBox, wxID_ANY, _("&Start Modem"), wxDefaultPosition, wxDefaultSize, 0);
@@ -920,6 +930,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_txtMicSpkrLevelNum->SetName("main.textMicSpkrLevel");
     m_cboReportFrequency->SetName("main.cboReportFrequency");
     m_reportFrequencyList->SetName("main.lbReportFrequencies");
+    m_choiceMode->SetName("main.choiceMode");
     m_togBtnOnOff->SetName("main.btnOnOff");
     m_togBtnAnalog->SetName("main.btnAnalog");
     m_btnTogTune->SetName("main.btnTune");
@@ -934,6 +945,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     //-------------------
     m_auiNbookCtrl->MoveBeforeInTabOrder(m_BtnCallSignReset);
     
+    m_choiceMode->MoveBeforeInTabOrder(m_togBtnOnOff);
     m_togBtnOnOff->MoveBeforeInTabOrder(m_togBtnAnalog);
     m_togBtnAnalog->MoveBeforeInTabOrder(m_btnTogTune);
     m_btnTogTune->MoveBeforeInTabOrder(m_togBtnVoiceKeyer);
@@ -981,6 +993,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     m_logQSO->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnLogQSO), NULL, this);
     
+    m_choiceMode->Connect(wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler(TopFrame::OnChooseMode), NULL, this);
     m_togBtnOnOff->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnOnOff), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnAnalogClick), NULL, this);
     m_togBtnVoiceKeyer->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnVoiceKeyerClick), NULL, this);
@@ -1112,6 +1125,7 @@ TopFrame::~TopFrame()
     this->Disconnect(ID_ABOUT, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnHelpAbout));
     this->Disconnect(wxID_ANY, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnHelpManual));
     
+    m_choiceMode->Disconnect(wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler(TopFrame::OnChooseMode), NULL, this);
     m_togBtnOnOff->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnOnOff), NULL, this);
     m_togBtnAnalog->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnAnalogClick), NULL, this);
     m_togBtnVoiceKeyer->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnVoiceKeyerClick), NULL, this);

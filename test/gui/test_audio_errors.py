@@ -110,14 +110,14 @@ def wait_for_devices(app, expected, what):
 # What FreeDV calls each of its devices when telling the user that the sound
 # server moved one of them, and what it says.
 CARD_DESCRIPTIONS = {
-    "soundCard1In": "Radio to FreeDV",
-    "soundCard1Out": "FreeDV to Radio",
-    "soundCard2In": "Mic to FreeDV",
-    "soundCard2Out": "FreeDV to Speaker",
+    "soundCard1In": "Radio to HamDV",
+    "soundCard1Out": "HamDV to Radio",
+    "soundCard2In": "Mic to HamDV",
+    "soundCard2Out": "HamDV to Speaker",
 }
 
-MOVE_MESSAGE = ("The sound server moved FreeDV's audio to other devices:\n\n%s\n\n"
-                "This usually means a device was unplugged or stopped working. FreeDV will use the "
+MOVE_MESSAGE = ("The sound server moved HamDV's audio to other devices:\n\n%s\n\n"
+                "This usually means a device was unplugged or stopped working. HamDV will use the "
                 "new devices from now on. If you didn't expect this, check the devices in Tools > "
                 "Audio Config.")
 

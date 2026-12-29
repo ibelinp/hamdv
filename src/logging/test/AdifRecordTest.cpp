@@ -122,7 +122,7 @@ bool layoutMatchesWsjtx()
 {
     std::string adif = loggedAdif(sampleContact(), "2.2.0");
     std::string expected =
-        "\n<adif_ver:5>3.1.4\n<programid:6>FreeDV\n<programversion:5>2.2.0\n<EOH>\n"
+        "\n<adif_ver:5>3.1.4\n<programid:5>HamDV\n<programversion:5>2.2.0\n<EOH>\n"
         "<call:4>K6AQ <gridsquare:4>DM12 <mode:12>DIGITALVOICE <submode:6>FREEDV "
         "<rst_sent:2>57 <rst_rcvd:2>59 <qso_date:8>20251212 <time_on:6>123456 "
         "<qso_date_off:8>20251212 <time_off:6>123456 <band:3>20m <freq:6>14.236 "
@@ -138,7 +138,7 @@ bool headerNamesFreeDV()
     bool result = true;
     // ADIF 3.1.4 is the first with the FREEDV submode.
     result &= check("adif_ver", file.header["adif_ver"], "3.1.4");
-    result &= check("programid", file.header["programid"], "FreeDV");
+    result &= check("programid", file.header["programid"], "HamDV");
     result &= check("programversion", file.header["programversion"], "2.2.0");
 
     AdifFile noVersion;

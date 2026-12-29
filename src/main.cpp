@@ -280,9 +280,9 @@ wxConfigBase *pConfig = NULL;
 
 // Name used for the separate state-store config object (distinct from the main
 // app config so the last-used path is readable regardless of which backend is
-// active).  On Windows this becomes HKCU\Software\CODEC2-Project\FreeDV-State;
+// active).  On Windows this becomes HKCU\Software\CODEC2-Project\HamDV-State;
 // on macOS/Linux it becomes a file in the per-user config directory.
-static const wxChar* const FREEDV_STATE_APP_NAME    = wxT("FreeDV-State");
+static const wxChar* const FREEDV_STATE_APP_NAME    = wxT("HamDV-State");
 static const wxChar* const FREEDV_VENDOR_NAME = wxT("CODEC2-Project");
 static const wxChar* const LAST_USED_CONFIG_KEY     = wxT("/LastUsedConfigFile");
 
@@ -306,10 +306,10 @@ static wxString TestConfigFile_(const wxString& name)
 [[maybe_unused]] static wxConfigBase* CreateDefaultConfig_()
 {
 #if defined(ENABLE_TEST_AGENT) && defined(__WXMSW__)
-    wxString testFile = TestConfigFile_(wxT("FreeDV.ini"));
+    wxString testFile = TestConfigFile_(wxT("HamDV.ini"));
     if (!testFile.IsEmpty())
     {
-        return new wxFileConfig(wxT("FreeDV"), FREEDV_VENDOR_NAME, testFile, testFile, wxCONFIG_USE_LOCAL_FILE);
+        return new wxFileConfig(wxT("HamDV"), FREEDV_VENDOR_NAME, testFile, testFile, wxCONFIG_USE_LOCAL_FILE);
     }
 #endif // defined(ENABLE_TEST_AGENT) && defined(__WXMSW__)
     return wxConfigBase::Create();
@@ -318,7 +318,7 @@ static wxString TestConfigFile_(const wxString& name)
 static std::unique_ptr<wxConfigBase> OpenStateConfig_()
 {
 #if defined(ENABLE_TEST_AGENT) && defined(__WXMSW__)
-    wxString testFile = TestConfigFile_(wxT("FreeDV-State.ini"));
+    wxString testFile = TestConfigFile_(wxT("HamDV-State.ini"));
     if (!testFile.IsEmpty())
     {
         return std::make_unique<wxFileConfig>(FREEDV_STATE_APP_NAME, FREEDV_VENDOR_NAME, testFile, testFile, wxCONFIG_USE_LOCAL_FILE);
@@ -420,22 +420,22 @@ void MainFrame::handleAudioDeviceChange_(std::string const& newDeviceName)
     if constexpr (soundCardId == 1 && !isOut)
     {
         deviceSetting = &audioConfig.soundCard1In.deviceName;
-        description = "Radio to FreeDV";
+        description = "Radio to HamDV";
     }
     else if constexpr (soundCardId == 1 && isOut)
     {
         deviceSetting = &audioConfig.soundCard1Out.deviceName;
-        description = (g_nSoundCards.load(std::memory_order_acquire) == 1) ? "FreeDV to Speaker" : "FreeDV to Radio";
+        description = (g_nSoundCards.load(std::memory_order_acquire) == 1) ? "HamDV to Speaker" : "HamDV to Radio";
     }
     else if constexpr (soundCardId == 2 && !isOut)
     {
         deviceSetting = &audioConfig.soundCard2In.deviceName;
-        description = "Mic to FreeDV";
+        description = "Mic to HamDV";
     }
     else
     {
         deviceSetting = &audioConfig.soundCard2Out.deviceName;
-        description = "FreeDV to Speaker";
+        description = "HamDV to Speaker";
     }
 
     wxString oldDevName = deviceSetting->get();
@@ -473,13 +473,13 @@ void MainFrame::onAudioDeviceMovedTimer_(wxTimerEvent&)
     std::vector<wxString> moves;
     moves.swap(pendingAudioDeviceMoves_);
 
-    wxString message = "The sound server moved FreeDV's audio to other devices:\n\n";
+    wxString message = "The sound server moved HamDV's audio to other devices:\n\n";
     for (auto& move : moves)
     {
         message += move + "\n";
     }
     message += "\nThis usually means a device was unplugged or stopped working. "
-        "FreeDV will use the new devices from now on. If you didn't expect this, "
+        "HamDV will use the new devices from now on. If you didn't expect this, "
         "check the devices in Tools > Audio Config.";
 
     // Moves while the dialog is open are shown after it's closed.
@@ -797,8 +797,8 @@ void MainApp::OnInitCmdLine(wxCmdLineParser& parser)
 {
     wxApp::OnInitCmdLine(parser);
     parser.AddOption("f", "config", _("Use different configuration file instead of the default."));
-    parser.AddOption("ut", "unit_test", "Execute FreeDV in unit test mode.");
-    parser.AddOption("utmode", wxEmptyString, "Switch FreeDV to the given mode before UT execution.");
+    parser.AddOption("ut", "unit_test", "Execute HamDV in unit test mode.");
+    parser.AddOption("utmode", wxEmptyString, "Switch HamDV to the given mode before UT execution.");
     parser.AddOption("rxfile", wxEmptyString, "In UT mode, pipes given WAV file through receive pipeline.");
     parser.AddOption("rxoutfile", wxEmptyString, "In UT mode, records RX output to the given WAV file.");
     parser.AddOption("txfile", wxEmptyString, "In UT mode, pipes given WAV file through transmit pipeline.");
@@ -820,7 +820,7 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
         snprintf(prefix, prefix_size, " [%u]", ++counter);
     });
         
-    log_info("FreeDV version %s starting", GetFreeDVVersion().c_str());
+    log_info("HamDV version %s starting", GetFreeDVVersion().c_str());
 
     if (!wxApp::OnCmdLineParsed(parser))
     {
@@ -831,7 +831,7 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
     if (parser.Found("f", &configPath))
     {
         log_info("Loading configuration from %s", (const char*)configPath.ToUTF8());
-        pConfig = new wxFileConfig(wxT("FreeDV"), FREEDV_VENDOR_NAME, configPath, configPath, wxCONFIG_USE_LOCAL_FILE);
+        pConfig = new wxFileConfig(wxT("HamDV"), FREEDV_VENDOR_NAME, configPath, configPath, wxCONFIG_USE_LOCAL_FILE);
         wxConfigBase::Set(pConfig);
         
         // On Linux/macOS, this replaces $HOME with "~" to shorten the title a bit.
@@ -841,7 +841,7 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
 
 #if wxCHECK_VERSION(3,3,0) && defined(__linux__)
         // For Load Default Configuration (see below for why it's this).
-        defaultConfigFile = wxFileConfig::GetLocalFile("freedv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetFullPath();
+        defaultConfigFile = wxFileConfig::GetLocalFile("hamdv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetFullPath();
 #else
         // Likewise: open the default configuration now, while wxWidgets
         // would find the same one as it does when FreeDV is started
@@ -853,15 +853,15 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
     }
     else
     {
-        wxString oldFileLocation = wxFileConfig::GetLocalFile("freedv", 0).GetFullPath();
+        wxString oldFileLocation = wxFileConfig::GetLocalFile("hamdv", 0).GetFullPath();
         wxFileName tempOldFile(oldFileLocation);
 
 #if wxCHECK_VERSION(3,3,0) && defined(__linux__)
         // Execute this early during the application startup, before the
         // global wxConfig object is created.
         bool migrateSuccess = true;
-        wxString newFileLocation = wxFileConfig::GetLocalFile("freedv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetFullPath();
-        wxString newFileDir = wxFileConfig::GetLocalFile("freedv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetPath();
+        wxString newFileLocation = wxFileConfig::GetLocalFile("hamdv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetFullPath();
+        wxString newFileDir = wxFileConfig::GetLocalFile("hamdv", wxCONFIG_USE_XDG | wxCONFIG_USE_SUBDIR).GetPath();
         log_info("Determining if we need to migrate config file to standard location...");
         log_info("   Old location: %s", (const char*)oldFileLocation.ToUTF8());
         log_info("   New location: %s", (const char*)newFileLocation.ToUTF8());
@@ -897,8 +897,8 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
 
             // Need to explicitly create the wxFileConfig on Linux so that we can force wxWidgets
             // to load configuration files under a subdirectory. Otherwise, simply FileLayout_XDG
-            // above will use ~/.config/freedv.conf.
-            pConfig = new wxFileConfig(wxT("FreeDV"), FREEDV_VENDOR_NAME, newFileLocation, newFileLocation, wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_SUBDIR | wxCONFIG_USE_XDG);
+            // above will use ~/.config/hamdv.conf.
+            pConfig = new wxFileConfig(wxT("HamDV"), FREEDV_VENDOR_NAME, newFileLocation, newFileLocation, wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_SUBDIR | wxCONFIG_USE_XDG);
 
             wxConfigBase::Set(pConfig);
             defaultConfigFilePath = tempNewFile.GetPath();
@@ -921,7 +921,7 @@ bool MainApp::OnCmdLineParsed(wxCmdLineParser& parser)
             {
                 log_info("Restoring last-used configuration from %s",
                          (const char*)lastUsedPath.ToUTF8());
-                pConfig = new wxFileConfig(wxT("FreeDV"), FREEDV_VENDOR_NAME,
+                pConfig = new wxFileConfig(wxT("HamDV"), FREEDV_VENDOR_NAME,
                                            lastUsedPath, lastUsedPath,
                                            wxCONFIG_USE_LOCAL_FILE);
                 wxConfigBase::Set(pConfig);
@@ -1114,6 +1114,23 @@ bool MainApp::OnInit()
     wxFileTranslationsLoader::AddCatalogLookupPathPrefix(localeDir.GetPath());
 #endif // !defined(__WXOSX__)
 
+    // The voice modes' weights: in the app bundle on macOS, and in
+    // <prefix>/share/freedv-gui/vocoders elsewhere.
+#if defined(__WXOSX__)
+    VoiceModes::SetWeightsDir((wxStandardPaths::Get().GetResourcesDir() + "/vocoders").ToStdString());
+#else
+    wxFileName weightsDir(localeDir);
+    weightsDir.RemoveLastDir();
+    weightsDir.AppendDir("freedv-gui");
+    weightsDir.AppendDir("vocoders");
+    wxString weightsPath = weightsDir.GetPath();
+#if defined(__WXMSW__)
+    // They're opened with fopen(), which can't take every path as it is.
+    weightsPath = wxFileName::DirName(weightsPath).GetShortPath();
+#endif // defined(__WXMSW__)
+    VoiceModes::SetWeightsDir(weightsPath.ToStdString());
+#endif // defined(__WXOSX__)
+
     wxTranslations* translations = wxTranslations::Get();
     if (translations != nullptr)
     {
@@ -1136,7 +1153,7 @@ bool MainApp::OnInit()
     SuppressButtonPressFlicker_();
 #endif // defined(__WXGTK__) && defined(HAS_GTK3)
     SetVendorName(FREEDV_VENDOR_NAME);
-    SetAppName(wxT("FreeDV"));      // not needed, it's the default value
+    SetAppName(wxT("HamDV"));      // not needed, it's the default value
     
 #if defined(UNOFFICIAL_RELEASE)
     // Terminate the application if the current date > expiration date
@@ -1149,7 +1166,7 @@ bool MainApp::OnInit()
     
     if (currentDate > expireDate)
     {
-        wxMessageBox(_("This version of FreeDV has expired. Please download a new version from freedv.org."), _("Application Expired"));
+        wxMessageBox(_("This version of HamDV has expired. Please download a new version from github.com/ibelinp/hamdv."), _("Application Expired"));
         return false;
     }
 #endif // UNOFFICIAL_RELEASE
@@ -1200,6 +1217,25 @@ int MainApp::OnExit()
 void MainFrame::loadConfiguration_()
 {
     wxGetApp().appConfiguration.load(pConfig);
+
+    // Modes without their weights file aren't offered.
+    m_choiceMode->Clear();
+    for (auto& mode : VoiceModes::All())
+    {
+        if (VoiceModes::IsAvailable(mode))
+        {
+            m_choiceMode->Append(wxString::FromUTF8(mode.name), (void*)&mode);
+        }
+        else
+        {
+            log_warn("%s isn't available: can't read %s", mode.name, mode.weightsFile);
+        }
+    }
+    if (!freedvInterface.isRunning())
+    {
+        freedvInterface.setMode(configuredMode_());
+    }
+    updateModeDisplay_();
     
     // restore frame position and size
     int x = wxGetApp().appConfiguration.mainWindowLeft;
@@ -1479,7 +1515,7 @@ void MainFrame::loadConfiguration_()
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class MainFrame(wxFrame* pa->ent) : TopFrame(parent)
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
-MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("FreeDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str())),
+MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str())),
 
     // Create needed strings in advance so we don't need to continually 
     // reallocate memory every time through OnTimer() below. We prioritize
@@ -1489,7 +1525,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("FreeDV 
     SNR_FORMAT_STR("%ddB"),
     // TRANSLATORS: %s is the name of the FreeDV mode (e.g. RADEV2, 700D).
     MODE_FORMAT_STR(_("Mode: %s")),
-    MODE_RADE_FORMAT_STR(wxString::Format(MODE_FORMAT_STR, "RADEV2")),
     NO_SNR_LABEL("--"),
     EMPTY_STR(""),
     // TRANSLATORS: Shown in the Sync box on the main window.
@@ -1528,7 +1563,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("FreeDV 
     // Add config file name to title bar if provided at the command line.
     if (wxGetApp().customConfigFileName != "")
     {
-        SetTitle(wxString::Format("%s (%s)", wxT("FreeDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
+        SetTitle(wxString::Format("%s (%s)", wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
     }
     
 #if defined(UNOFFICIAL_RELEASE)
@@ -1613,6 +1648,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("FreeDV 
     m_panelSNR->SetName("main.plotSNR");
     m_panelAgcGain->SetName("main.plotAgcGain");
 
+    m_choiceMode->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnChooseModeUI), NULL, this);
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
     m_btnTogPTT->Bind(wxEVT_LEFT_DOWN, &MainFrame::OnTogBtnPTTMouseDown, this);
@@ -2009,6 +2045,7 @@ MainFrame::~MainFrame()
     
     exportConfiguration_(pConfig);
 
+    m_choiceMode->Disconnect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnChooseModeUI), NULL, this);
     m_togBtnOnOff->Disconnect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Disconnect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
 
@@ -2088,6 +2125,7 @@ MainFrame::~MainFrame()
     takeRigFrequencyController();
     takeRigPttController();
     wxGetApp().m_reporters.clear();
+    wxGetApp().m_hamdvReporterObject = nullptr;
 
     // Clean up RADE.
     rade_finalize();
@@ -2408,8 +2446,18 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
             lastReportedCallsign_.clear();
             lastReportedFrequency_ = 0;
         }
+        auto now = std::chrono::steady_clock::now();
+        if (txState)
+        {
+            hamdvQuietUntil_ = now + std::chrono::seconds(2);
+        }
         if (wxGetApp().m_reporters.size() > 0 && wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
         {
+            auto liveReporter = liveReporter_();
+            bool holdReports =
+                g_playFileFromRadio.load(std::memory_order_acquire) ||
+                (!usesFreeDVReporter_() && now < hamdvQuietUntil_);
+
             const char* text = freedvInterface.getReliableText();
             assert(text != nullptr);
 
@@ -2505,7 +2553,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                         // ourselves, which would be a false report.)
                         bool newReport = pendingCallsign != lastReportedCallsign_ || freq != lastReportedFrequency_;
                         syncedCallsign_ = pendingCallsign;
-                        if (g_playFileFromRadio.load(std::memory_order_acquire))
+                        if (holdReports)
                         {
                             // Nothing reported.
                         }
@@ -2522,9 +2570,9 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                                     pendingSnr);
                             }
                         }
-                        else if (wxGetApp().m_sharedReporterObject)
+                        else if (liveReporter)
                         {
-                            wxGetApp().m_sharedReporterObject->addReceiveRecord(
+                            liveReporter->addReceiveRecord(
                                 pendingCallsign,
                                 freedvInterface.getCurrentModeStr(),
                                 freq,
@@ -2540,7 +2588,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                 }
             }
             else if (
-                wxGetApp().m_sharedReporterObject && 
+                liveReporter &&
                 syncState)
             {               
                 // Special case for RADE: report that we're receiving *something*
@@ -2554,9 +2602,9 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                 if (freq > 0 && wxGetApp().m_reportCounter == 0)
                 {
                     wxGetApp().m_reportCounter = 0;
-                    if (!g_playFileFromRadio.load(std::memory_order_acquire))
+                    if (!holdReports)
                     {                
-                        wxGetApp().m_sharedReporterObject->addReceiveRecord(
+                        liveReporter->addReceiveRecord(
                             syncedCallsign_,
                             freedvInterface.getCurrentModeStr(),
                             freq,
@@ -2602,7 +2650,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
 
         // update stats on main page
         wxString modeString; 
-        modeString = MODE_RADE_FORMAT_STR; // optimization to reduce allocs
+        modeString = modeLabel_; // optimization to reduce allocs
         bool relayout = 
             m_textCurrentDecodeMode->GetLabel() != modeString &&
             !realigned_;
@@ -2997,7 +3045,9 @@ void MainFrame::performFreeDVOn_()
     {
         bool soundCardSetupValid = false;
         executeOnUiThreadAndWait_([&]() {
-            soundCardSetupValid = validateSoundCardSetup();
+            // (Not running if the mode's weights couldn't be loaded, which
+            // startModem_() has said.)
+            soundCardSetupValid = freedvInterface.isRunning() && validateSoundCardSetup();
         });
         
         if (soundCardSetupValid)
@@ -3043,7 +3093,7 @@ void MainFrame::performFreeDVOn_()
     {
         executeOnUiThreadAndWait_([&]() 
         {
-            wxMessageBox(_("Microphone permissions must be granted to FreeDV for it to function properly."), _("Error"), wxOK | wxICON_ERROR, this);
+            wxMessageBox(_("Microphone permissions must be granted to HamDV for it to function properly."), _("Error"), wxOK | wxICON_ERROR, this);
         });
     }
 }
@@ -3152,12 +3202,91 @@ void MainFrame::setReliableTextCallsign_()
     char callsign[MAX_CALLSIGN_LENGTH + 1] = { 0 };
     strncpy(callsign, wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToUTF8(), MAX_CALLSIGN_LENGTH);
     log_info("Setting callsign to %s", callsign);
-    freedvInterface.setReliableText(callsign);
+    freedvInterface.setReliableText(
+        callsign, wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToUTF8());
+}
+
+VoiceMode const& MainFrame::configuredMode_()
+{
+    // (Tests can ask for one on the command line.)
+    wxString id = utFreeDVMode != "" ? utFreeDVMode : wxGetApp().appConfiguration.voiceMode.get();
+    auto mode = VoiceModes::Find(id.ToStdString());
+    return mode != nullptr && VoiceModes::IsAvailable(*mode) ? *mode : VoiceModes::Default();
+}
+
+void MainFrame::updateModeDisplay_()
+{
+    auto& mode = freedvInterface.getMode();
+    for (unsigned int index = 0; index < m_choiceMode->GetCount(); index++)
+    {
+        if (m_choiceMode->GetClientData(index) == &mode)
+        {
+            m_choiceMode->SetSelection(index);
+        }
+    }
+
+    wxString label = wxString::Format(MODE_FORMAT_STR, mode.id);
+    if (label != modeLabel_)
+    {
+        modeLabel_ = label;
+        realigned_ = false; // the label's another length now
+    }
+
+    // Analog has none.
+    bool isAnalog = g_analog.load(std::memory_order_relaxed);
+    float lowHz = isAnalog ? 0 : mode.lowHz;
+    float highHz = isAnalog ? 0 : mode.highHz;
+    m_panelSpectrum->setPassband(lowHz, highHz);
+    m_panelWaterfall->setPassband(lowHz, highHz);
+    m_panelSpectrum->Refresh();
+    m_panelWaterfall->Refresh();
+}
+
+bool MainFrame::usesFreeDVReporter_() const
+{
+    return freedvInterface.getMode().site == VoiceMode::Site::FREEDV_REPORTER;
+}
+
+std::shared_ptr<FreeDVReporter> MainFrame::liveReporter_() const
+{
+    return usesFreeDVReporter_() ? wxGetApp().m_sharedReporterObject : wxGetApp().m_hamdvReporterObject;
+}
+
+void MainFrame::OnChooseMode(wxCommandEvent&)
+{
+    auto mode = (VoiceMode const*)m_choiceMode->GetClientData(m_choiceMode->GetSelection());
+    wxGetApp().appConfiguration.voiceMode = wxString(mode->id);
+    wxGetApp().appConfiguration.save(pConfig);
+
+    if (!m_RxRunning.load(std::memory_order_acquire))
+    {
+        // (Otherwise as the modem's restarted with it, below.)
+        freedvInterface.setMode(*mode);
+        updateModeDisplay_();
+    }
+    onSettingsChanged_(ConfigChange::RESTARTS_AUDIO | ConfigChange::RESTARTS_REPORTING);
+}
+
+void MainFrame::OnChooseModeUI(wxUpdateUIEvent& event)
+{
+    event.Enable(!onOffInProgress_ && !isTransmitBusy_());
 }
 
 void MainFrame::startModem_()
 {
+    auto& mode = configuredMode_();
+    freedvInterface.setMode(mode);
+    updateModeDisplay_();
+
     freedvInterface.start(wxGetApp().appConfiguration.fifoSizeMs, wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled, wxGetApp().appConfiguration.debugVerbose);
+
+    if (!freedvInterface.isRunning())
+    {
+        wxMessageBox(
+            wxString::Format(_("%s couldn't be started: its file %s is missing or damaged. Please install the program again."), mode.name, mode.weightsFile),
+            _("Error"), wxOK | wxICON_ERROR, this);
+        return;
+    }
 
     // Text field/callsign callbacks.
     if (wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
@@ -3200,13 +3329,14 @@ void MainFrame::startReporting_()
             auto csvPath = wxGetApp().appConfiguration.reportingConfiguration.csvLogFilePath.get();
             reporters.push_back(std::make_shared<CsvReporter>(csvPath.ToStdString()));
 
-            if (wxGetApp().appConfiguration.reportingConfiguration.pskReporterEnabled)
+            // (PSK Reporter, like FreeDV Reporter, is for FreeDV's own mode.)
+            if (usesFreeDVReporter_() && wxGetApp().appConfiguration.reportingConfiguration.pskReporterEnabled)
             {
                 auto pskReporter =
                     std::make_shared<PskReporter>(
                         wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToStdString(),
                         wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToStdString(),
-                        std::string("FreeDV ") + GetFreeDVVersion());
+                        std::string("HamDV ") + GetFreeDVVersion());
                 assert(pskReporter != nullptr);
                 reporters.push_back(pskReporter);
             }
@@ -3223,7 +3353,7 @@ void MainFrame::startReporting_()
             {
                 wxGetApp().m_reporters = std::move(reporters);
 
-                if (wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
+                if (usesFreeDVReporter_() && wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
                 {
                     wxGetApp().m_reporters.push_back(wxGetApp().m_sharedReporterObject);
 
@@ -3231,6 +3361,19 @@ void MainFrame::startReporting_()
                     {
                         wxGetApp().m_sharedReporterObject->showOurselves();
                     }
+                }
+
+                if (!usesFreeDVReporter_() && wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled)
+                {
+                    wxGetApp().m_hamdvReporterObject = std::make_shared<FreeDVReporter>(
+                        wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterHostname.get().ToStdString(),
+                        wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToStdString(),
+                        wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToStdString(),
+                        std::string("HamDV ") + GetFreeDVVersion(),
+                        isReceiveOnly(),
+                        true, // only reports
+                        wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterUseTls);
+                    wxGetApp().m_reporters.push_back(wxGetApp().m_hamdvReporterObject);
                 }
 
                 // Enable FreeDV Reporter timer (every 5 minutes).
@@ -3251,6 +3394,17 @@ void MainFrame::startReporting_()
                     // sideband.)
                     obj->sidebandChange(reportedSideband_);
                 }
+
+                if (wxGetApp().m_hamdvReporterObject)
+                {
+                    // It sends what it's been told here each time it connects,
+                    // the operator's message (from the FreeDV Reporter window)
+                    // included.
+                    wxGetApp().m_hamdvReporterObject->updateMessage(
+                        (const char*)wxGetApp().appConfiguration.reportingConfiguration.freedvReporterStatusText.get().utf8_str());
+                    reportAnalogToHamDV_();
+                    wxGetApp().m_hamdvReporterObject->connect();
+                }
             });
         }
     }
@@ -3268,6 +3422,7 @@ void MainFrame::stopReporting_()
     {
         m_pskReporterTimer.Stop();
         wxGetApp().m_reporters.clear();
+        wxGetApp().m_hamdvReporterObject = nullptr;
         if (wxGetApp().m_sharedReporterObject)
         {
             wxGetApp().m_sharedReporterObject->hideFromView();
@@ -3548,10 +3703,25 @@ void MainFrame::tryApplyPendingSettings_()
     applyExec.detach();
 }
 
+void MainFrame::reportAnalogToHamDV_()
+{
+    // Its server has no way to hide a station: one's on the map while in a
+    // mode that's shown there.
+    if (wxGetApp().m_hamdvReporterObject && g_analog.load(std::memory_order_relaxed))
+    {
+        wxGetApp().m_hamdvReporterObject->transmit("ANALOG", false);
+    }
+}
+
 bool MainFrame::reportsTransmitTo_(std::shared_ptr<IReporter> const& reporter)
 {
     // FreeDV Reporter's server shows a TX report from a station that said
     // it only receives like anyone else's, so it isn't sent one.
+    if (reporter == wxGetApp().m_hamdvReporterObject)
+    {
+        // Nor is the HamDV map. It's not told about analog either.
+        return !isReceiveOnly() && !g_analog.load(std::memory_order_relaxed);
+    }
     return reporter != wxGetApp().m_sharedReporterObject || !isReceiveOnly();
 }
 
@@ -3617,9 +3787,16 @@ void MainFrame::applySettingsWhileRunning_(uint32_t effects)
         stopRxStream();
         stopModem_();
 
+        if (configuredMode_().site != freedvInterface.getMode().site)
+        {
+            // Before the mode changes, so that nothing about the new one can
+            // reach the site it isn't shown on.
+            stopReporting_();
+        }
+
         executeOnUiThreadAndWait_([&]() {
             startModem_();
-            canStart = validateSoundCardSetup();
+            canStart = freedvInterface.isRunning() && validateSoundCardSetup();
         });
 
         if (canStart)
@@ -4176,7 +4353,7 @@ void MainFrame::startRxStream()
             }
             else
             {
-                rxInSoundDevice->setDescription("Radio to FreeDV");
+                rxInSoundDevice->setDescription("Radio to HamDV");
                 rxInSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<1, false>, std::move(newDeviceName));
@@ -4192,7 +4369,7 @@ void MainFrame::startRxStream()
             }
             else if (!failed)
             {
-                rxOutSoundDevice->setDescription("FreeDV to Speaker");
+                rxOutSoundDevice->setDescription("HamDV to Speaker");
                 rxOutSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<1, true>, std::move(newDeviceName));
@@ -4231,7 +4408,7 @@ void MainFrame::startRxStream()
             }
             else
             {
-                txInSoundDevice->setDescription("Mic to FreeDV");
+                txInSoundDevice->setDescription("Mic to HamDV");
                 txInSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<2, false>, std::move(newDeviceName));
@@ -4263,7 +4440,7 @@ void MainFrame::startRxStream()
             }
             else if (!failed)
             {
-                txOutSoundDevice->setDescription("FreeDV to Radio");
+                txOutSoundDevice->setDescription("HamDV to Radio");
                 txOutSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<1, true>, std::move(newDeviceName));
@@ -4297,7 +4474,7 @@ void MainFrame::startRxStream()
             }
             else if (!failed)
             {
-                rxInSoundDevice->setDescription("Radio to FreeDV");
+                rxInSoundDevice->setDescription("Radio to HamDV");
                 rxInSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<1, false>, std::move(newDeviceName));
@@ -4313,7 +4490,7 @@ void MainFrame::startRxStream()
             }
             else if (!failed)
             {
-                rxOutSoundDevice->setDescription("FreeDV to Speaker");
+                rxOutSoundDevice->setDescription("HamDV to Speaker");
                 rxOutSoundDevice->setOnAudioDeviceChanged([](IAudioDevice&, std::string newDeviceName, void* state) {
                     MainFrame* castedThis = (MainFrame*)state;
                     castedThis->CallAfter(&MainFrame::handleAudioDeviceChange_<2, true>, std::move(newDeviceName));
@@ -4735,7 +4912,7 @@ bool MainFrame::validateSoundCardSetup(bool silent)
         {
             lowRateWarningShown = true;
             wxMessageBox(wxString::Format(
-                _("The following microphone/speaker devices are set to a sample rate below the recommended minimum of %d Hz:\n%s\n\nFreeDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."),
+                _("The following microphone/speaker devices are set to a sample rate below the recommended minimum of %d Hz:\n%s\n\nHamDV will still work, but speech will sound muffled to you or to other stations, depending on which device it is. If your device supports a sample rate higher than 16 kHz, consider enabling it."),
                 MIN_SAMPLE_RATE_ANALOG_RECOMMENDED, lowRateAnalogDevices), _("Low Sample Rate"), wxOK | wxICON_WARNING, this);
         }
     }
@@ -4756,7 +4933,7 @@ void MainFrame::initializeFreeDVReporter_()
             wxGetApp().appConfiguration.reportingConfiguration.freedvReporterHostname.get().ToStdString(),
             wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToStdString(),
             wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToStdString(),
-            std::string("FreeDV ") + GetFreeDVVersion(),
+            std::string("HamDV ") + GetFreeDVVersion(),
             receiveOnly,
             false,
             wxGetApp().appConfiguration.reportingConfiguration.freedvReporterUseTls);
@@ -4793,7 +4970,7 @@ void MainFrame::initializeFreeDVReporter_()
     wxGetApp().m_sharedReporterObject->setReportingRefusedFn(std::bind(&MainFrame::onReportingRefused_, this, _1));
     
     auto txStatus = g_tx.load(std::memory_order_acquire);
-    if (!freedvInterface.isRunning())
+    if (!freedvInterface.isRunning() || !usesFreeDVReporter_())
     {
         wxGetApp().m_sharedReporterObject->hideFromView();
     }

@@ -247,6 +247,8 @@ class OptionsDlg : public wxDialog
         
         wxCheckBox    *m_ckboxPskReporterEnable;
         
+        wxCheckBox    *m_ckboxHamDVReporterEnable;
+
         wxCheckBox    *m_ckboxFreeDVReporterEnable;
         wxTextCtrl    *m_freedvReporterHostname;
         wxCheckBox    *m_ckboxFreeDVReporterUseTls;

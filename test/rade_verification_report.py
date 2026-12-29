@@ -396,7 +396,7 @@ def main(argv=None):
     # Software / platform information.
     # -------------------------------------------------------------------
     fields = {
-        "APP_NAME": "FreeDV",
+        "APP_NAME": "HamDV",
         "APP_VERSION": app_version(repo_root),
         "PLATFORM": args.platform or platform_text(),
         "TESTER": args.tester,

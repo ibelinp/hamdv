@@ -89,6 +89,7 @@ add_subdirectory(audio)
 add_subdirectory(config)
 add_subdirectory(gui)
 add_subdirectory(logging)
+add_subdirectory(vocoders)
 add_subdirectory(pipeline)
 add_subdirectory(rig_control)
 add_subdirectory(sox)
@@ -127,11 +128,17 @@ if(APPLE)
             MACOSX_PACKAGE_LOCATION "Resources/${lang}.lproj")
         list(APPEND RES_FILES ${mo_file})
     endforeach(mo_file)
+
+    # The voice modes' weights (see vocoders/CMakeLists.txt).
+    set_source_files_properties(${FREEDV_VOCODER_WEIGHTS} PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources/vocoders")
+    list(APPEND RES_FILES ${FREEDV_VOCODER_WEIGHTS})
     add_executable(FreeDV MACOSX_BUNDLE ${FREEDV_SOURCES} ${RES_FILES})
     set_target_properties(FreeDV PROPERTIES
         BUNDLE True
-        MACOSX_BUNDLE_GUI_IDENTIFIER org.freedv.freedv
-        MACOSX_BUNDLE_BUNDLE_NAME FreeDV
+        OUTPUT_NAME HamDV
+        MACOSX_BUNDLE_GUI_IDENTIFIER io.github.ibelinp.hamdv
+        MACOSX_BUNDLE_BUNDLE_NAME HamDV
         MACOSX_BNUDLE_COPYRIGHT "Copyright (c) 2025 FreeDV"
         MACOSX_BUNDLE_BUNDLE_VERSION "${FreeDV_VERSION}"
         MACOSX_BUNDLE_BUNDLE_SHORT_VERSION_STRING "${FreeDV_VERSION}"
@@ -141,6 +148,9 @@ if(APPLE)
     )
 else()
     add_executable(freedv WIN32 ${FREEDV_SOURCES} ${RES_FILES})
+    # The program's file name is also where its settings are kept (see
+    # MainApp::OnCmdLineParsed()), so this keeps them apart from FreeDV's.
+    set_target_properties(freedv PROPERTIES OUTPUT_NAME hamdv)
 endif(APPLE)
 
 if(UNITTEST)
@@ -161,10 +171,10 @@ endif(TARGET freedv_translations)
 
 if(APPLE)
 target_compile_options(FreeDV PRIVATE ${WARNINGS_AS_ERRORS_FLAGS})
-target_link_libraries(FreeDV fdv_audio FreeDVBackend::fdv_audio_pipeline fdv_audio_pipeline_extra fdv_config fdv_gui_controls fdv_gui_dialogs fdv_gui_util fdv_logging FreeDVBackend::fdv_os_wrapper fdv_rig_control FreeDVBackend::fdv_reporting fdv_sox FreeDVBackend::fdv_util git_version)
+target_link_libraries(FreeDV fdv_audio FreeDVBackend::fdv_audio_pipeline fdv_audio_pipeline_extra fdv_config fdv_gui_controls fdv_gui_dialogs fdv_gui_util fdv_logging FreeDVBackend::fdv_os_wrapper fdv_rig_control FreeDVBackend::fdv_reporting fdv_sox FreeDVBackend::fdv_util fdv_vocoders git_version)
 else(APPLE)
 target_compile_options(freedv PRIVATE ${WARNINGS_AS_ERRORS_FLAGS})
-target_link_libraries(freedv fdv_audio FreeDVBackend::fdv_audio_pipeline fdv_audio_pipeline_extra fdv_config fdv_gui_controls fdv_gui_dialogs fdv_gui_util fdv_logging FreeDVBackend::fdv_os_wrapper fdv_rig_control FreeDVBackend::fdv_reporting fdv_sox FreeDVBackend::fdv_util git_version)
+target_link_libraries(freedv fdv_audio FreeDVBackend::fdv_audio_pipeline fdv_audio_pipeline_extra fdv_config fdv_gui_controls fdv_gui_dialogs fdv_gui_util fdv_logging FreeDVBackend::fdv_os_wrapper fdv_rig_control FreeDVBackend::fdv_reporting fdv_sox FreeDVBackend::fdv_util fdv_vocoders git_version)
 endif(APPLE)
 
 # Add dependencies for other statically built libraries, if applicable.
@@ -346,35 +356,35 @@ if(APPLE)
     add_custom_command(
         TARGET FreeDV
         POST_BUILD
-        COMMAND rm -rf dist_tmp FreeDV.dmg || true
-        COMMAND DYLD_LIBRARY_PATH=${portaudio_BINARY_DIR}:${DYLD_LIBRARY_PATH} ${CMAKE_SOURCE_DIR}/macdylibbundler/dylibbundler ARGS -od -b -x FreeDV.app/Contents/MacOS/FreeDV -d FreeDV.app/Contents/libs -p @loader_path/../libs/ -i /usr/lib ${PORTAUDIO_BUNDLE_ARG} -s ${rade_BINARY_DIR}/src -s `dirname ${CLANG_SANITIZER_FILE}` -ns
-        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/clean-duplicate-rpaths.sh FreeDV.app/
-        COMMAND cp ARGS ${CMAKE_CURRENT_SOURCE_DIR}/freedv.icns ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car FreeDV.app/Contents/Resources
-        COMMAND rm ARGS -rf FreeDV.app/Contents/Frameworks
-        COMMAND mkdir ARGS FreeDV.app/Contents/Frameworks
+        COMMAND rm -rf dist_tmp HamDV.dmg || true
+        COMMAND DYLD_LIBRARY_PATH=${portaudio_BINARY_DIR}:${DYLD_LIBRARY_PATH} ${CMAKE_SOURCE_DIR}/macdylibbundler/dylibbundler ARGS -od -b -x HamDV.app/Contents/MacOS/HamDV -d HamDV.app/Contents/libs -p @loader_path/../libs/ -i /usr/lib ${PORTAUDIO_BUNDLE_ARG} -s ${rade_BINARY_DIR}/src -s `dirname ${CLANG_SANITIZER_FILE}` -ns
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/clean-duplicate-rpaths.sh HamDV.app/
+        COMMAND cp ARGS ${CMAKE_CURRENT_SOURCE_DIR}/freedv.icns ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car HamDV.app/Contents/Resources
+        COMMAND rm ARGS -rf HamDV.app/Contents/Frameworks
+        COMMAND mkdir ARGS HamDV.app/Contents/Frameworks
         
         # Codesign binary so that it can execute
-        #COMMAND codesign --force --options runtime --timestamp --entitlements ${CMAKE_CURRENT_SOURCE_DIR}/entitlements.plist --sign ${MACOS_CODESIGN_IDENTITY} ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app `find ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app -name '*.so' -o -name '*.dylib'` ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app/Contents/MacOS/FreeDV 
-        COMMAND codesign --force --options runtime --timestamp --entitlements ${CMAKE_CURRENT_SOURCE_DIR}/entitlements.plist --sign ${MACOS_CODESIGN_IDENTITY} ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app `find ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app -name '*.so' -o -name '*.dylib'` ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app/Contents/MacOS/FreeDV 
+        #COMMAND codesign --force --options runtime --timestamp --entitlements ${CMAKE_CURRENT_SOURCE_DIR}/entitlements.plist --sign ${MACOS_CODESIGN_IDENTITY} ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app `find ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app -name '*.so' -o -name '*.dylib'` ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app/Contents/MacOS/HamDV 
+        COMMAND codesign --force --options runtime --timestamp --entitlements ${CMAKE_CURRENT_SOURCE_DIR}/entitlements.plist --sign ${MACOS_CODESIGN_IDENTITY} ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app `find ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app -name '*.so' -o -name '*.dylib'` ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app/Contents/MacOS/HamDV 
     )
 
     if (MACOS_CODESIGN_KEYCHAIN_PROFILE)
         add_custom_target(release
-            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_build_dmg.sh ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app
-            COMMAND codesign --timestamp -i org.freedv.freedv --sign ${MACOS_CODESIGN_IDENTITY} FreeDV.dmg
-            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_notarize.sh ./FreeDV.dmg ${MACOS_CODESIGN_KEYCHAIN_PROFILE}
-            COMMAND xcrun stapler staple ./FreeDV.dmg
+            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_build_dmg.sh ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app
+            COMMAND codesign --timestamp -i io.github.ibelinp.hamdv --sign ${MACOS_CODESIGN_IDENTITY} HamDV.dmg
+            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_notarize.sh ./HamDV.dmg ${MACOS_CODESIGN_KEYCHAIN_PROFILE}
+            COMMAND xcrun stapler staple ./HamDV.dmg
             DEPENDS FreeDV)
     else(MACOS_CODESIGN_KEYCHAIN_PROFILE)
         add_custom_target(release
-            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_build_dmg.sh ${CMAKE_CURRENT_BINARY_DIR}/FreeDV.app
+            COMMAND ${CMAKE_SOURCE_DIR}/cmake/macos_build_dmg.sh ${CMAKE_CURRENT_BINARY_DIR}/HamDV.app
             DEPENDS FreeDV)
     endif (MACOS_CODESIGN_KEYCHAIN_PROFILE)
 endif(APPLE)
 
 # Custom commands for signing Windows binaries
 if(SIGN_WINDOWS_BINARIES)
-    # Add custom command to sign freedv.exe.
+    # Add custom command to sign hamdv.exe.
     if (PKCS11_SECONDARY_CERTIFICATE)
         add_custom_command(
             TARGET freedv 

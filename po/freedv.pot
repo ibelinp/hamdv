@@ -259,7 +259,7 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running: CAT and PTT port changes reconnect to the radio when "
+"HamDV is running: CAT and PTT port changes reconnect to the radio when "
 "applied."
 msgstr ""
 
@@ -550,13 +550,13 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"When enabled, FreeDV will automatically stop transmitting after the "
+"When enabled, HamDV will automatically stop transmitting after the "
 "configured time period has elapsed."
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"The number of seconds FreeDV will transmit before automatically dropping "
+"The number of seconds HamDV will transmit before automatically dropping "
 "back to receive."
 msgstr ""
 
@@ -590,9 +590,9 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"When checked, Start sets the radio to the frequency FreeDV last used, and "
+"When checked, Start sets the radio to the frequency HamDV last used, and "
 "Stop returns the radio to the frequency and mode it had before Start. When "
-"unchecked, FreeDV shows the radio's current frequency on Start and leaves "
+"unchecked, HamDV shows the radio's current frequency on Start and leaves "
 "the radio where it is on Stop."
 msgstr ""
 
@@ -622,7 +622,7 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running: frequency/mode control changes reconnect to the radio "
+"HamDV is running: frequency/mode control changes reconnect to the radio "
 "when applied."
 msgstr ""
 
@@ -700,7 +700,7 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running: changes on this page briefly restart the audio when "
+"HamDV is running: changes on this page briefly restart the audio when "
 "applied."
 msgstr ""
 
@@ -842,7 +842,7 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running: FIFO size and Verbose changes briefly restart the audio "
+"HamDV is running: FIFO size and Verbose changes briefly restart the audio "
 "when applied."
 msgstr ""
 
@@ -913,19 +913,19 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running, so Test PTT uses its connection to the radio. Apply the "
+"HamDV is running, so Test PTT uses its connection to the radio. Apply the "
 "changes on this page first; the radio is then reconnected with them, and "
 "Test PTT tests them."
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
-msgid "FreeDV is transmitting. Test PTT once it's back to receiving."
+msgid "HamDV is transmitting. Test PTT once it's back to receiving."
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid ""
-"FreeDV is running but isn't connected to the radio for PTT. Check the "
-"connection, or stop FreeDV and test again."
+"HamDV is running but isn't connected to the radio for PTT. Check the "
+"connection, or stop HamDV and test again."
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/log_entry.cpp src/main.cpp
@@ -1001,7 +1001,7 @@ msgid "Recording"
 msgstr ""
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "FreeDV Setup Wizard"
+msgid "HamDV Setup Wizard"
 msgstr ""
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
@@ -1149,7 +1149,7 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
 #, c-format
-msgid "rig control (%s is not supported by FreeDV)"
+msgid "rig control (%s is not supported by HamDV)"
 msgstr ""
 
 #: src/gui/dialogs/dlg_setup_wizard.cpp
@@ -1753,8 +1753,8 @@ msgstr ""
 
 #: src/main.cpp
 msgid ""
-"This version of FreeDV has expired. Please download a new version from "
-"freedv.org."
+"This version of HamDV has expired. Please download a new version from "
+"github.com/ibelinp/hamdv."
 msgstr ""
 
 #: src/main.cpp src/ongui.cpp
@@ -1904,7 +1904,7 @@ msgstr ""
 
 #: src/main.cpp
 msgid ""
-"Microphone permissions must be granted to FreeDV for it to function properly."
+"Microphone permissions must be granted to HamDV for it to function properly."
 msgstr ""
 
 #: src/main.cpp
@@ -1988,7 +1988,7 @@ msgid ""
 "recommended minimum of %d Hz:\n"
 "%s\n"
 "\n"
-"FreeDV will still work, but speech will sound muffled to you or to other "
+"HamDV will still work, but speech will sound muffled to you or to other "
 "stations, depending on which device it is. If your device supports a sample "
 "rate higher than 16 kHz, consider enabling it."
 msgstr ""
@@ -2059,7 +2059,7 @@ msgstr ""
 #: src/ongui.cpp
 #, c-format
 msgid ""
-"FreeDV GUI %s\n"
+"HamDV GUI %s\n"
 "\n"
 "For Help and Support visit: http://freedv.org\n"
 "\n"
@@ -2087,7 +2087,7 @@ msgstr ""
 #: src/ongui.cpp
 msgid ""
 "The radio's model is empty. This is likely due to changes in Hamlib between "
-"FreeDV releases. Please click Stop Modem, double-check your CAT settings and "
+"HamDV releases. Please click Stop Modem, double-check your CAT settings and "
 "push Start Modem again."
 msgstr ""
 
@@ -2220,15 +2220,15 @@ msgid "Radio Freq. (kHz)"
 msgstr ""
 
 #: src/ongui.cpp
-msgid "Export FreeDV Configuration"
+msgid "Export HamDV Configuration"
 msgstr ""
 
 #: src/ongui.cpp
-msgid "FreeDV configuration files (*.conf)"
+msgid "HamDV configuration files (*.conf)"
 msgstr ""
 
 #: src/ongui.cpp
-msgid "Import FreeDV Configuration"
+msgid "Import HamDV Configuration"
 msgstr ""
 
 #: src/ongui.cpp
@@ -2240,11 +2240,11 @@ msgid "The selected file does not exist."
 msgstr ""
 
 #: src/ongui.cpp
-msgid "The selected file could not be parsed as a FreeDV configuration."
+msgid "The selected file could not be parsed as a HamDV configuration."
 msgstr ""
 
 #: src/ongui.cpp
-msgid "This will load the default FreeDV configuration. Are you sure?"
+msgid "This will load the default HamDV configuration. Are you sure?"
 msgstr ""
 
 #: src/ongui.cpp
@@ -2310,7 +2310,7 @@ msgid " point "
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Always keeps FreeDV above other windows"
+msgid "Always keeps HamDV above other windows"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2334,7 +2334,7 @@ msgid "&Edit Settings...\tCTRL-,"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Miscellaneous FreeDV configuration options"
+msgid "Miscellaneous HamDV configuration options"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2342,7 +2342,7 @@ msgid "&Edit Settings..."
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Re-run the FreeDV Setup Wizard"
+msgid "Re-run the HamDV Setup Wizard"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2354,7 +2354,7 @@ msgid "&Export Configuration..."
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Exports the current FreeDV configuration to a file"
+msgid "Exports the current HamDV configuration to a file"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2362,7 +2362,7 @@ msgid "&Use Configuration..."
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Loads a FreeDV configuration from a file"
+msgid "Loads a HamDV configuration from a file"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2370,7 +2370,7 @@ msgid "Load &Default Configuration"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Resets FreeDV to its default configuration"
+msgid "Resets HamDV to its default configuration"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2410,11 +2410,11 @@ msgid "&Check for Updates"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Checks for updates to FreeDV"
+msgid "Checks for updates to HamDV"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "&About FreeDV"
+msgid "&About HamDV"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2434,7 +2434,7 @@ msgid "&Get Assistance"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Gets assistance with FreeDV setup"
+msgid "Gets assistance with HamDV setup"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -2587,7 +2587,7 @@ msgid ""
 msgstr ""
 
 #: src/topFrame.h
-msgid "FreeDV "
+msgid "HamDV "
 msgstr ""
 
 #: src/util.cpp

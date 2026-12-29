@@ -235,6 +235,10 @@ class MainApp : public wxApp
         // a running connection and know when to appropriately kill it. A shared_ptr
         // allows us to do so.
         std::shared_ptr<FreeDVReporter> m_sharedReporterObject;
+
+        // The connection to the HamDV map, only while running a mode that's
+        // shown there and if turned on. (Its server speaks the same protocol.)
+        std::shared_ptr<FreeDVReporter> m_hamdvReporterObject;
         
         std::vector<std::shared_ptr<IReporter> > m_reporters;
 
@@ -603,12 +607,13 @@ class MainFrame : public TopFrame
         void OnCloseCallsignList( wxCommandEvent& event ) override;
 
         void OnToggleReporterVisibility (wxCommandEvent& event) override;
+        void OnChooseMode( wxCommandEvent& event ) override;
+        void OnChooseModeUI( wxUpdateUIEvent& event ) override;
         void OnTogBtnTune(wxCommandEvent& event) override;
         
     private:
         const wxString SNR_FORMAT_STR;
         const wxString MODE_FORMAT_STR;
-        const wxString MODE_RADE_FORMAT_STR;
         const wxString NO_SNR_LABEL;
         const wxString EMPTY_STR;
         const wxString MODEM_LABEL;
@@ -715,6 +720,13 @@ class MainFrame : public TopFrame
         bool realigned_; // used to inhibit resize hack once already done
         bool syncState_; // GUI copy of current sync state
 
+        // "Mode: ..." in the Stats box, made in advance (see OnTimer()).
+        wxString modeLabel_;
+
+        // Until when nothing heard is reported to the HamDV map: 2 seconds
+        // after transmitting.
+        std::chrono::steady_clock::time_point hamdvQuietUntil_;
+
         // The callsign last reported to the reporting services, and on what
         // frequency: a decode of the same callsign on the same frequency
         // isn't reported to them again during the same over (PSK Reporter
@@ -774,6 +786,16 @@ class MainFrame : public TopFrame
         void startModem_();
         void stopModem_();
         void startReporting_();
+
+        // The mode in the configuration, or the default if it's not there.
+        VoiceMode const& configuredMode_();
+        // Shows the mode in use in the window and on the plots.
+        void updateModeDisplay_();
+        // Whether the mode in use is shown on FreeDV Reporter; if not,
+        // nothing at all about it goes there.
+        bool usesFreeDVReporter_() const;
+        // What's told live about what's being received (nullptr if nothing).
+        std::shared_ptr<FreeDVReporter> liveReporter_() const;
         void stopReporting_();
         void openRigControllers_();
         void closeRigControllers_();
@@ -809,6 +831,9 @@ class MainFrame : public TopFrame
         void tryApplyPendingSettings_();
         void applySettingsWhileRunning_(uint32_t effects);
         void updateTransmitControls_();
+
+        // Takes this station off the HamDV map if it's in analog.
+        void reportAnalogToHamDV_();
 
         // Whether a reporter is told when this station transmits.
         bool reportsTransmitTo_(std::shared_ptr<IReporter> const& reporter);

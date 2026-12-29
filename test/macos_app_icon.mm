@@ -1,7 +1,7 @@
 // Checks the icon that macOS shows for an app bundle (in the Finder, the Dock
 // and so on), on whichever version of macOS this is run on:
 //
-//     macos_app_icon <path to FreeDV.app> [where to save what's shown, as PNG]
+//     macos_app_icon <path to HamDV.app> [where to save what's shown, as PNG]
 //
 // Each of these has to be FreeDV's icon (see looks_like_freedv_icon() in
 // test/icon_images.py, which this follows):

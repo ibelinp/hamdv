@@ -1762,9 +1762,9 @@ def test_help_and_restore():
     with freedvtest.start(settings=start) as app:
         app.wait_for_window("main")
 
-        for item, url in [("Help/Check for Updates", "https://github.com/freedv/freedv-gui/releases"),
-                          ("Help/User Manual...", "https://github.com/freedv/freedv-gui/blob/master/USER_MANUAL.pdf"),
-                          ("Help/Get Assistance", "https://freedv.org/#getting-help")]:
+        for item, url in [("Help/Check for Updates", "https://github.com/ibelinp/hamdv/releases"),
+                          ("Help/User Manual...", "https://github.com/ibelinp/hamdv/blob/master/USER_MANUAL.md"),
+                          ("Help/Get Assistance", "https://github.com/ibelinp/hamdv/issues")]:
             app.menu(item)
             check_equal(app.browser_urls(clear=True), [url], "Web pages opened by " + item)
 
@@ -2119,10 +2119,10 @@ def test_config_migration_failure():
     quiet = {"/Reporting/FreeDV/Hostname": NOWHERE, "/Reporting/FreeDV/UseTls": False}
 
     def old_file(home):
-        return os.path.join(home, ".freedv")
+        return os.path.join(home, ".hamdv")
 
     def migrated(home):
-        return os.path.join(home, ".config", "freedv", "freedv.conf")
+        return os.path.join(home, ".config", "hamdv", "hamdv.conf")
 
     # The folder it wants to copy into can't be created: the one above it
     # isn't writable.
@@ -2150,8 +2150,8 @@ def test_config_migration_failure():
     home = tempfile.mkdtemp(prefix="freedvtest-home-")
     try:
         freedvtest.write_config(old_file(home), dict(quiet, **{"/Reporting/Callsign": "K1ABC"}))
-        os.makedirs(os.path.join(home, ".config", "freedv"))
-        os.chmod(os.path.join(home, ".config", "freedv"), 0o500)
+        os.makedirs(os.path.join(home, ".config", "hamdv"))
+        os.chmod(os.path.join(home, ".config", "hamdv"), 0o500)
         with freedvtest.start(home=home, default_config=True) as app:
             app.wait_for_window("main")
             check("Could not copy" in open(app.log_path, errors="replace").read(),
@@ -2159,7 +2159,7 @@ def test_config_migration_failure():
             check_equal(app.quit(), 0, "FreeDV's exit code (unwritable folder)")
         check(not os.path.exists(migrated(home)), "Migrated configuration file exists (unwritable folder)")
     finally:
-        os.chmod(os.path.join(home, ".config", "freedv"), 0o700)
+        os.chmod(os.path.join(home, ".config", "hamdv"), 0o700)
         shutil.rmtree(home, ignore_errors=True)
 
 
@@ -2455,7 +2455,7 @@ def test_menus():
         with freedvtest.start(settings=start) as app:
             app.wait_for_window("main")
             title = app.get("main")["label"]
-            check(title.startswith("FreeDV ") and "(freedv.conf)" in title, "Window title is %r" % title)
+            check(title.startswith("HamDV ") and "(freedv.conf)" in title, "Window title is %r" % title)
 
             # File > Keep On Top, which is only offered where it works.
             if sys.platform != "linux":
@@ -2468,15 +2468,15 @@ def test_menus():
                 return app.state()["config"]["reporting"]["reportingCallsign"]
 
             # Help > About
-            app.menu("Help/About FreeDV")
+            app.menu("Help/About HamDV")
             boxes = app.message_boxes(clear=True)
             check_equal([box["caption"] for box in boxes], ["About"], "Message displayed")
-            check(boxes[0]["message"].startswith("FreeDV GUI ") and "freedv-gui git hash:" in boxes[0]["message"],
+            check(boxes[0]["message"].startswith("HamDV ") and "HamDV git hash:" in boxes[0]["message"],
                   "About says %r" % boxes[0]["message"])
 
             # Settings > Export Configuration
             app.menu("Settings/Export Configuration...")
-            check_equal(app.path_dialogs(clear=True), ["Export FreeDV Configuration"], "File choosers displayed")
+            check_equal(app.path_dialogs(clear=True), ["Export HamDV Configuration"], "File choosers displayed")
             check(not os.path.exists(exported), "Something was exported after cancelling")
             app.choose_next_path(exported)
             app.menu("Settings/Export Configuration...")
@@ -2485,12 +2485,12 @@ def test_menus():
 
             # Settings > Use Configuration
             app.menu("Settings/Use Configuration...")
-            check_equal(app.path_dialogs(clear=True), ["Export FreeDV Configuration", "Import FreeDV Configuration"],
+            check_equal(app.path_dialogs(clear=True), ["Export HamDV Configuration", "Import HamDV Configuration"],
                         "File choosers displayed")
             check_equal(callsign(), CALLSIGN, "Callsign after cancelling")
 
             for path, message in [(os.path.join(folder, "missing.conf"), "The selected file does not exist."),
-                                  (empty, "The selected file could not be parsed as a FreeDV configuration.")]:
+                                  (empty, "The selected file could not be parsed as a HamDV configuration.")]:
                 app.choose_next_path(path)
                 app.menu("Settings/Use Configuration...")
                 check_equal([box["message"] for box in app.message_boxes(clear=True)], [message],
@@ -2547,7 +2547,7 @@ def test_menus():
             app.answer_next_message_box("no")
             app.menu("Settings/Load Default Configuration")
             check_equal([box["message"] for box in app.message_boxes(clear=True)],
-                        ["This will load the default FreeDV configuration. Are you sure?"], "Message displayed")
+                        ["This will load the default HamDV configuration. Are you sure?"], "Message displayed")
             check_equal(callsign(), "K1ABC", "Callsign after declining")
 
             app.answer_next_message_box("yes")
@@ -3246,9 +3246,9 @@ def test_window_icon():
         raise freedvtest.audio.Unavailable("macOS shows the app bundle's icon (see test/test_macos_app_icon.sh)")
 
     if sys.platform == "win32":
-        # What Explorer and the taskbar show for freedv.exe: the first icon
+        # What Explorer and the taskbar show for hamdv.exe: the first icon
         # in it, by name, which has to be FreeDV's and not one of wx.rc's.
-        check_equal(first_icon_resource(freedvtest.default_binary()), "FREEDV", "freedv.exe's first icon")
+        check_equal(first_icon_resource(freedvtest.default_binary()), "FREEDV", "hamdv.exe's first icon")
 
     def check_icons(window):
         icons = app.get(window)["icons"]
@@ -3316,12 +3316,12 @@ def test_bad_command_line():
             result = subprocess.run([freedvtest.default_binary()] + arguments, env=env, timeout=60,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             output = result.stdout.decode("utf-8", "replace")
-            # (It's "FreeDV" on macOS, where that's the program's name. On
+            # (It's "HamDV" on macOS, where that's the program's name. On
             # Windows, it's written to the console window that the program
             # was started from, if any, rather than to stdout or stderr, and
             # so can't be seen here.)
             if sys.platform != "win32":
-                check("usage: freedv " in output.lower(), "Given %s, FreeDV said %r" % (arguments, output))
+                check("usage: hamdv " in output.lower(), "Given %s, FreeDV said %r" % (arguments, output))
             check(result.returncode != 0, "Given %s, FreeDV's exit code was 0" % arguments)
             # (Files only: macOS makes some empty folders of its own there.)
             left = [os.path.relpath(os.path.join(path, file), folder)

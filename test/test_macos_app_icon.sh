@@ -1,13 +1,13 @@
 #!/bin/bash -e
 #
-# Checks the icon macOS shows for FreeDV.app on this version of macOS (see
+# Checks the icon macOS shows for HamDV.app on this version of macOS (see
 # macos_app_icon.mm):
 #
-#     test_macos_app_icon.sh <FreeDV.app> [PNG to save what's shown to]
+#     test_macos_app_icon.sh <HamDV.app> [PNG to save what's shown to]
 #     test_macos_app_icon.sh --stub [PNG to save what's shown to]
 #
 # With --stub, it's checked in an app bundle put together here from what the
-# build puts in FreeDV.app's (src/info.plist.in, src/freedv.icns and
+# build puts in HamDV.app's (src/info.plist.in, src/freedv.icns and
 # src/Assets.car), for checking on versions of macOS that FreeDV isn't built
 # on without building it.
 
@@ -21,7 +21,7 @@ clang++ -std=c++17 -fobjc-arc -framework AppKit -framework UniformTypeIdentifier
 
 APP="$1"
 if [ "$APP" = "--stub" ]; then
-    APP="$WORK/FreeDV.app"
+    APP="$WORK/HamDV.app"
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
     # Info.plist as CMake makes it (see src/CMakeLists.txt), as far as the
     # icon's concerned.
@@ -34,10 +34,10 @@ if [ "$APP" = "--stub" ]; then
         "$SOURCE/src/info.plist.in" > "$APP/Contents/Info.plist"
     plutil -lint "$APP/Contents/Info.plist"
     cp "$SOURCE/src/freedv.icns" "$SOURCE/src/Assets.car" "$APP/Contents/Resources/"
-    printf 'int main() { return 0; }\n' | clang -x c -o "$APP/Contents/MacOS/FreeDV" -
+    printf 'int main() { return 0; }\n' | clang -x c -o "$APP/Contents/MacOS/HamDV" -
 fi
 if [ -z "$APP" ] || [ ! -d "$APP" ]; then
-    echo "usage: $0 <FreeDV.app> | --stub [PNG]"
+    echo "usage: $0 <HamDV.app> | --stub [PNG]"
     exit 2
 fi
 

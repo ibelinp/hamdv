@@ -123,7 +123,7 @@ def test_manual():
             # The logging program hears from FreeDV once it's running.
             start_modem(app)
             heartbeat = logger.wait_for(WsjtxListener.HEARTBEAT)
-            check_equal(heartbeat["id"], "FreeDV", "Who the heartbeat is from")
+            check_equal(heartbeat["id"], "HamDV", "Who the heartbeat is from")
             check(heartbeat["version"] != "", "The heartbeat has no version")
             check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO enabled once running")
 
@@ -161,13 +161,13 @@ def test_manual():
             status, decodes, contact = logged(logger)
             check_equal((status["id"], status["frequency"], status["mode"], status["dx_call"], status["dx_grid"],
                          status["my_call"], status["my_grid"], status["submode"]),
-                        ("FreeDV", 7177000, "DIGITALVOICE", "K1ABC", "FN42", CALLSIGN, GRID_SQUARE, "FREEDV"),
+                        ("HamDV", 7177000, "DIGITALVOICE", "K1ABC", "FN42", CALLSIGN, GRID_SQUARE, "FREEDV"),
                         "Status sent with the contact")
             check_equal(decodes, [], "Signal reports sent for a contact without one")
             check_equal({key: contact[key] for key in ["id", "dx_call", "dx_grid", "frequency", "mode",
                                                        "report_sent", "report_received", "name", "comments",
                                                        "my_call", "operator_call", "my_grid"]},
-                        dict(id="FreeDV", dx_call="K1ABC", dx_grid="FN42", frequency=7177000, mode="DIGITALVOICE",
+                        dict(id="HamDV", dx_call="K1ABC", dx_grid="FN42", frequency=7177000, mode="DIGITALVOICE",
                              report_sent="57", report_received="55", name="Alex", comments="First contact, on 40m",
                              my_call=CALLSIGN, operator_call=CALLSIGN, my_grid=GRID_SQUARE), "Contact logged")
             check(abs(contact["time_off"] - time.time()) < 60 and contact["time_on"] == contact["time_off"],

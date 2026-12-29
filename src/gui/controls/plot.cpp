@@ -71,6 +71,8 @@ PlotPanel::PlotPanel(wxWindow* parent, const char* plotName) : wxPanel(parent, w
     m_mouseDown         = false;
     sync_               = false;
     mistuneState_       = MistuneState::UNKNOWN;
+    passbandLowHz_      = 0;
+    passbandHighHz_     = 0;
     m_penShortDash      = wxPen(wxColor(0xA0, 0xA0, 0xA0), 1, wxPENSTYLE_SHORT_DASH);
     m_penDotDash        = wxPen(wxColor(0xD0, 0xD0, 0xD0), 1, wxPENSTYLE_DOT_DASH);
     m_penSolid          = wxPen(wxColor(0x00, 0x00, 0x00), 1, wxPENSTYLE_SOLID);
@@ -144,6 +146,25 @@ void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, flo
     x = rxFreqHz * freqHzToPx;
     x += dataX0;
     ctx->StrokeLine(x, 0, x, 2 * verticalBarLength / 3);
+}
+
+//-------------------------------------------------------------------------
+// drawPassband_()
+//-------------------------------------------------------------------------
+void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0, int y0, int y1)
+{
+    if (passbandHighHz_ <= passbandLowHz_) return;
+
+    float shift = rxFreqHz == 0 ? 0 : rxFreqHz - FDMDV_FCENTRE;
+    ctx->SetPen(wxPen(LIGHT_BLUE_COLOR, 2, wxPENSTYLE_SHORT_DASH));
+    for (float edge : { passbandLowHz_ + shift, passbandHighHz_ + shift })
+    {
+        if (edge > MIN_F_HZ && edge < MAX_F_HZ)
+        {
+            int x = edge * freqHzToPx + dataX0;
+            ctx->StrokeLine(x, y0, x, y1);
+        }
+    }
 }
 
 //-------------------------------------------------------------------------

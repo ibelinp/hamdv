@@ -66,10 +66,10 @@ def default_binary():
     if binary:
         return binary
     if sys.platform == "darwin":
-        return "src/FreeDV.app/Contents/MacOS/FreeDV"
+        return "src/HamDV.app/Contents/MacOS/HamDV"
     if sys.platform == "win32":
-        return os.path.join("src", "freedv.exe")
-    return "src/freedv"
+        return os.path.join("src", "hamdv.exe")
+    return "src/hamdv"
 
 
 def shim_path(name):
@@ -93,10 +93,10 @@ def default_config_path(home):
     builds keep what would otherwise be in the registry (see
     $FREEDV_TEST_CONFIG_DIR in FreeDV's main.cpp)."""
     if sys.platform == "darwin":
-        return os.path.join(home, "Library", "Preferences", "FreeDV Preferences")
+        return os.path.join(home, "Library", "Preferences", "HamDV Preferences")
     if sys.platform == "win32":
-        return os.path.join(home, "FreeDV.ini")
-    return os.path.join(home, ".freedv")
+        return os.path.join(home, "HamDV.ini")
+    return os.path.join(home, ".hamdv")
 
 
 def _escape(value):

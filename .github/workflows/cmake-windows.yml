@@ -158,7 +158,7 @@ jobs:
       id: installer-filename
       working-directory: ${{github.workspace}}/build_windows
       run: |
-          echo "INSTALLER_FILENAME=$(ls FreeDV*.exe)" >> "$GITHUB_OUTPUT"
+          echo "INSTALLER_FILENAME=$(ls HamDV*.exe)" >> "$GITHUB_OUTPUT"
 
     - name: Upload installer
       uses: actions/upload-artifact@v7
@@ -220,7 +220,7 @@ jobs:
       id: installer-filename
       working-directory: ${{github.workspace}}/build_windows
       run: |
-          export FREEDV_INSTALLER_FILE=`ls FreeDV*.exe`
+          export FREEDV_INSTALLER_FILE=`ls HamDV*.exe`
           echo "INSTALLER_FILENAME=${FREEDV_INSTALLER_FILE}" >> "$GITHUB_OUTPUT"
           mv ${FREEDV_INSTALLER_FILE} instrumented-${FREEDV_INSTALLER_FILE}
 
@@ -299,7 +299,7 @@ jobs:
       id: installer-filename
       working-directory: ${{github.workspace}}/build_windows
       run: |
-          export FREEDV_INSTALLER_FILE=`ls FreeDV*.exe`
+          export FREEDV_INSTALLER_FILE=`ls HamDV*.exe`
           echo "INSTALLER_FILENAME=${FREEDV_INSTALLER_FILE}" >> "$GITHUB_OUTPUT"
           mv ${FREEDV_INSTALLER_FILE} sanitizer-${{ matrix.sanitizer_name }}-${FREEDV_INSTALLER_FILE}
 
@@ -402,7 +402,7 @@ jobs:
         export PATH=${{github.workspace}}/llvm-mingw-20260908-ucrt-ubuntu-22.04-x86_64/bin:$PATH
         make -j$(nproc) package
         mkdir gui_tests
-        cp -r _CPack_Packages/*/NSIS/FreeDV-*/bin _CPack_Packages/*/NSIS/FreeDV-*/share gui_tests/
+        cp -r _CPack_Packages/*/NSIS/HamDV-*/bin _CPack_Packages/*/NSIS/HamDV-*/share gui_tests/
         cp external/dist/bin/rigctld.exe gui_tests/bin/
         # Speech for the tests that need something RADE can carry (see
         # speech_file() in test/gui/freedvtest/audio.py).
@@ -463,7 +463,7 @@ jobs:
       MICROPHONE_TO_COMPUTER_DEVICE: "CABLE Output (VB-Audio Virtual Cable)"
       COMPUTER_TO_SPEAKER_DEVICE: "Speakers (VB-Audio Virtual Cable)"
       FREEDVTEST_AUDIO_DEVICES: "Line 1 (Virtual Audio Cable),Line 1 (Virtual Audio Cable),Speakers (VB-Audio Virtual Cable),Speakers (VB-Audio Virtual Cable)"
-      FREEDV_BINARY: ${{github.workspace}}\gui_tests\bin\freedv.exe
+      FREEDV_BINARY: ${{github.workspace}}\gui_tests\bin\hamdv.exe
       RIGCTLD: ${{github.workspace}}\gui_tests\bin\rigctld.exe
       FREEDVTEST_SPEECH: ${{github.workspace}}\gui_tests\all.wav
       PYTHONIOENCODING: utf-8
@@ -548,7 +548,7 @@ jobs:
     - uses: actions/download-artifact@v8
       with:
         merge-multiple: true
-        pattern: instrumented-FreeDV-*-${{ matrix.arch }}.exe
+        pattern: instrumented-HamDV-*-${{ matrix.arch }}.exe
         path: ${{github.workspace}}
   
     - uses: ./.github/actions/setup-windows-audio-drivers
@@ -711,7 +711,7 @@ jobs:
       id: installer-filename
       working-directory: ${{github.workspace}}/build_windows
       run: |
-          export FREEDV_INSTALLER_FILE=`ls FreeDV*.exe`
+          export FREEDV_INSTALLER_FILE=`ls HamDV*.exe`
           echo "INSTALLER_FILENAME=${FREEDV_INSTALLER_FILE}" >> "$GITHUB_OUTPUT"
 
     - name: Stash for next step

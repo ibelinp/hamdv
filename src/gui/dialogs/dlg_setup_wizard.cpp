@@ -59,7 +59,7 @@ static wxSizer* makePageHeader(wxWindow* parent, const wxString& title, const wx
 // --------------------------------------------------------------------------
 
 SetupWizard::SetupWizard(wxWindow* parent)
-    : wxDialog(parent, wxID_ANY, _("FreeDV Setup Wizard"),
+    : wxDialog(parent, wxID_ANY, _("HamDV Setup Wizard"),
                wxDefaultPosition, wxDefaultSize,
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
     , m_currentPage(0)
@@ -842,7 +842,7 @@ void SetupWizard::importSettings(const ImportSource& source)
     }
     else
     {
-        notImported.Add(wxString::Format(_("rig control (%s is not supported by FreeDV)"), rigName));
+        notImported.Add(wxString::Format(_("rig control (%s is not supported by HamDV)"), rigName));
     }
     updateRadioState();
 

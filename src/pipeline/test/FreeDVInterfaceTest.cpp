@@ -64,13 +64,14 @@ std::atomic<float> g_rxFreqOffset(0.0f);
 class Interface
 {
 public:
-    explicit Interface(bool usingReliableText = false)
+    explicit Interface(bool usingReliableText = false, VoiceMode const& mode = VoiceModes::Default())
     {
         g_rxState = 0;
         g_sigPwrAvg = 0.0f;
         g_rxFreqOffset = 0.0f;
         g_bwExpandEnabled = false;
 
+        dv.setMode(mode);
         dv.start(100, usingReliableText);
     }
 
@@ -594,6 +595,60 @@ bool callsignChangeWhileAnotherThreadStops()
     return true;
 }
 
+// The modes in src/vocoders, through the same pipelines as RADE. (Their
+// speech and signals are tested in src/vocoders/test.)
+bool otherModesCarryACallsign(const char* id, const char* folder)
+{
+    auto mode = VoiceModes::Find(id);
+    if (!checkTrue("mode isn't there", mode != nullptr)) return false;
+
+    VoiceModes::SetWeightsDir(std::string(VOCODER_SOURCE_DIR "/") + folder + "/weights");
+    if (!VoiceModes::IsAvailable(*mode))
+    {
+        // Run somewhere other than where it was built.
+        std::cout << "[skipped: no weights here] ";
+        return true;
+    }
+
+    Interface iface(true, *mode);
+    if (!checkTrue("didn't start", iface.dv.isRunning())) return false;
+
+    bool result = checkText("mode", iface.dv.getCurrentModeStr(), id);
+    result &= check("speech samples per frame", iface.dv.getTxNumSpeechSamples(), 1920);
+    result &= checkTrue("an over's end doesn't fit in a second",
+        iface.dv.getTxNNomModemSamples() > mode->maxTxEndSamples && iface.dv.getTxNNomModemSamples() <= MODEM_SAMPLE_RATE);
+
+    auto tx = iface.transmitPipeline(48000);
+    auto rx = iface.receivePipeline(48000);
+    iface.dv.setReliableText("K6AQ", "CM87ab");
+
+    auto onAir = feed(*tx, noisyTone(48000, 6));
+    iface.dv.restartTxVocoder();
+    short none = 0;
+    int numEnd = 0;
+    short* end = tx->execute(&none, 0, &numEnd);
+    result &= checkTrue("nothing sent at the end of the over", numEnd > 0);
+    onAir.insert(onAir.end(), end, end + numEnd);
+    onAir.insert(onAir.end(), 2 * MODEM_SAMPLE_RATE, 0);
+
+    bool everSynced = false;
+    auto speech = feed(*rx, onAir, [&]() { everSynced |= iface.dv.getSync() != 0 && g_rxState != 0; });
+    result &= checkTrue("never synced", everSynced);
+    result &= checkTrue("still in sync", g_rxState == 0);
+    result &= checkTrue("too little speech", speech.size() > 5 * 48000);
+
+    std::unique_ptr<const char[]> text(iface.dv.getReliableText());
+    result &= checkText("callsign", text.get(), "K6AQ");
+    return result;
+}
+
+bool doesntRunWithoutWeights()
+{
+    VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/no_such_folder");
+    Interface iface(true, *VoiceModes::Find("NORAV2"));
+    return checkTrue("running", !iface.dv.isRunning());
+}
+
 } // namespace
 
 int main()
@@ -611,6 +666,10 @@ int main()
     executeTestCase("transmitFrameSizeOutlivesTheTransmitPipeline", transmitFrameSizeOutlivesTheTransmitPipeline);
     executeTestCase("rxStatsOutliveTheModem", rxStatsOutliveTheModem);
     executeTestCase("callsignChangeWhileAnotherThreadStops", callsignChangeWhileAnotherThreadStops);
+
+    executeTestCase("noraV2CarriesACallsign", []() { return otherModesCarryACallsign("NORAV2", "nora_v2"); });
+    executeTestCase("mondrianCarriesACallsign", []() { return otherModesCarryACallsign("MONDRIAN1", "mondrian"); });
+    executeTestCase("doesntRunWithoutWeights", doesntRunWithoutWeights);
 
     return testResult();
 }

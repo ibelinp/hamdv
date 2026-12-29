@@ -42,7 +42,7 @@ fi
 if [ "$(cat "$WORK/status")" != running ]; then
     echo "FAIL: FreeDV stopped (libraries it can't find:)"
     LD_LIBRARY_PATH="$WORK/squashfs-root/usr/lib/fallback:$WORK/squashfs-root/usr/lib" \
-        ldd "$WORK/squashfs-root/usr/bin/freedv" | grep "not found"
+        ldd "$WORK/squashfs-root/usr/bin/hamdv" | grep "not found"
     exit 1
 fi
 echo "PASS: FreeDV runs with the $WANT GTK"

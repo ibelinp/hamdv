@@ -59,7 +59,7 @@ endmacro()
 # eq_design/sox_biquad dependencies.
 DefineUtilBackedPipelineUnitTest(TxRxThreadTest)
 target_sources(TxRxThreadTest PRIVATE ../freedv_interface.cpp ../eq_design.cpp ../sox_biquad.c)
-target_link_libraries(TxRxThreadTest PRIVATE fdv_sox)
+target_link_libraries(TxRxThreadTest PRIVATE fdv_sox fdv_vocoders)
 # Real speech for its round trip cases: the recording that comes with the
 # RADE sources the build fetches (see freedv-backend's SpeechSample.h).
 include(ExternalProject)
@@ -69,6 +69,8 @@ target_compile_definitions(TxRxThreadTest PRIVATE SPEECH_WAV_PATH="${SOURCE_DIR}
 # FreeDVInterface on its own.
 DefineUtilBackedPipelineUnitTest(FreeDVInterfaceTest)
 target_sources(FreeDVInterfaceTest PRIVATE ../freedv_interface.cpp)
+target_link_libraries(FreeDVInterfaceTest PRIVATE fdv_vocoders)
+target_compile_definitions(FreeDVInterfaceTest PRIVATE VOCODER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../vocoders")
 
 DefineUtilBackedPipelineUnitTest(ResamplePlotStepTest)
 

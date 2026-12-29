@@ -39,4 +39,4 @@ else
 fi
 
 echo "#### after import"
-exec "$APPDIR/usr/bin/freedv" "$@"
+exec "$APPDIR/usr/bin/hamdv" "$@"

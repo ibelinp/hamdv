@@ -214,7 +214,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sizerVox->Add(m_ckLeftChannelVoxTone, 0, wxALIGN_LEFT|static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
     sizerRadio->Add(sizerVox, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
     sizerRadio->Add(
-        addRunningNote_(m_radioTab, _("FreeDV is running: CAT and PTT port changes reconnect to the radio when applied."), "runningNoteRadio"),
+        addRunningNote_(m_radioTab, _("HamDV is running: CAT and PTT port changes reconnect to the radio when applied."), "runningNoteRadio"),
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT), RUNNING_NOTE_BORDER);
 
     // Hamlib settings
@@ -465,6 +465,13 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_ckboxFreeDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to FreeDV Reporter"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     sbSizerReportingFreeDV->Add(m_ckboxFreeDVReporterEnable, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     sbSizerReportingRows->Add(sbSizerReportingFreeDV, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+
+    // HamDV map option
+    wxBoxSizer* sbSizerReportingHamDV = new wxBoxSizer(wxHORIZONTAL);
+    m_ckboxHamDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to HamDV (NORA and Mondrian)"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    m_ckboxHamDVReporterEnable->SetToolTip(_("Shows your station on the map at hamdv.rfcake.com while using NORA or Mondrian. Your callsign, grid square, frequency and message, and the stations you hear, are public there."));
+    sbSizerReportingHamDV->Add(m_ckboxHamDVReporterEnable, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    sbSizerReportingRows->Add(sbSizerReportingHamDV, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
     // UDP reporting options
     wxBoxSizer* sbSizerReportingUDP = new wxBoxSizer(wxHORIZONTAL);
@@ -587,11 +594,11 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     wxSizer* totTimerSizer = new wxBoxSizer(wxHORIZONTAL);
 
     m_ckboxTOTTimerEnabled = new wxCheckBox(sb_ptt, wxID_ANY, _("Enable Time-Out Timer (TOT):"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxTOTTimerEnabled->SetToolTip(_("When enabled, FreeDV will automatically stop transmitting after the configured time period has elapsed."));
+    m_ckboxTOTTimerEnabled->SetToolTip(_("When enabled, HamDV will automatically stop transmitting after the configured time period has elapsed."));
     totTimerSizer->Add(m_ckboxTOTTimerEnabled, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     m_txtTOTTimerSecs = new wxTextCtrl(sb_ptt, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(80, -1), 0, wxTextValidator(wxFILTER_DIGITS));
-    m_txtTOTTimerSecs->SetToolTip(_("The number of seconds FreeDV will transmit before automatically dropping back to receive."));
+    m_txtTOTTimerSecs->SetToolTip(_("The number of seconds HamDV will transmit before automatically dropping back to receive."));
     totTimerSizer->Add(m_txtTOTTimerSecs, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     auto totTimerSecsLabel = new wxStaticText(sb_ptt, wxID_ANY, _("seconds"));
@@ -623,7 +630,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sbSizer_hamlib->Add(m_ckboxUseAnalogModes, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 5);
 
     m_ckboxSaveRestoreFrequency = new wxCheckBox(sb_hamlib, wxID_ANY, _("Save and restore the frequency on start and stop"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxSaveRestoreFrequency->SetToolTip(_("When checked, Start sets the radio to the frequency FreeDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, FreeDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."));
+    m_ckboxSaveRestoreFrequency->SetToolTip(_("When checked, Start sets the radio to the frequency HamDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, HamDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."));
     sbSizer_hamlib->Add(m_ckboxSaveRestoreFrequency, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 5);
     
     m_ckboxFrequencyEntryAsKHz = new wxCheckBox(sb_hamlib, wxID_ANY, _("Frequency entry in kHz"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -646,7 +653,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     sizerRigControl->Add(sbSizer_hamlib,0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     sizerRigControl->Add(
-        addRunningNote_(m_rigControlTab, _("FreeDV is running: frequency/mode control changes reconnect to the radio when applied."), "runningNoteRigControl"),
+        addRunningNote_(m_rigControlTab, _("HamDV is running: frequency/mode control changes reconnect to the radio when applied."), "runningNoteRigControl"),
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
     
     wxStaticBoxSizer* sbSizer_freqList;
@@ -798,7 +805,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     {
         wxBoxSizer* sizerRxAudio = new wxBoxSizer(wxVERTICAL);
         sizerRxAudio->Add(
-            addRunningNote_(m_rxAudioTab, _("FreeDV is running: changes on this page briefly restart the audio when applied."), "runningNoteRxAudio"),
+            addRunningNote_(m_rxAudioTab, _("HamDV is running: changes on this page briefly restart the audio when applied."), "runningNoteRxAudio"),
             0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
 
         // SC1 In
@@ -860,7 +867,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     {
         wxBoxSizer* sizerTxAudio = new wxBoxSizer(wxVERTICAL);
         sizerTxAudio->Add(
-            addRunningNote_(m_txAudioTab, _("FreeDV is running: changes on this page briefly restart the audio when applied."), "runningNoteTxAudio"),
+            addRunningNote_(m_txAudioTab, _("HamDV is running: changes on this page briefly restart the audio when applied."), "runningNoteTxAudio"),
             0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
 
         m_ckTxReceiveOnly = new wxCheckBox(m_txAudioTab, wxID_ANY, _("Receive only (I will not be transmitting)"));
@@ -1113,7 +1120,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sbSizer_fifo2->Add(sbDebugOptionsSizer2, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND) | 0);
 
     sizerDebug->Add(
-        addRunningNote_(m_debugTab, _("FreeDV is running: FIFO size and Verbose changes briefly restart the audio when applied."), "runningNoteDebug"),
+        addRunningNote_(m_debugTab, _("HamDV is running: FIFO size and Verbose changes briefly restart the audio when applied."), "runningNoteDebug"),
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
     sizerDebug->Add(sbSizer_fifo,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 3);
     sizerDebug->Add(sbSizer_fifo2,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 3);
@@ -1311,6 +1318,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_txt_grid_square->SetName("settings.txt_grid_square");
     m_ckboxManualFrequencyReporting->SetName("settings.ckboxManualFrequencyReporting");
     m_ckboxPskReporterEnable->SetName("settings.ckboxPskReporterEnable");
+    m_ckboxHamDVReporterEnable->SetName("settings.ckboxHamDVReporterEnable");
     m_ckboxFreeDVReporterEnable->SetName("settings.ckboxFreeDVReporterEnable");
     m_freedvReporterHostname->SetName("settings.freedvReporterHostname");
     m_ckboxFreeDVReporterUseTls->SetName("settings.ckboxFreeDVReporterUseTls");
@@ -1723,6 +1731,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         m_ckboxPskReporterEnable->SetValue(editedConfig_.reportingConfiguration.pskReporterEnabled);
         
         // FreeDV Reporter options
+        m_ckboxHamDVReporterEnable->SetValue(editedConfig_.reportingConfiguration.hamdvReporterEnabled);
         m_ckboxFreeDVReporterEnable->SetValue(editedConfig_.reportingConfiguration.freedvReporterEnabled);
         m_freedvReporterHostname->SetValue(editedConfig_.reportingConfiguration.freedvReporterHostname);
         m_ckboxFreeDVReporterUseTls->SetValue(editedConfig_.reportingConfiguration.freedvReporterUseTls);
@@ -1995,6 +2004,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         editedConfig_.reportingConfiguration.pskReporterEnabled = m_ckboxPskReporterEnable->GetValue();
         
         // FreeDV Reporter options
+        editedConfig_.reportingConfiguration.hamdvReporterEnabled = m_ckboxHamDVReporterEnable->GetValue();
         editedConfig_.reportingConfiguration.freedvReporterEnabled = m_ckboxFreeDVReporterEnable->GetValue();
         editedConfig_.reportingConfiguration.freedvReporterHostname = m_freedvReporterHostname->GetValue();
         editedConfig_.reportingConfiguration.freedvReporterUseTls = m_ckboxFreeDVReporterUseTls->GetValue();
@@ -2372,6 +2382,7 @@ void OptionsDlg::updateReportingState()
             m_ckboxManualFrequencyReporting->Enable(true);
             m_ckboxPskReporterEnable->Enable(true);
             m_ckboxFreeDVReporterEnable->Enable(true);
+            m_ckboxHamDVReporterEnable->Enable(true);
             m_ckboxFreeDVReporterForceReceiveOnly->Enable(true);
             m_useCardinalDirections->Enable(true);
             m_ckboxUDPReportingEnable->Enable(true);
@@ -2406,6 +2417,7 @@ void OptionsDlg::updateReportingState()
             m_txt_grid_square->Enable(false);
             m_ckboxPskReporterEnable->Enable(false);
             m_ckboxFreeDVReporterEnable->Enable(false);
+            m_ckboxHamDVReporterEnable->Enable(false);
             m_ckboxManualFrequencyReporting->Enable(false);
             m_ckboxFreeDVReporterForceReceiveOnly->Enable(true);
             m_useCardinalDirections->Enable(true);
@@ -3011,13 +3023,13 @@ void OptionsDlg::testPttWithRunningRadio_()
     if (radioPttSettings_() != appliedRadioPttSettings_)
     {
         wxMessageBox(
-            _("FreeDV is running, so Test PTT uses its connection to the radio. Apply the changes on this page first; the radio is then reconnected with them, and Test PTT tests them."),
+            _("HamDV is running, so Test PTT uses its connection to the radio. Apply the changes on this page first; the radio is then reconnected with them, and Test PTT tests them."),
             _("Test PTT"), wxOK | wxICON_INFORMATION, this);
         return;
     }
     if (g_tx.load(std::memory_order_acquire))
     {
-        wxMessageBox(_("FreeDV is transmitting. Test PTT once it's back to receiving."),
+        wxMessageBox(_("HamDV is transmitting. Test PTT once it's back to receiving."),
             _("Test PTT"), wxOK | wxICON_INFORMATION, this);
         return;
     }
@@ -3025,7 +3037,7 @@ void OptionsDlg::testPttWithRunningRadio_()
     auto controller = snapshotRigPttController();
     if (controller == nullptr || !controller->isConnected())
     {
-        wxMessageBox(_("FreeDV is running but isn't connected to the radio for PTT. Check the connection, or stop FreeDV and test again."),
+        wxMessageBox(_("HamDV is running but isn't connected to the radio for PTT. Check the connection, or stop HamDV and test again."),
             _("Error"), wxOK | wxICON_ERROR, this);
         return;
     }

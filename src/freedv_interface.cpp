@@ -35,6 +35,7 @@
 #include "pipeline/AudioPipeline.h"
 #include "pipeline/BandwidthExpandStep.h"
 #include "pipeline/EitherOrStep.h"
+#include "vocoders/VoiceCodecReceiveStep.h"
 
 #include "util/logging/ulog.h"
 
@@ -44,11 +45,6 @@ using namespace std::placeholders;
 extern wxString utFreeDVMode;
 
 extern std::atomic<bool> g_bwExpandEnabled;
-
-static const char* GetCurrentModeStrImpl_()
-{
-    return "RADEV2";
-}
 
 FreeDVInterface::FreeDVInterface() :
     textRxFunc_(nullptr),
@@ -61,7 +57,12 @@ FreeDVInterface::FreeDVInterface() :
     mistuneState_(0),
     rxFreqOffset_(0.0f),
     radeTextPtr_(nullptr),
-    reliableTextFifo_(RELIABLE_TEXT_FIFO_SIZE + 1)
+    reliableTextFifo_(RELIABLE_TEXT_FIFO_SIZE + 1),
+    mode_(&VoiceModes::Default()),
+    codecsRunning_(false),
+    codecTxStep_(nullptr),
+    codecUsesReliableText_(false),
+    stationIdFifo_(STATION_ID_FIFO_SIZE + 1)
 {
     // The RX statistics block belongs to the interface rather than to a
     // session: the UI reads and writes it from handlers that can land after
@@ -142,6 +143,15 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
     memset(&modemStatsList_[0], 0, sizeof(MODEM_STATS));
     modemStatsList_[0].fft_cfg = fftCfg;
 
+    radeSnr_.store(0, std::memory_order_release);
+    rxFreqOffset_.store(0.0f, std::memory_order_release);
+
+    if (!getMode().isRade())
+    {
+        startCodecs_(usingReliableText);
+        return;
+    }
+
     // Suppress const string warning.
     // TBD - modelFile may be used by RADE in the future!
     char modelFile[1];
@@ -208,6 +218,41 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
     assert(speechEnc_ != nullptr);
 }
 
+void FreeDVInterface::startCodecs_(bool usingReliableText)
+{
+    auto& mode = getMode();
+    txCodec_ = VoiceModes::OpenCodec(mode);
+    rxCodec_ = VoiceModes::OpenCodec(mode);
+    if (txCodec_ == nullptr || rxCodec_ == nullptr)
+    {
+        log_error("Could not load the weights of %s (%s)", mode.name, mode.weightsFile);
+        txCodec_ = nullptr;
+        rxCodec_ = nullptr;
+        return;
+    }
+
+    log_info("Started %s", mode.name);
+    stationIdFifo_.reset();
+    codecUsesReliableText_.store(usingReliableText, std::memory_order_release);
+    codecsRunning_.store(true);
+}
+
+void FreeDVInterface::OnCodecStatus_(void* state, IVoiceCodec::RxStatus const& status, const char* newCallsign) FREEDV_NONBLOCKING
+{
+    auto obj = (FreeDVInterface*)state;
+    obj->radeSnr_.store(status.sync ? (int)std::lround(status.snrDb) : 0, std::memory_order_release);
+    obj->rxFreqOffset_.store(status.sync ? status.freqOffsetHz : 0.0f, std::memory_order_release);
+    obj->sync_.store(status.sync, std::memory_order_release);
+
+    if (newCallsign != nullptr && obj->codecUsesReliableText_.load(std::memory_order_acquire))
+    {
+        char text[RELIABLE_TEXT_FIFO_SIZE] = { 0 };
+        static_assert(sizeof(status.callsign) < sizeof(text));
+        memcpy(text, status.callsign, sizeof(status.callsign));
+        obj->reliableTextFifo_.write(text, RELIABLE_TEXT_FIFO_SIZE);
+    }
+}
+
 void FreeDVInterface::stop()
 {
     std::lock_guard<std::mutex> lock(modemLifetimeMutex_);
@@ -236,6 +281,11 @@ void FreeDVInterface::stop()
     rade_speech_dec_close(speechDec_);
     speechDec_ = nullptr;
     radeTxStep_ = nullptr;
+
+    codecsRunning_.store(false);
+    txCodec_ = nullptr;
+    rxCodec_ = nullptr;
+    codecTxStep_ = nullptr;
 }
 
 int FreeDVInterface::getTotalBits()
@@ -258,12 +308,12 @@ float FreeDVInterface::getVariance() const
 
 const char* FreeDVInterface::getCurrentModeStr() const
 {
-    return GetCurrentModeStrImpl_();
+    return getMode().id;
 }
 
 const char* FreeDVInterface::getCurrentTxModeStr() const
 {
-    return GetCurrentModeStrImpl_();
+    return getMode().id;
 }
 
 int FreeDVInterface::getSync() const
@@ -281,6 +331,10 @@ MistuneState FreeDVInterface::getMistuneState() const
     }
 }
 
+// (The sample rates below are the same in every mode.)
+static_assert(IVoiceCodec::MODEM_SAMPLE_RATE == RADE_MODEM_SAMPLE_RATE);
+static_assert(IVoiceCodec::SPEECH_SAMPLE_RATE == RADE_SPEECH_SAMPLE_RATE);
+
 int FreeDVInterface::getTxModemSampleRate() const FREEDV_NONBLOCKING
 {
     return RADE_MODEM_SAMPLE_RATE;
@@ -296,7 +350,7 @@ int FreeDVInterface::getTxNumSpeechSamples() const
     // Asked from the UI while another thread may be stopping the modem, which
     // releases rade_; there's no frame to size until it's back.
     auto rade = rade_.load();
-    return rade == nullptr ? 0 : rade_n_features_in_out(rade) * RADE_SPEECH_FRAME_SAMPLES / RADE_SPEECH_NB_FEATURES;
+    return rade == nullptr ? codecFrameSize_(&VoiceMode::speechFrameSamples) : rade_n_features_in_out(rade) * RADE_SPEECH_FRAME_SAMPLES / RADE_SPEECH_NB_FEATURES;
 }
 
 int FreeDVInterface::getTxNNomModemSamples() const FREEDV_NONBLOCKING
@@ -306,7 +360,12 @@ int FreeDVInterface::getTxNNomModemSamples() const FREEDV_NONBLOCKING
     // would otherwise reach through radeTxStep_ is owned by the TX thread,
     // which frees it when the session ends while this is called from others.
     auto rade = rade_.load();
-    if (rade == nullptr) return 0;
+    if (rade == nullptr)
+    {
+        // The same two figures.
+        int endOfOver = codecFrameSize_(&VoiceMode::maxTxEndSamples);
+        return endOfOver == 0 ? 0 : std::max(codecFrameSize_(&VoiceMode::modemFrameSamples), endOfOver + VoiceCodecTransmitStep::SILENCE_SAMPLES);
+    }
 
     // Verified that rade_api.c from librade has no unbounded operations
     // as of 2025-10-03.
@@ -323,13 +382,13 @@ int FreeDVInterface::getRxModemSampleRate() const
 int FreeDVInterface::getRxNumModemSamples() const
 {
     auto rade = rade_.load();
-    return rade == nullptr ? 0 : rade_nin_max(rade);
+    return rade == nullptr ? codecFrameSize_(&VoiceMode::modemFrameSamples) : rade_nin_max(rade);
 }
 
 int FreeDVInterface::getRxNumSpeechSamples() const FREEDV_NONBLOCKING
 {
     auto rade = rade_.load();
-    return rade == nullptr ? 0 : rade_n_features_in_out(rade) * RADE_SPEECH_FRAME_SAMPLES / RADE_SPEECH_NB_FEATURES;
+    return rade == nullptr ? codecFrameSize_(&VoiceMode::speechFrameSamples) : rade_n_features_in_out(rade) * RADE_SPEECH_FRAME_SAMPLES / RADE_SPEECH_NB_FEATURES;
 }
 
 int FreeDVInterface::getRxSpeechSampleRate() const FREEDV_NONBLOCKING
@@ -337,7 +396,7 @@ int FreeDVInterface::getRxSpeechSampleRate() const FREEDV_NONBLOCKING
     return RADE_SPEECH_SAMPLE_RATE;
 }
 
-void FreeDVInterface::setReliableText(const char* callsign)
+void FreeDVInterface::setReliableText(const char* callsign, const char* gridSquare)
 {
     // stop() on another thread releases the handles used here.
     std::lock_guard<std::mutex> lock(modemLifetimeMutex_);
@@ -347,6 +406,14 @@ void FreeDVInterface::setReliableText(const char* callsign)
     {
         log_info("generating RADE text string");
         rade_text_generate_tx_string(radeTextPtr_, callsign, strlen(callsign));
+    }
+    else if (codecsRunning_.load())
+    {
+        // Taken by the TX thread before it next sends anything.
+        VoiceCodecTransmitStep::StationId id{};
+        strncpy(id.callsign, callsign, sizeof(id.callsign) - 1);
+        strncpy(id.grid, gridSquare, 4); // as much as is sent
+        stationIdFifo_.write(&id, 1);
     }
 }
 
@@ -366,6 +433,15 @@ IPipelineStep* FreeDVInterface::createTransmitPipeline(
     int inputSampleRate, 
     int outputSampleRate) 
 {
+    if (codecsRunning_.load())
+    {
+        codecTxStep_ = new VoiceCodecTransmitStep(*txCodec_, stationIdFifo_);
+
+        auto codecPipeline = new AudioPipeline(inputSampleRate, outputSampleRate);
+        codecPipeline->appendPipelineStep(codecTxStep_);
+        return codecPipeline;
+    }
+
     // Special handling for RADE. Note that ParallelStep is not being used
     // as it has known issues with Bluetooth and macOS (but only with RADE;
     // analog and legacy modes appear to function properly).
@@ -386,6 +462,24 @@ IPipelineStep* FreeDVInterface::createReceivePipeline(
     realtime_fp<float()> const& getFreqOffsetFn,
     realtime_fp<float*()> const& getSigPwrAvgFn)
 {
+    if (codecsRunning_.load())
+    {
+        // (Unlike RADE's, their speech needs no bandwidth expansion.) The
+        // status goes to this object, and to the state FreeDV's window reads.
+        codecRxStateFn_ = getRxStateFn;
+        auto codecRxStep = new VoiceCodecReceiveStep(
+            *rxCodec_, getFreqOffsetFn,
+            +[](void* state, IVoiceCodec::RxStatus const& status, const char* newCallsign) FREEDV_NONBLOCKING {
+                OnCodecStatus_(state, status, newCallsign);
+                ((FreeDVInterface*)state)->codecRxStateFn_()->store(status.sync, std::memory_order_release);
+            },
+            this);
+
+        auto codecPipeline = new AudioPipeline(inputSampleRate, outputSampleRate);
+        codecPipeline->appendPipelineStep(codecRxStep);
+        return codecPipeline;
+    }
+
     std::shared_ptr<ReceivePipelineState> state = std::make_shared<ReceivePipelineState>();
     assert(state != nullptr);
 
@@ -432,5 +526,9 @@ void FreeDVInterface::restartTxVocoder() FREEDV_NONBLOCKING
     if (radeTxStep_ != nullptr)
     {
         radeTxStep_->restartVocoder(); 
+    }
+    else if (codecTxStep_ != nullptr)
+    {
+        codecTxStep_->restartVocoder();
     }
 }

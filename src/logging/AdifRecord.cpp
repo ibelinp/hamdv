@@ -168,7 +168,7 @@ std::string AdifRecord::toLoggedAdif(std::string const& programVersion) const
 
     std::string header;
     header += "\n<adif_ver:5>3.1.4\n";
-    header += "<programid:6>FreeDV\n";
+    header += "<programid:5>HamDV\n";
     if (!programVersion.empty())
     {
         header += "<programversion:" + std::to_string(programVersion.size()) + ">" + programVersion + "\n";

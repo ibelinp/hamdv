@@ -42,6 +42,10 @@ ReportingConfiguration::ReportingConfiguration()
         
     , pskReporterEnabled("/Reporting/PSKReporter/Enable", true, ConfigChange::RESTARTS_REPORTING)
         
+    , hamdvReporterEnabled("/Reporting/HamDV/Enable", false, ConfigChange::RESTARTS_REPORTING)
+    , hamdvReporterHostname("/Reporting/HamDV/Hostname", wxT("hamdv.rfcake.com"), ConfigChange::RESTARTS_REPORTING)
+    , hamdvReporterUseTls("/Reporting/HamDV/UseTls", true, ConfigChange::RESTARTS_REPORTING)
+
     , freedvReporterEnabled("/Reporting/FreeDV/Enable", true, ConfigChange::RESTARTS_REPORTING)
     , freedvReporterForcedOff("/Reporting/FreeDV/ForcedOff", false)
     , freedvReporterHostname("/Reporting/FreeDV/Hostname", wxT(FREEDV_REPORTER_DEFAULT_HOSTNAME), ConfigChange::RESTARTS_REPORTING | ConfigChange::RECONNECTS_FREEDV_REPORTER)
@@ -196,6 +200,10 @@ void ReportingConfiguration::load(wxConfigBase* config)
     
     load_(config, pskReporterEnabled);
     
+    load_(config, hamdvReporterEnabled);
+    load_(config, hamdvReporterHostname);
+    load_(config, hamdvReporterUseTls);
+
     load_(config, freedvReporterEnabled);
     load_(config, freedvReporterForcedOff);
     load_(config, freedvReporterHostname);
@@ -314,9 +322,9 @@ void ReportingConfiguration::load(wxConfigBase* config)
             xdgDataHome = wxString::Format("%s/.local/share", home);
         }
 
-        defaultPath = wxString::Format("%s/freedv", xdgDataHome);
+        defaultPath = wxString::Format("%s/hamdv", xdgDataHome);
 #else
-        defaultPath = wxStandardPaths::Get().GetDocumentsDir() + wxFILE_SEP_PATH + "freedv";
+        defaultPath = wxStandardPaths::Get().GetDocumentsDir() + wxFILE_SEP_PATH + "hamdv";
 #endif // wxCHECK_VERSION(3,1,0)
 
         // Make folder (including parents as needed)
@@ -350,6 +358,10 @@ void ReportingConfiguration::save(wxConfigBase* config)
     
     save_(config, pskReporterEnabled);
     
+    save_(config, hamdvReporterEnabled);
+    save_(config, hamdvReporterHostname);
+    save_(config, hamdvReporterUseTls);
+
     save_(config, freedvReporterEnabled);
     save_(config, freedvReporterForcedOff);
     save_(config, freedvReporterHostname);

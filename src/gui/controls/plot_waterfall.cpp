@@ -589,6 +589,8 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
         }
     }
 
+    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, dataX0, dataY0, dataYEnd);
+
     ctx->PopState();
 }
 

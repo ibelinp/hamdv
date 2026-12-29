@@ -1,7 +1,7 @@
 #!/bin/bash -e
 
-export APPNAME="FreeDV"
-export APPEXEC=../build_linux/src/freedv
+export APPNAME="HamDV"
+export APPEXEC=../build_linux/src/hamdv
 
 DESKTOP_FILE="$APPNAME.desktop"
 APPDIR="$APPNAME.AppDir"
@@ -50,8 +50,8 @@ rm -rf icons
 for size in 16 24 32 48 64 96 128 256 512; do
     if [ $size -le 48 ]; then ICON_SRC=../contrib/icon/Windows/$size.png; else ICON_SRC=../contrib/icon/Linux/$size.png; fi
     mkdir -p icons/$size
-    cp $ICON_SRC icons/$size/freedv.png
-    ICON_ARGS+=(--icon-file icons/$size/freedv.png)
+    cp $ICON_SRC icons/$size/hamdv.png
+    ICON_ARGS+=(--icon-file icons/$size/hamdv.png)
 done
 
 ./linuxdeploy-${MACH_ARCH}.AppImage \
@@ -63,7 +63,7 @@ done
 
 # Fail rather than ship an AppImage without its icon in every size.
 for size in 16 24 32 48 64 96 128 256 512; do
-    cmp icons/$size/freedv.png "$APPDIR/usr/share/icons/hicolor/${size}x${size}/apps/freedv.png" || \
+    cmp icons/$size/hamdv.png "$APPDIR/usr/share/icons/hicolor/${size}x${size}/apps/hamdv.png" || \
         { echo "The ${size}x${size} icon isn't in the AppImage"; exit 1; }
 done
 
@@ -72,6 +72,10 @@ if [ -d "$BUILDDIR/build_linux/share/locale" ]; then
     mkdir -p "$APPDIR/usr/share/locale"
     cp -a "$BUILDDIR/build_linux/share/locale/." "$APPDIR/usr/share/locale/"
 fi
+
+# Copy over the voice modes' weights; without them only RADE V2 is offered.
+mkdir -p "$APPDIR/usr/share/freedv-gui/vocoders"
+cp -a "$BUILDDIR/build_linux/share/freedv-gui/vocoders/." "$APPDIR/usr/share/freedv-gui/vocoders/"
 
 # Manually copy over /etc/ssl to APPDIR. Needed for OpenSSL to behave properly on non-Ubuntu
 # distros.
@@ -101,7 +105,7 @@ echo "Checking the build machine's GTK as the AppImage would:"
 
 # The icon shown for the AppImage itself.
 if [ ! -e "$APPDIR/.DirIcon" ]; then
-    ln -s usr/share/icons/hicolor/256x256/apps/freedv.png "$APPDIR/.DirIcon"
+    ln -s usr/share/icons/hicolor/256x256/apps/hamdv.png "$APPDIR/.DirIcon"
 fi
 [ -e "$APPDIR/.DirIcon" ] || { echo "The AppImage has no .DirIcon"; exit 1; }
 

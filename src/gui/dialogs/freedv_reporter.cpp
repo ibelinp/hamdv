@@ -461,11 +461,11 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
     statusMessageSizer->Add(m_statusMessage, 0, static_cast<int>(wxALL) | wxALIGN_LEFT | static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
 
     m_buttonSend = new wxButton(this, wxID_ANY, _("Send"));
-    m_buttonSend->SetToolTip(_("Sends message to FreeDV Reporter. Right-click for additional options."));
+    m_buttonSend->SetToolTip(_("Sends message to FreeDV Reporter, and to HamDV if you report there. Right-click for additional options."));
     statusMessageSizer->Add(m_buttonSend, 0, static_cast<int>(wxALL) | static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
 
     m_buttonClear = new wxButton(this, wxID_ANY, _("Clear"));
-    m_buttonClear->SetToolTip(_("Clears message from FreeDV Reporter. Right-click for additional options."));
+    m_buttonClear->SetToolTip(_("Clears message from FreeDV Reporter and HamDV. Right-click for additional options."));
     statusMessageSizer->Add(m_buttonClear, 0, static_cast<int>(wxALL) | static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
 
     reportingSettingsSizer->Add(statusMessageSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 0);
@@ -2693,12 +2693,23 @@ void FreeDVReporterDialog::OnStatusTextChange(wxCommandEvent&)
     }
 }
 
+// The HamDV map shows the same message, while a mode that's shown there is in
+// use. (It's given the last one when it's connected to: see startReporting_().)
+static void SendMessageToHamDV_(wxString const& statusMsg)
+{
+    if (wxGetApp().m_hamdvReporterObject)
+    {
+        wxGetApp().m_hamdvReporterObject->updateMessage((const char*)statusMsg.utf8_str());
+    }
+}
+
 void FreeDVReporterDialog::OnStatusTextSend(wxCommandEvent&)
 {
     auto statusMsg = m_statusMessage->GetValue(); 
 
     FreeDVReporterDataModel* model = (FreeDVReporterDataModel*)spotsDataModel_.get();
     model->updateMessage(statusMsg);
+    SendMessageToHamDV_(statusMsg);
 
     wxGetApp().appConfiguration.reportingConfiguration.freedvReporterStatusText = statusMsg;
 
@@ -2761,6 +2772,7 @@ void FreeDVReporterDialog::OnStatusTextClear(wxCommandEvent&)
 {
     FreeDVReporterDataModel* model = (FreeDVReporterDataModel*)spotsDataModel_.get();
     model->updateMessage("");
+    SendMessageToHamDV_("");
 
     wxGetApp().appConfiguration.reportingConfiguration.freedvReporterStatusText = "";
     m_statusMessage->SetValue("");

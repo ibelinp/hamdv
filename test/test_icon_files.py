@@ -96,9 +96,9 @@ check(re.search(r'MACOSX_BUNDLE_ICON_FILE "freedv"', cmake), "src/CMakeLists.txt
 check(re.search(r"set\(RES_FILES freedv\.icns Assets\.car\)", cmake),
       "src/CMakeLists.txt doesn't put freedv.icns and Assets.car in the app bundle")
 
-# Linux: the desktop files name the icon that's installed (as freedv.png).
-for path in [("contrib", "freedv.desktop"), ("appimage", "FreeDV.desktop")]:
-    check(re.search(r"^Icon=freedv$", read(*path).decode(), re.M), "%s doesn't have Icon=freedv" % os.path.join(*path))
+# Linux: the desktop files name the icon that's installed (as hamdv.png).
+for path in [("contrib", "hamdv.desktop"), ("appimage", "HamDV.desktop")]:
+    check(re.search(r"^Icon=hamdv$", read(*path).decode(), re.M), "%s doesn't have Icon=hamdv" % os.path.join(*path))
 
 if failures:
     for failure in failures:

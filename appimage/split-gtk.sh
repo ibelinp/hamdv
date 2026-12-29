@@ -73,7 +73,7 @@ fi
 # What FreeDV needs from the system's libraries, when it uses them: what it
 # (and its own libraries) link to, of what's been moved to the fallback, and
 # the symbols it uses from those.
-ELFS=("$APPDIR/usr/bin/freedv")
+ELFS=("$APPDIR/usr/bin/hamdv")
 for path in "$LIBDIR"/lib*.so*; do
     if is_freedv_lib "$(basename "$path")" && [ ! -L "$path" ]; then
         ELFS+=("$path")

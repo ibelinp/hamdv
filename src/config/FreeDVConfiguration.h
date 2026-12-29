@@ -116,6 +116,9 @@ public:
     
     ConfigurationDataElement<bool> autoStartOnLaunch;
 
+    // A VoiceMode's ID (see src/vocoders/VoiceMode.h).
+    ConfigurationDataElement<wxString> voiceMode;
+
     virtual void load(wxConfigBase* config) override;
     virtual void save(wxConfigBase* config) override;
 

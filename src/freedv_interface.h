@@ -48,6 +48,10 @@
 #include "util/realtime_fp.h"
 #include "util/GenericFIFO.h"
 
+#include "vocoders/IVoiceCodec.h"
+#include "vocoders/VoiceCodecTransmitStep.h"
+#include "vocoders/VoiceMode.h"
+
 class IPipelineStep;
 class RADETransmitStep;
 class RADEReceiveStep;
@@ -58,9 +62,14 @@ public:
     FreeDVInterface();
     virtual ~FreeDVInterface();
     
+    // The mode the next start() uses. Not to be changed while running.
+    void setMode(VoiceMode const& mode) { mode_.store(&mode); }
+    VoiceMode const& getMode() const { return *mode_.load(); }
+
+    // Not running afterwards if the mode's weights couldn't be used.
     void start(int fifoSizeMs, bool usingReliableText, bool verbose = false);
     void stop();
-    bool isRunning() const { return rade_.load() != nullptr; }
+    bool isRunning() const { return rade_.load() != nullptr || codecsRunning_.load(); }
     
     const char* getCurrentModeStr() const;
     const char* getCurrentTxModeStr() const;
@@ -97,7 +106,8 @@ public:
     
     void resetReliableText();
     const char* getReliableText();
-    void setReliableText(const char* callsign);
+    // The grid square is only sent by modes that have room for it.
+    void setReliableText(const char* callsign, const char* gridSquare = "");
     
     IPipelineStep* createTransmitPipeline(
         int inputSampleRate, 
@@ -123,6 +133,9 @@ private:
 
     static void OnRadeTextRx_(rade_text_t rt, const char* txt_ptr, int length, void* state);
     
+    static void OnCodecStatus_(void* state, IVoiceCodec::RxStatus const& status, const char* newCallsign) FREEDV_NONBLOCKING;
+    void startCodecs_(bool usingReliableText);
+
     static float GetMinimumSNR_(int mode);
     
     void (*textRxFunc_)(void *, char);
@@ -156,6 +169,25 @@ private:
     GenericFIFO<char> reliableTextFifo_;
 
     void radeSyncFn_(RADEReceiveStep* step) FREEDV_NONBLOCKING;
+
+    std::atomic<VoiceMode const*> mode_;
+
+    // For modes other than RADE (see src/vocoders), which use none of the
+    // RADE handles above: a codec each for transmitting and receiving, as
+    // they're used on different threads.
+    std::atomic<bool> codecsRunning_;
+    std::unique_ptr<IVoiceCodec> txCodec_;
+    std::unique_ptr<IVoiceCodec> rxCodec_;
+    VoiceCodecTransmitStep* codecTxStep_; // owned by the TX pipeline, as radeTxStep_
+    realtime_fp<std::atomic<int>*()> codecRxStateFn_;
+    std::atomic<bool> codecUsesReliableText_;
+
+    static constexpr int STATION_ID_FIFO_SIZE = 64;
+    GenericFIFO<VoiceCodecTransmitStep::StationId> stationIdFifo_;
+
+    // What the audio pipeline and its FIFOs are sized by, with a mode other
+    // than RADE running; 0 with none.
+    int codecFrameSize_(int VoiceMode::* size) const { return codecsRunning_.load() ? getMode().*size : 0; }
 };
 
 #endif // FREEDV_INTERFACE_H

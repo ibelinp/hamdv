@@ -210,7 +210,7 @@ std::optional<Reader> receiveMessage(Receiver& receiver, uint32_t expectedType)
     result &= check("magic number", reader.u32(), MAGIC_NUMBER);
     result &= check("schema version", reader.u32(), SCHEMA_VERSION);
     result &= check("message type", reader.u32(), expectedType);
-    result &= check("id", reader.str(), "FreeDV");
+    result &= check("id", reader.str(), "HamDV");
     if (!result) return std::nullopt;
     return reader;
 }
@@ -389,7 +389,7 @@ bool checkLoggedAdif(Receiver& receiver, Contact const& contact)
         auto it = file.record.find(name);
         return it == file.record.end() ? std::string() : it->second;
     };
-    result &= check("ADIF programid", file.header["programid"], "FreeDV");
+    result &= check("ADIF programid", file.header["programid"], "HamDV");
     result &= check("ADIF call", field("call"), contact.dxCall);
     result &= check("ADIF gridsquare", field("gridsquare"), contact.dxGrid);
     result &= check("ADIF mode", field("mode"), "DIGITALVOICE");
