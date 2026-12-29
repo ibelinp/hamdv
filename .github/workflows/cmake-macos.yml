@@ -1,4 +1,4 @@
-name: Build FreeDV (macOS)
+name: Build HamDV (macOS)
 
 on:
   # Run on the result of merging the pull request, rather than on its branch,
