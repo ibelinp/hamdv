@@ -394,7 +394,7 @@ jobs:
     # FreeDV itself, as built for testing (with the GUI test agent), for the
     # gui-tests job below: the files the installer would put in place, plus
     # the rigctld built along with Hamlib for the rig control tests.
-    - name: Build FreeDV for the GUI tests
+    - name: Build HamDV for the GUI tests
       if: ${{ matrix.variant == 'plain' && matrix.arch == 'x86_64' }}
       shell: bash
       working-directory: ${{github.workspace}}/build_windows
