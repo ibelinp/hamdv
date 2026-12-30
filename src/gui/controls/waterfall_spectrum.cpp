@@ -83,9 +83,7 @@ void WaterfallSpectrum::clear()
 {
     audio_.assign(WINDOW_SAMPLES, 0.0f);
     power_.assign(NUM_BINS, 0.0f);
-    slowPower_.assign(NUM_BINS, 0.0f);
     numSinceSilence_ = 0;
-    numAveraged_ = 0;
     partOfSample_ = 0;
 }
 

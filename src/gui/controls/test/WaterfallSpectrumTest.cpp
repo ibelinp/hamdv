@@ -239,7 +239,61 @@ bool completeSilenceKeepsTheLevels()
     show(spectrum, noise(0, 1), 60, WIDTH, rows);
     bool result = spectrum.slowLevels() == before;
     spectrum.clear();
-    result &= spectrum.slowLevels()[500] < -200;
+    result &= spectrum.slowLevels() == before;
+    return result;
+}
+
+// Noise from 350 to 2650 Hz only, as strong as a good signal.
+std::vector<short> wideSignal(float secs)
+{
+    static std::mt19937 random(6);
+    std::uniform_real_distribution<float> anyPhase(0.0f, 6.2831853f);
+    std::vector<float> sum((std::size_t)(secs * WaterfallSpectrum::SAMPLES_PER_SEC));
+    for (float freqHz = 350; freqHz < 2650; freqHz += 2.7f)
+    {
+        float phase = anyPhase(random);
+        for (std::size_t i = 0; i < sum.size(); i++)
+        {
+            sum[i] += 150 * std::cos(6.2831853f * freqHz * (float)i / WaterfallSpectrum::SAMPLES_PER_SEC + phase);
+        }
+    }
+    return std::vector<short>(sum.begin(), sum.end());
+}
+
+// Another station, nearly as wide as the band, may answer as soon as we stop
+// transmitting. That isn't to be taken for the noise.
+bool transmittingChangesNoColours()
+{
+    constexpr int NUM_NEW = WaterfallSpectrum::SAMPLES_PER_SEC / 10;
+    bool result = true;
+    for (bool isAnswered : { false, true })
+    {
+        WaterfallSpectrum spectrum;
+        WaterfallLevels levels;
+        Rows rows;
+        auto receive = [&](std::vector<short> const& samples, float least, float most) {
+            for (std::size_t at = 0; at + NUM_NEW <= samples.size(); at += NUM_NEW)
+            {
+                spectrum.addSamples(&samples[at], NUM_NEW);
+                spectrum.takeRows(6, 60, WIDTH, MAX_F, rows);
+                levels.update(spectrum.slowLevels().data(), 102, 1433, 0.1f);
+                float sum = 0;
+                for (int i = 200; i < 1000; i++) sum += (float)levels.intensity(rows.back()[i], WATERFALL_DEFAULT_CONTRAST);
+                if (at >= 5 * NUM_NEW) result &= sum / 800 > least && sum / 800 < most;
+            }
+        };
+        receive(noise(100, 10), 10, 70);
+        levels.restart();
+        spectrum.clear();
+        levels.update(spectrum.slowLevels().data(), 102, 1433, 0.1f); // (No audio has come in yet.)
+        std::vector<short> after = noise(100, 5);
+        if (isAnswered)
+        {
+            std::vector<short> signal = wideSignal(5);
+            for (std::size_t i = 0; i < after.size(); i++) after[i] = (short)(after[i] + signal[i]);
+        }
+        receive(after, isAnswered ? 130.0f : 10.0f, isAnswered ? 240.0f : 70.0f);
+    }
     return result;
 }
 
@@ -257,5 +311,6 @@ int main()
     executeTestCase("oddSizesAreHarmless", oddSizesAreHarmless);
     executeTestCase("gapsAreNotWhite", gapsAreNotWhite);
     executeTestCase("completeSilenceKeepsTheLevels", completeSilenceKeepsTheLevels);
+    executeTestCase("transmittingChangesNoColours", transmittingChangesNoColours);
     return testResult();
 }

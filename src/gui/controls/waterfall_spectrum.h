@@ -57,7 +57,8 @@ public:
     // Adds audio, at SAMPLES_PER_SEC.
     void addSamples(const short* samples, int numSamples);
 
-    // Forgets all audio so far, e.g. from before transmitting.
+    // Forgets all audio so far, e.g. from before transmitting. (Not
+    // slowLevels(): what's received afterwards is most likely much the same.)
     void clear();
 
     // How many rows the audio waiting is enough for.
@@ -74,7 +75,7 @@ public:
     // follow (see WaterfallLevels): NUM_BINS levels in dB, from 0 Hz to half
     // of SAMPLES_PER_SEC. It rises about as quickly as the rows do and falls
     // more slowly, so rows are never far brighter than it, and it stays as it
-    // was through complete silence.
+    // was through complete silence and while transmitting.
     std::vector<float> const& slowLevels();
 
 private:
