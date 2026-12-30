@@ -186,10 +186,18 @@ def test_transmit():
             for tab in TABS:
                 app.set_value("main.notebook", tab)
                 check_equal(app.get("main.notebook")["value"], TABS.index(tab), "Tab displayed")
-            app.set_value("main.notebook", "Spectrum")
+
+            # The spectrum has a place of its own above the others, so it and
+            # the waterfall can be seen at once.
+            app.set_value("main.notebook", "Waterfall")
+            for plot in ["main.plotSpectrum", "main.plotWaterfall"]:
+                check_equal(app.get(plot)["shown"], True, plot + " displayed")
+            check_equal(app.get("main.textState")["label"], "Listening", "State displayed")
 
             app.click("main.btnPTT")
             wait_for_transmit(app)
+            app.wait_until(lambda: app.get("main.textState")["label"] == "Transmitting",
+                           description="the state bar to say Transmitting")
             check_equal(app.get("main.btnPTT")["value"], True, "PTT button pressed")
             check_audible(RADIO_TX_MONITOR, "Nothing is being sent to the radio while transmitting")
 
@@ -205,7 +213,7 @@ def test_transmit():
             check_equal(label(app, "main.btnPTT"), "XMIT", "PTT button's label")
             for control in ["main.btnOnOff", "main.btnTune", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], True, control + " enabled after transmitting")
-            check_equal(app.get("main.notebook")["value"], TABS.index("Spectrum"), "Tab displayed after transmitting")
+            check_equal(app.get("main.notebook")["value"], TABS.index("Waterfall"), "Tab displayed after transmitting")
             check_silent(RADIO_TX_MONITOR, "Something is still being sent to the radio")
 
             # The PTT button's menu.
@@ -621,9 +629,21 @@ def test_analog():
         # The FreeDV Reporter visibility button, including while in analog
         # mode, and resetting the statistics before anything is running.
         reporting = dict(Reporting__Enable=True, Reporting__Callsign=CALLSIGN, Reporting__GridSquare="DM12",
-                         Reporting__FreeDV__Enable=True)
+                         Reporting__FreeDV__Enable=True, Reporting__HamDV__Hostname=NOWHERE)
         with freedvtest.start(settings=settings(Debug__showDecodeStats=True, **reporting)) as app:
             app.wait_for_window("main")
+
+            # Reporting to HamDV is off until it's asked for.
+            button = "main.btnHamDVReporting"
+            was_on = False
+            for is_on, text in [(False, "Turn On"), (True, "Turn Off"), (False, "Turn On")]:
+                app.wait_until(lambda: label(app, button) == text,
+                               description="the HamDV reporting button to say " + text)
+                check_equal(app.get(button)["value"], is_on, "HamDV reporting button pressed")
+                check_equal(app.state()["config"]["reporting"]["hamdvReporterEnabled"], is_on, "HamDV reporting enabled")
+                if text == "Turn Off" or not was_on:
+                    was_on = True
+                    app.click(button)
             app.click("main.btnBerReset")
             start_modem(app)
             before = label(app, "main.btnReporterHidden")

@@ -471,10 +471,10 @@ along with the reporting feature as a whole:
 
 * [PSK Reporter](https://pskreporter.info/) (using the "FREEDV" mode)
 * [FreeDV Reporter](https://qso.freedv.org/) -- also accessible via the Tools->FreeDV Reporter menu option.
-* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA and Mondrian. Off unless turned on.
+* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA and MONDRIAN. Off unless turned on.
 
 Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
-FreeDV Reporter only, and NORA V2 and Mondrian to HamDV only.
+FreeDV Reporter only, and NORA V2 and MONDRIAN to HamDV only.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
@@ -510,7 +510,7 @@ be disabled by enabling "Manual Frequency Reporting" in Settings->Edit Settings.
 The FreeDV Reporter window includes a **Message:** field that allows you to broadcast a
 short status message (such as your location, antenna, or current activity) to other FreeDV
 Reporter users. Type a message and click **Send** to broadcast it, or **Clear** to remove
-the current message. While using NORA or Mondrian with reporting to HamDV turned on, the same 
+the current message. While using NORA or MONDRIAN with reporting to HamDV turned on, the same 
 message is shown on the HamDV map (up to 100 characters).
 
 *Note: messages are only broadcast when reporting is enabled in Settings->Edit Settings->Reporting
@@ -963,7 +963,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 1. Feature enhancements:
     * Rename this version of the program to HamDV, with settings and an installer of its own.
-    * Add the NORA V2 and Mondrian modes, with a mode selector and reporting to the HamDV map.
+    * Add the NORA V2 and MONDRIAN modes, with a mode selector and reporting to the HamDV map.
     * FreeDV Reporter: Display the user's containing mode if provided by their client. (PR #1722)
 2. Bugfixes:
     * Switch to the band's sideband, not the station's, when going to analog (PR #1718)

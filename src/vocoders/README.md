@@ -7,14 +7,14 @@ downloaded when building. (RADE V2 isn't here: it's part of freedv-backend.)
 | Mode | ID | Signal | Shown on | From |
 |---|---|---|---|---|
 | NORA V2 | `NORAV2` | 1100 to 1900 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
-| Mondrian | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
+| MONDRIAN | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
 
 ## Adding a mode
 
 1. Put its source in `src/vocoders/<mode>/` and its weights in
    `src/vocoders/<mode>/weights/`.
 2. Write its `IVoiceCodec` (see `IVoiceCodec.h`). For a library with the same
-   nine calls as NORA and Mondrian, copy `nora_v2/NoraV2Codec.cpp` and change
+   nine calls as NORA and MONDRIAN, copy `nora_v2/NoraV2Codec.cpp` and change
    the names and buffer sizes.
 3. Declare how it's opened in `VoiceCodecs.h`.
 4. Add a line for it in `VoiceMode.cpp`: ID, name, the site it's shown on, its

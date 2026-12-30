@@ -47,6 +47,9 @@
 #include "git_version.h"
 #include "build_date.h"
 #include "main.h"
+#include "gui/controls/DarkTheme.h"
+#include "gui/controls/ModeButtons.h"
+#include "gui/controls/StateBar.h"
 #include "os/os_interface.h"
 #include "freedv_interface.h"
 #if defined(ENABLE_TEST_AGENT)
@@ -1076,11 +1079,10 @@ bool MainApp::OnInit()
     signal(SIGPIPE, SIG_IGN);
 #endif // !defined(_WIN32)
 
-#if wxCHECK_VERSION(3,3,0) && defined(__WXMSW__)
-   // Opt into dark mode on Windows.
-   // Note: This has an effect on macOS despite documentation indicating that it doesn't,
-   // which is why we also have to limit this code to Windows.
-   SetAppearance(Appearance::System);
+#if wxCHECK_VERSION(3,3,0)
+   // The main window is always dark (see DarkTheme.h), so the menus, dialogs
+   // and so on are too.
+   SetAppearance(Appearance::Dark);
 #endif // wxCHECK_VERSION(3,3,0)
 
 #if wxCHECK_VERSION(3,1,6) && defined(__WXGTK__)
@@ -1495,6 +1497,13 @@ void MainFrame::loadConfiguration_()
 
         // Select previous active tab.
         m_auiNbookCtrl->ChangeSelection(wxGetApp().appConfiguration.currentNotebookTab);
+        graphsArranged_ = true;
+    }
+    if (!graphsArranged_)
+    {
+        showAboveOtherGraphs_(m_panelSpectrum);
+        m_auiNbookCtrl->ChangeSelection(m_auiNbookCtrl->GetPageIndex(m_panelWaterfall));
+        graphsArranged_ = true;
     }
     
     statsBox->Show(wxGetApp().appConfiguration.showDecodeStats);
@@ -1639,6 +1648,8 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV "
     m_panelAgcGain->setLineWidth(2); // easier to see on the dark background
     m_auiNbookCtrl->AddPage(m_panelAgcGain, _("AGC dB"), false, wxNullBitmap);
 
+    darkenGraphs_();
+
     // Names for automated GUI testing.
     m_panelWaterfall->SetName("main.plotWaterfall");
     m_panelSpectrum->SetName("main.plotSpectrum");
@@ -1649,6 +1660,8 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV "
     m_panelAgcGain->SetName("main.plotAgcGain");
 
     m_choiceMode->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnChooseModeUI), NULL, this);
+    m_stateBar->Bind(wxEVT_UPDATE_UI, &MainFrame::OnStateBarUI, this);
+    m_hamdvReporting->Bind(wxEVT_UPDATE_UI, &MainFrame::OnHamDVReportingUI, this);
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
     m_btnTogPTT->Bind(wxEVT_LEFT_DOWN, &MainFrame::OnTogBtnPTTMouseDown, this);
@@ -3272,6 +3285,39 @@ void MainFrame::OnChooseMode(wxCommandEvent&)
 void MainFrame::OnChooseModeUI(wxUpdateUIEvent& event)
 {
     event.Enable(!onOffInProgress_ && !isTransmitBusy_());
+}
+
+// Only shows what's going on: called whenever the program's idle, which is
+// after anything that could have changed it.
+void MainFrame::OnStateBarUI(wxUpdateUIEvent&)
+{
+    bool isAnalog = g_analog.load(std::memory_order_relaxed) != 0;
+    wxString modeName = isAnalog ? _("Analog") : wxString::FromUTF8(freedvInterface.getMode().name);
+
+    if (g_tx.load(std::memory_order_acquire))
+    {
+        if (endingTx.load(std::memory_order_acquire))
+        {
+            m_stateBar->SetState(_("Ending transmission"), modeName, DarkTheme::ending());
+        }
+        else
+        {
+            m_stateBar->SetState(m_btnTogTune->GetValue() ? _("Transmitting to tune") : _("Transmitting"),
+                                 modeName, DarkTheme::transmitting());
+        }
+    }
+    else if (!m_RxRunning.load(std::memory_order_acquire))
+    {
+        m_stateBar->SetState(_("Stopped"), modeName, DarkTheme::stopped());
+    }
+    else if (isAnalog || g_State.load(std::memory_order_acquire) != 0)
+    {
+        m_stateBar->SetState(_("Receiving"), modeName, DarkTheme::receiving());
+    }
+    else
+    {
+        m_stateBar->SetState(_("Listening"), modeName, DarkTheme::listening());
+    }
 }
 
 void MainFrame::startModem_()

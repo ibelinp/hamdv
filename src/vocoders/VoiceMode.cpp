@@ -35,7 +35,7 @@ std::vector<VoiceMode> const& VoiceModes::All()
         // id, name, site, low and high Hz, weights, codec, speech and modem frame, end
         { "RADEV2", "RADE V2", Site::FREEDV_REPORTER, 0, 0, nullptr, nullptr, 0, 0, 0 },
         { "NORAV2", "NORA V2", Site::HAMDV, 1100, 1900, "nora2.bin", OpenNoraV2Codec, 1920, 960, 6144 },
-        { "MONDRIAN1", "Mondrian", Site::HAMDV, 350, 2650, "mondrian.bin", OpenMondrianCodec, 1920, 960, 2048 },
+        { "MONDRIAN1", "MONDRIAN", Site::HAMDV, 350, 2650, "mondrian.bin", OpenMondrianCodec, 1920, 960, 2048 },
     };
     return modes;
 }

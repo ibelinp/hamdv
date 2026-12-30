@@ -17,6 +17,7 @@
 #include "git_version.h"
 #include "build_date.h"
 #include <wx/tooltip.h>
+#include "gui/controls/DarkTheme.h"
 #include "gui/dialogs/dlg_filter.h"
 #include "gui/dialogs/dlg_options.h"
 #include "gui/dialogs/dlg_setup_wizard.h"
@@ -509,11 +510,11 @@ void MainFrame::onFrequencyModeChange_(IRigFrequencyController*, uint64_t freq, 
 
         if (isMatchingMode)
         {
-            m_txtModeStatus->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+            m_txtModeStatus->SetForegroundColour(DarkTheme::text());
         }
         else
         {
-            m_txtModeStatus->SetForegroundColour(wxColor(*wxRED));
+            m_txtModeStatus->SetForegroundColour(DarkTheme::errorText());
         }
 
         // Update frequency box, unless what's reported was read from the
@@ -2282,7 +2283,7 @@ void MainFrame::OnChangeReportFrequency( wxCommandEvent& )
         if (hz > 0)
         {
             wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency = hz;
-            m_cboReportFrequency->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+            m_cboReportFrequency->SetForegroundColour(DarkTheme::text());
         }
         else
         {
@@ -2293,13 +2294,13 @@ void MainFrame::OnChangeReportFrequency( wxCommandEvent& )
             // made up from what's typed (or what's half typed: this runs on
             // each keystroke).
             entryUsable = false;
-            m_cboReportFrequency->SetForegroundColour(wxColor(*wxRED));
+            m_cboReportFrequency->SetForegroundColour(DarkTheme::errorText());
         }
     }
     else
     {
         wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency = 0;
-        m_cboReportFrequency->SetForegroundColour(wxColor(*wxRED));
+        m_cboReportFrequency->SetForegroundColour(DarkTheme::errorText());
     }
 
     if (entryUsable && freqStr != oldFreqString)
@@ -2378,11 +2379,11 @@ void MainFrame::OnSystemColorChanged(wxSysColourChangedEvent& event)
     // that isn't one was typed over it doesn't make that right.)
     if (!reportFrequencyListString_(m_cboReportFrequency->GetValue()).IsEmpty())
     {
-        m_cboReportFrequency->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+        m_cboReportFrequency->SetForegroundColour(DarkTheme::text());
     }
     else
     {
-        m_cboReportFrequency->SetForegroundColour(*wxRED);
+        m_cboReportFrequency->SetForegroundColour(DarkTheme::errorText());
     }
     TopFrame::OnSystemColorChanged(event);
 }
@@ -2676,6 +2677,33 @@ void MainFrame::OnToggleReporterVisibility (wxCommandEvent&)
     }
     
     wxGetApp().appConfiguration.reportingConfiguration.freedvReporterForcedOff = m_reporterHidden->GetValue();
+}
+
+// The same setting as "Report to HamDV" in Settings, applied the same way.
+void MainFrame::OnToggleHamDVReporting(wxCommandEvent&)
+{
+    wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled = m_hamdvReporting->GetValue();
+    wxGetApp().appConfiguration.save(pConfig);
+    if (!usesFreeDVReporter_()) // (or it's not reported to now anyway)
+    {
+        onSettingsChanged_(ConfigChange::RESTARTS_REPORTING);
+    }
+}
+
+// Keeps the button showing the setting, however that was changed.
+void MainFrame::OnHamDVReportingUI(wxUpdateUIEvent& event)
+{
+    bool isOn = wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled;
+    if (m_hamdvReporting->GetValue() != isOn)
+    {
+        m_hamdvReporting->SetValue(isOn);
+    }
+    wxString label = isOn ? _("Turn Off") : _("Turn On");
+    if (m_hamdvReporting->GetLabel() != label)
+    {
+        m_hamdvReporting->SetLabel(label);
+    }
+    event.Enable(wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled);
 }
 
 void MainFrame::OnToolsExportConfigUI(wxUpdateUIEvent& event)

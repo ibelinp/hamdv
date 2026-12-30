@@ -5,7 +5,11 @@ add_library(fdv_gui_controls STATIC
     plot_waterfall.cpp
     waterfall_colors.cpp
     MsgListPopup.cpp
-    LevelMeterLed.cpp)
+    LevelMeterLed.cpp
+    DarkTabArt.cpp
+    FlatControls.cpp
+    ModeButtons.cpp
+    StateBar.cpp)
 
 # ReportMessageRenderer is only used for the Reporter's message column on
 # Windows (see USER_MESSAGE_COL in freedv_reporter.cpp), so it isn't built

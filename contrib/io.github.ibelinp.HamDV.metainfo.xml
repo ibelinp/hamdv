@@ -15,7 +15,7 @@
     <p>Features:</p>
     <ul>
       <li>RADE, a machine learning based mode that works at low signal-to-noise ratios</li>
-      <li>NORA V2 and Mondrian voice modes</li>
+      <li>NORA V2 and MONDRIAN voice modes</li>
       <li>Rig control through Hamlib, and push-to-talk through serial ports</li>
       <li>Spectrum and waterfall displays</li>
       <li>Reporting to FreeDV Reporter, HamDV and PSK Reporter</li>

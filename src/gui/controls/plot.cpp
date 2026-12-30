@@ -293,6 +293,10 @@ void PlotPanel::OnPaint(wxPaintEvent & evt)
     if (!repaintDataOnly)
     {
         // TBD -- move to wxGraphicsContext?
+        if (UseBgCol())
+        {
+            dc.SetBackground(wxBrush(marginColour_()));
+        }
         dc.Clear();
     }
  

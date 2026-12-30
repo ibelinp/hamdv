@@ -1,0 +1,53 @@
+//=========================================================================
+// Name:            ModeButtons.h
+// Purpose:         One button per digital voice mode, with the one in use down.
+//
+// License:
+//
+//  This program is free software; you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License version 2.1,
+//  as published by the Free Software Foundation.  This program is
+//  distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+//  License for more details.
+//
+//=========================================================================
+
+#ifndef MODE_BUTTONS_H
+#define MODE_BUTTONS_H
+
+#include <vector>
+
+#include <wx/panel.h>
+
+class FlatToggleButton;
+
+// Stands in for a wxChoice, with the same functions: sends
+// wxEVT_CHOICE when another mode's clicked.
+class ModeButtons : public wxPanel
+{
+public:
+    explicit ModeButtons(wxWindow* parent);
+
+    void Clear();
+    void Append(const wxString& label, void* clientData);
+    unsigned int GetCount() const { return modes_.size(); }
+    void* GetClientData(unsigned int index) const { return modes_.at(index).clientData; }
+    int GetSelection() const { return selection_; }
+    void SetSelection(int index);
+
+private:
+    struct Mode
+    {
+        FlatToggleButton* button;
+        void* clientData;
+    };
+
+    std::vector<Mode> modes_;
+    int selection_;
+
+    void onClick_(int index);
+};
+
+#endif // MODE_BUTTONS_H

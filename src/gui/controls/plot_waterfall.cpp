@@ -447,7 +447,7 @@ void PlotWaterfall::rebuildGraticuleBitmaps_(wxGraphicsContext* ctx)
     bitmap.CreateScaled(size.GetWidth(), size.GetHeight(), wxBITMAP_SCREEN_DEPTH, scale);
     {
         wxMemoryDC dc(bitmap);
-        dc.SetBackground(wxBrush(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW)));
+        dc.SetBackground(wxBrush(marginColour_()));
         dc.Clear();
 
         // Create the label font from the window's context: CreateFont() sizes it for its
@@ -517,7 +517,7 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
     int dataY0   = PLOT_BORDER + YBOTTOM_OFFSET;
     int dataYEnd = dataY0 + m_imgHeight;
     float freq_hz_to_px = (float)m_imgWidth/(MAX_F_HZ-MIN_F_HZ);
-    wxColour foregroundColor = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    wxColour foregroundColor = labelColour_();
 
     ctx->PushState();
     ctx->Clip(dataX0, dataY0, m_imgWidth, m_imgHeight);
@@ -571,7 +571,7 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
     float    f, time, freq_hz_to_px;
 
     wxBrush ltGraphBkgBrush;
-    wxColour foregroundColor = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    wxColour foregroundColor = labelColour_();
     ltGraphBkgBrush.SetStyle(wxBRUSHSTYLE_TRANSPARENT);
     ltGraphBkgBrush.SetColour(foregroundColor);
     ctx->SetBrush(ltGraphBkgBrush);

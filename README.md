@@ -18,10 +18,10 @@ and sound card handling, and adds more modes and a selector to switch between th
 | Mode | Audio range | Good for | Reported to |
 |---|---|---|---|
 | **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 1100 to 1900 Hz | weak signals, narrow space | HamDV map |
-| **[Mondrian](https://github.com/ibelinp/mondrian-vocoder)** | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
+| **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
 | **RADE V2** | set by FreeDV | talking to FreeDV stations | FreeDV Reporter |
 
-Both stations must use the same mode: the modes can't talk to each other. NORA V2 and Mondrian also send your
+Both stations must use the same mode: the modes can't talk to each other. NORA V2 and MONDRIAN also send your
 callsign and grid square along with your voice.
 
 Escher and PACE are not in the app yet.
@@ -29,7 +29,7 @@ Escher and PACE are not in the app yet.
 ## Reporting: who shows up where
 
 > [!IMPORTANT]
-> The HamDV site, [hamdv.rfcake.com](https://hamdv.rfcake.com), currently takes reports for **NORA, Mondrian, Escher
+> The HamDV site, [hamdv.rfcake.com](https://hamdv.rfcake.com), currently takes reports for **NORA, MONDRIAN, Escher
 > and PACE only**. FreeDV modes, RADE V2 included, are not shown there: they belong on
 > [FreeDV Reporter](https://qso.freedv.org).
 
@@ -58,5 +58,5 @@ HamDV is by Pieter Ibelings (N4IP). It is built on FreeDV GUI, created by David 
 and maintained by Mooneer Salem K6AQ and David Rowe VK5DGR. HamDV isn't made or supported by the FreeDV project, so please bring
 problems with it [here](https://github.com/ibelinp/hamdv/issues) and not to them.
 
-FreeDV GUI's code is under the LGPL 2.1: see [COPYING](COPYING). NORA V2 and Mondrian are under the MIT licence: see
+FreeDV GUI's code is under the LGPL 2.1: see [COPYING](COPYING). NORA V2 and MONDRIAN are under the MIT licence: see
 the `LICENSE` file in each one's folder under [src/vocoders](src/vocoders).

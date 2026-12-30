@@ -325,7 +325,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
     float    f, mag, freq_hz_to_px, mag_dB_to_py;
 
     wxBrush ltGraphBkgBrush;
-    wxColour foregroundColor = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    wxColour foregroundColor = labelColour_();
     ltGraphBkgBrush.SetStyle(wxBRUSHSTYLE_TRANSPARENT);
     ltGraphBkgBrush.SetColour(foregroundColor);
     ctx->SetBrush(ltGraphBkgBrush);
@@ -446,7 +446,7 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
     // sizes are already in physical pixels (GetDPIScaleFactor() would make the bitmap twice
     // too big there, and it'd be drawn at half size).
     key.scale = GetContentScaleFactor();
-    key.lineColour = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    key.lineColour = labelColour_();
     key.minMagDb = m_min_mag_db;
     key.maxMagDb = m_max_mag_db;
     key.leftOffset = leftOffset_;

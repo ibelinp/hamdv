@@ -76,6 +76,8 @@
 
 #define ID_MODE_COLLAPSE 1100
 
+class ModeButtons;
+class StateBar;
 class wxListViewComboPopup;
 
 // Popup position for a right-click menu anchored to the left of btn (to
@@ -141,16 +143,14 @@ class TopFrame : public wxFrame
         
         wxButton*     m_logQSO;
 
-        wxSizer* rightSizer;
+        StateBar* m_stateBar;
 
-        wxStaticBox* modeBox;
-        wxStaticBoxSizer* sbSizer_mode;
-        
         wxMenuItem* m_menuItemPlayFileFromRadio;
         wxMenuItem* m_menuItemExportConfig;
         wxMenuItem* m_menuItemImportConfig;
 
         wxToggleButton *m_reporterHidden;
+        wxToggleButton *m_hamdvReporting;
     
         // Virtual event handlers, override them in your derived class
         virtual void OnActivateWindow(wxActivateEvent& event) { event.Skip(); }
@@ -243,13 +243,16 @@ class TopFrame : public wxFrame
         virtual void OnCloseCallsignList( wxCommandEvent& event ) { event.Skip(); }
 
         virtual void OnToggleReporterVisibility (wxCommandEvent& event) { event.Skip(); }
+        virtual void OnToggleHamDVReporting (wxCommandEvent& event) { event.Skip(); }
         
         virtual void OnTogBtnTune(wxCommandEvent& event) { event.Skip(); }
 
         void setVoiceKeyerButtonLabel_(wxString filename);
+        void showAboveOtherGraphs_(wxWindow* graph);
+        void darkenGraphs_();
         
     public:
-        wxChoice*       m_choiceMode;
+        ModeButtons*    m_choiceMode;
         wxToggleButton* m_togBtnOnOff;
         wxToggleButton* m_togBtnAnalog;
         wxToggleButton* m_togBtnVoiceKeyer;

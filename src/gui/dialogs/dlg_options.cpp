@@ -468,8 +468,8 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     // HamDV map option
     wxBoxSizer* sbSizerReportingHamDV = new wxBoxSizer(wxHORIZONTAL);
-    m_ckboxHamDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to HamDV (NORA and Mondrian)"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxHamDVReporterEnable->SetToolTip(_("Shows your station on the map at hamdv.rfcake.com while using NORA or Mondrian. Your callsign, grid square, frequency and message, and the stations you hear, are public there."));
+    m_ckboxHamDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to HamDV (NORA and MONDRIAN)"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    m_ckboxHamDVReporterEnable->SetToolTip(_("Shows your station on the map at hamdv.rfcake.com while using NORA or MONDRIAN. Your callsign, grid square, frequency and message, and the stations you hear, are public there."));
     sbSizerReportingHamDV->Add(m_ckboxHamDVReporterEnable, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     sbSizerReportingRows->Add(sbSizerReportingHamDV, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     

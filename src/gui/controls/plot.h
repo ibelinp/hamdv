@@ -191,6 +191,11 @@ class PlotPanel : public wxPanel
         void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0, int y0, int y1);
 
         virtual bool repaintAll_(wxPaintEvent&) { return true; }
+
+        // What's around the plot itself: the colours this panel's been given
+        // or, if it hasn't been (as in the dialogs), the desktop's.
+        wxColour labelColour_() const { return UseBgCol() ? GetForegroundColour() : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT); }
+        wxColour marginColour_() const { return UseBgCol() ? GetBackgroundColour() : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW); }
         
     DECLARE_EVENT_TABLE()
 };

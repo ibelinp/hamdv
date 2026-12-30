@@ -24,8 +24,8 @@
 #include <set>
 
 #include <wx/regex.h>
-#include <wx/wrapsizer.h>
 #include <wx/aui/tabmdi.h>
+#include <wx/aui/dockart.h>
 #include <wx/numformatter.h>
 
 #include "topFrame.h"
@@ -35,6 +35,11 @@
 #include <set>
 #endif // !wxCHECK_VERSION(3, 3, 0)
 
+#include "gui/controls/DarkTabArt.h"
+#include "gui/controls/DarkTheme.h"
+#include "gui/controls/FlatControls.h"
+#include "gui/controls/ModeButtons.h"
+#include "gui/controls/StateBar.h"
 #include "gui/util/NameOverrideAccessible.h"
 #include "gui/util/LabelOverrideAccessible.h"
 #include "gui/util/AppIcon.h"
@@ -522,259 +527,252 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     this->SetMenuBar(m_menubarMain);
 
     m_panel = new wxPanel(this);
+    DarkTheme::apply(this, DarkTheme::window(), DarkTheme::text());
+    DarkTheme::apply(m_panel, DarkTheme::window(), DarkTheme::text());
 
-    wxBoxSizer* bSizer1;
-    bSizer1 = new wxBoxSizer(wxHORIZONTAL);
+    // Every control's made in the order it's laid out, which is also the
+    // order that Tab goes through them in.
+    constexpr int GAP_DIP = 6;
+    constexpr int RIGHT_COLUMN_DIP = 190;
+    constexpr int TRANSMIT_HEIGHT_DIP = 56;
+    constexpr int BUTTON_HEIGHT_DIP = 38;
+    constexpr int ACTION_WIDTH_DIP = 84;
+    constexpr int LONG_ACTION_WIDTH_DIP = 124; // room for the labels these change to
+    constexpr float LARGE_FONT_SCALE = 1.8f;
+    constexpr float MEDIUM_FONT_SCALE = 1.4f;
+    const int gap = FromDIP(GAP_DIP);
+    const int sides = static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT);
+    const int centred = wxALIGN_CENTER_VERTICAL;
+    const int expanded = wxEXPAND;
+    const wxFont normalFont = m_panel->GetFont();
+
+    wxBoxSizer* rootSizer = new wxBoxSizer(wxVERTICAL);
 
     //=====================================================
-    // Left side
+    // Top: the digital voice modes (filled in by MainFrame) and the frequency
     //=====================================================
-    wxSizer* leftOuterSizer = new wxBoxSizer(wxVERTICAL);
-    wxSizer* leftSizer = new wxWrapSizer(wxVERTICAL, wxREMOVE_LEADING_SPACES);
+    wxBoxSizer* topSizer = new wxBoxSizer(wxHORIZONTAL);
 
-    wxStaticBoxSizer* snrSizer;
-    wxStaticBox* snrBox = new wxStaticBox(m_panel, wxID_ANY, _("SNR"), wxDefaultPosition, wxSize(100,-1));
-    snrSizer = new wxStaticBoxSizer(snrBox, wxVERTICAL);
+    m_choiceMode = new ModeButtons(m_panel);
+    topSizer->Add(m_choiceMode, 0, centred);
+    topSizer->AddStretchSpacer(1);
 
-    //------------------------------
-    // S/N ratio Gauge (vert. bargraph)
-    //------------------------------
-    m_gaugeSNR = new wxGauge(snrBox, wxID_ANY, 45, wxDefaultPosition, wxSize(135,15), wxGA_SMOOTH);
+    // TRANSLATORS: "unk" = unknown.
+    m_txtModeStatus = new wxStaticText(m_panel, wxID_ANY, _("unk"), wxDefaultPosition, wxDefaultSize,
+                                       static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_txtModeStatus->SetFont(normalFont.Bold());
+    m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
+    m_txtModeStatus->SetMinSize(FromDIP(wxSize(56, -1)));
+    topSizer->Add(m_txtModeStatus, 0, centred | sides, gap);
+
+    // Frequency text field (PSK Reporter)
+    m_freqBox = new CardBox(m_panel, _("Radio Freq. (MHz)"));
+    wxBoxSizer* reportFrequencySizer = new wxStaticBoxSizer(m_freqBox, wxHORIZONTAL);
+    
+    // A wxComboCtrl with our own list (rather than a native wxComboBox), so
+    // that a frequency can be deleted from the open list: with Del on the
+    // highlighted one, or from its right-click menu. The list keeps the
+    // configured (ascending) order, and only an item actually clicked
+    // changes the frequency -- not one the pointer just passed over.
+    m_cboReportFrequency = new FlatComboCtrl(m_freqBox, wxTE_PROCESS_ENTER);
+    MsgListPopup::Options freqListOptions;
+    freqListOptions.sorted = false;
+    freqListOptions.openAbove = false;
+    freqListOptions.hoverPicks = false;
+    m_reportFrequencyList = new MsgListPopup([this](int item) { OnReportFrequencyItemMenu(item); }, freqListOptions);
+    m_cboReportFrequency->SetPopupControl(m_reportFrequencyList);
+    m_reportFrequencyList->SetDeleteKeyCallback([this](int item) { OnReportFrequencyItemDelete(item); });
+    m_reportFrequencyList->SetItemToolTipCallback([this](int item) { return ReportFrequencyItemToolTip(item); });
+    m_cboReportFrequency->SetPopupMaxHeight(300);
+    m_cboReportFrequency->SetFont(wxFont(wxFontInfo(normalFont.Scaled(LARGE_FONT_SCALE).GetFractionalPointSize())
+                                             .Family(wxFONTFAMILY_TELETYPE).Bold()));
+    m_cboReportFrequency->SetMinSize(wxSize(FromDIP(RIGHT_COLUMN_DIP), -1));
+    reportFrequencySizer->Add(m_cboReportFrequency, 1, centred | sides, gap);
+
+    topSizer->Add(reportFrequencySizer, 0, centred);
+    rootSizer->Add(topSizer, 0, expanded | static_cast<int>(wxALL), gap);
+
+    //=====================================================
+    // What HamDV's doing (kept up to date by MainFrame)
+    //=====================================================
+    m_stateBar = new StateBar(m_panel);
+    rootSizer->Add(m_stateBar, 0, expanded);
+
+    //=====================================================
+    // Centre: the station being heard, the graphs and the statistics
+    //=====================================================
+    wxBoxSizer* middleSizer = new wxBoxSizer(wxHORIZONTAL);
+    wxBoxSizer* centerSizer = new wxBoxSizer(wxVERTICAL);
+
+    wxStaticBox* stationBox = new CardBox(m_panel, _("Hearing"));
+    wxStaticBoxSizer* stationSizer = new wxStaticBoxSizer(stationBox, wxHORIZONTAL);
+
+    // Either the text received or, when reporting, the callsigns heard.
+    const wxFont callsignFont = normalFont.Bold().Scaled(LARGE_FONT_SCALE);
+    m_txtCtrlCallSign = new wxTextCtrl(stationBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+                                       static_cast<int>(wxTE_READONLY) | static_cast<int>(wxBORDER_NONE));
+    m_txtCtrlCallSign->SetFont(callsignFont);
+    m_txtCtrlCallSign->SetToolTip(_("Call Sign of transmitting station will appear here"));
+    m_txtCtrlCallSign->SetMinSize(FromDIP(wxSize(180, -1)));
+    DarkTheme::apply(m_txtCtrlCallSign, DarkTheme::field(), DarkTheme::text());
+
+    m_cboLastReportedCallsigns = new FlatComboCtrl(stationBox, wxCB_READONLY);
+    m_BtnCallSignReset = new FlatButton(stationBox, _("&Clear"), wxBU_EXACTFIT);
+    m_lastReportedCallsignListView = new wxListViewComboPopup(m_BtnCallSignReset);
+    m_cboLastReportedCallsigns->SetPopupControl(m_lastReportedCallsignListView);
+    m_cboLastReportedCallsigns->SetFont(callsignFont);
+    m_cboLastReportedCallsigns->SetMinSize(FromDIP(wxSize(180, -1)));
+    m_cboLastReportedCallsigns->SetPopupMinWidth(FromDIP(420));
+    m_cboLastReportedCallsigns->SetPopupMaxHeight(150);
+    
+    m_lastReportedCallsignListView->SetFont(normalFont);
+    m_lastReportedCallsignListView->InsertColumn(0, _("Callsign"), wxLIST_FORMAT_LEFT, 100);
+    m_lastReportedCallsignListView->InsertColumn(1, _("Frequency"), wxLIST_FORMAT_RIGHT, 75);
+    m_lastReportedCallsignListView->InsertColumn(2, _("Date/Time"), wxLIST_FORMAT_LEFT, 175);
+    m_lastReportedCallsignListView->InsertColumn(3, _("SNR"), wxLIST_FORMAT_RIGHT, 50);
+
+    stationSizer->Add(m_txtCtrlCallSign, 1, centred | sides, gap);
+    stationSizer->Add(m_cboLastReportedCallsigns, 1, centred | sides, gap);
+    stationSizer->Add(m_BtnCallSignReset, 0, centred | static_cast<int>(wxRIGHT), 2 * gap);
+
+    wxBoxSizer* syncSizer = new wxBoxSizer(wxVERTICAL);
+    m_textSync = new wxStaticText(stationBox, wxID_ANY, _("Modem"));
+    m_textSync->Disable();
+    syncSizer->Add(m_textSync, 0);
+    m_textCurrentDecodeMode = new wxStaticText(stationBox, wxID_ANY, wxString::Format(_("Mode: %s"), _("unk")));
+    m_textCurrentDecodeMode->SetForegroundColour(DarkTheme::mutedText());
+    m_textCurrentDecodeMode->SetMinSize(FromDIP(wxSize(110, -1)));
+    m_textCurrentDecodeMode->Disable();
+    syncSizer->Add(m_textCurrentDecodeMode, 0);
+    stationSizer->Add(syncSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
+
+    // S/N ratio: bar graph, number, and how it's smoothed
+    wxBoxSizer* snrBarSizer = new wxBoxSizer(wxVERTICAL);
+    m_gaugeSNR = new FlatGauge(stationBox, 45, FromDIP(wxSize(120, 12)));
     m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio in dB."));
-    snrSizer->Add(m_gaugeSNR, 1, wxALIGN_CENTER_HORIZONTAL|static_cast<int>(wxALL), 10);
-
-    //------------------------------
-    // Box for S/N ratio (Numeric)
-    //------------------------------
-    m_textSNR = new wxStaticText(snrBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
-    m_textSNR->SetMinSize(wxSize(70,-1));
-    snrSizer->Add(m_textSNR, 0, wxALIGN_CENTER_HORIZONTAL, 1);
-
-    //------------------------------
-    // S/N ratio slow Checkbox
-    //------------------------------
-    m_ckboxSNR = new wxCheckBox(snrBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    snrBarSizer->Add(m_gaugeSNR, 0, static_cast<int>(wxBOTTOM), gap / 2);
+    m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     m_ckboxSNR->SetToolTip(_("Smooth but slow SNR estimation"));
-    snrSizer->Add(m_ckboxSNR, 0, wxALIGN_CENTER_HORIZONTAL, 5);
+    DarkTheme::apply(m_ckboxSNR, DarkTheme::card(), DarkTheme::text());
+    snrBarSizer->Add(m_ckboxSNR, 0);
 
-    leftSizer->Add(snrSizer, 0, static_cast<int>(wxEXPAND)|static_cast<int>(wxALL), 2);
+    wxStaticText* snrLabel = new wxStaticText(stationBox, wxID_ANY, _("SNR"));
+    stationSizer->Add(snrLabel, 0, centred | static_cast<int>(wxRIGHT), gap);
+    stationSizer->Add(snrBarSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
+    m_textSNR = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
+                                 static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_textSNR->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
+    m_textSNR->SetForegroundColour(DarkTheme::text());
+    m_textSNR->SetMinSize(FromDIP(wxSize(70, -1)));
+    stationSizer->Add(m_textSNR, 0, centred | static_cast<int>(wxRIGHT), gap);
 
-    //------------------------------
-    // Signal Level(vert. bargraph)
-    //------------------------------
-    wxStaticBoxSizer* levelSizer;
-    wxStaticBox* levelBox = new wxStaticBox(m_panel, wxID_ANY, _("Level"), wxDefaultPosition, wxSize(100,-1));
-    levelSizer = new wxStaticBoxSizer(levelBox, wxVERTICAL);
+    centerSizer->Add(stationSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
+
+    // Tabbed Notebook control containing display graphs
+    long nb_style = wxAUI_NB_BOTTOM | wxAUI_NB_TAB_SPLIT | wxAUI_NB_TAB_MOVE | wxAUI_NB_SCROLL_BUTTONS;
+    m_auiNbookCtrl = new TabFreeAuiNotebook(m_panel, wxID_ANY, wxDefaultPosition, wxDefaultSize, nb_style);
+    m_auiNbookCtrl->SetArtProvider(new DarkTabArt);
+    m_auiNbookCtrl->SetMinSize(FromDIP(wxSize(375, 300)));
+    DarkTheme::apply(m_auiNbookCtrl, DarkTheme::window(), DarkTheme::text());
+    wxAuiDockArt* dockArt = m_auiNbookCtrl->GetAuiManager().GetArtProvider();
+    dockArt->SetColour(wxAUI_DOCKART_BACKGROUND_COLOUR, DarkTheme::window());
+    dockArt->SetColour(wxAUI_DOCKART_SASH_COLOUR, DarkTheme::window());
+    dockArt->SetColour(wxAUI_DOCKART_BORDER_COLOUR, DarkTheme::border());
+    centerSizer->Add(m_auiNbookCtrl, 1, expanded);
+
+    // Statistics, shown if chosen in Settings
+    statsBox = new CardBox(m_panel, _("Stats"));
+    wxStaticBoxSizer* statsSizer = new wxStaticBoxSizer(statsBox, wxHORIZONTAL);
+    wxFlexGridSizer* statsGrid = new wxFlexGridSizer(4, 0, 2 * gap);
+    auto addStatistic = [&](wxString const& label) {
+        constexpr int WIDTH_DIP = 105;
+        wxStaticText* text = new wxStaticText(statsBox, wxID_ANY, label);
+        text->SetForegroundColour(DarkTheme::text());
+        text->SetMinSize(wxSize(FromDIP(WIDTH_DIP), -1));
+        statsGrid->Add(text, 0);
+        return text;
+    };
+    m_textBits = addStatistic(wxString::Format(_("Bits: %d"), 0));
+    m_textErrors = addStatistic(wxString::Format(_("Errs: %d"), 0));
+    m_textBER = addStatistic(wxString::Format(_("BER: %4.3f"), 0.0));
+    m_textResyncs = addStatistic(wxString::Format(_("Resyncs: %d"), 0));
+    m_textClockOffset = addStatistic(wxString::Format(_("ClkOff: %+-d"), 0));
+    m_textFreqOffset = addStatistic(wxString::Format(_("FrqOff: %3.1f"), 0.0));
+    m_textSyncMetric = addStatistic(wxString::Format(_("Sync: %3.2f"), 0.0));
+    m_textCodec2Var = addStatistic(wxString::Format(_("Var: %4.1f"), 0.0));
+    statsSizer->Add(statsGrid, 1, centred | sides, gap);
+    m_BtnBerReset = new FlatButton(statsBox, _("&Reset"), wxBU_EXACTFIT);
+    statsSizer->Add(m_BtnBerReset, 0, centred | sides, gap);
+    centerSizer->Add(statsSizer, 0, expanded | static_cast<int>(wxTOP), gap);
+
+    middleSizer->Add(centerSizer, 1, expanded | static_cast<int>(wxALL), gap);
+
+    //=====================================================
+    // Right side: transmitting, and the levels
+    //=====================================================
+    wxBoxSizer* rightSizer = new wxBoxSizer(wxVERTICAL);
+    rightSizer->SetMinSize(FromDIP(wxSize(RIGHT_COLUMN_DIP, -1)));
+
+    // PTT button: Toggle Transmit/Receive mode
+    m_btnTogPTT = new FlatToggleButton(m_panel, _("&XMIT"), DarkTheme::transmitButton());
+    m_btnTogPTT->SetToolTip(_("Switch between Receive and Transmit. Right-click for additional options."));
+    m_btnTogPTT->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
+    m_btnTogPTT->SetMinSize(FromDIP(wxSize(-1, TRANSMIT_HEIGHT_DIP)));
+    rightSizer->Add(m_btnTogPTT, 0, expanded | static_cast<int>(wxBOTTOM), gap);
+
+    // Start/Stop signal processing (rx and tx)
+    m_togBtnOnOff = new FlatToggleButton(m_panel, _("&Start Modem"), DarkTheme::button());
+    m_togBtnOnOff->SetToolTip(_("Begin/End receiving data."));
+    m_togBtnOnOff->SetMinSize(FromDIP(wxSize(-1, BUTTON_HEIGHT_DIP)));
+    rightSizer->Add(m_togBtnOnOff, 0, expanded | static_cast<int>(wxBOTTOM), gap);
+
+    // Signal level
+    wxStaticBox* levelBox = new CardBox(m_panel, _("Level"));
+    wxStaticBoxSizer* levelSizer = new wxStaticBoxSizer(levelBox, wxVERTICAL);
 
     // LED-style meter, 13x12px segments (see LEVEL_METER_* in defines.h).
     m_gaugeLevel = new LevelMeterLed(
         levelBox, wxID_ANY, -LEVEL_GAUGE_MIN_DB, 0.0f, LEVEL_METER_SEGMENT_DB,
         LEVEL_METER_AMBER_START_DBFS, LEVEL_METER_RED_START_DBFS, 13, 12);
     m_gaugeLevel->SetToolTip(_("RX: Peak level of radio's audio output, TX: Peak level of microphone audio from the sound card (before noise reduction/AGC/level settings)."));
-    levelSizer->Add(m_gaugeLevel, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL)|static_cast<int>(wxALL), 10);
-    
-    leftSizer->Add(levelSizer ,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
+    levelSizer->Add(m_gaugeLevel, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL) | static_cast<int>(wxALL), gap);
+    rightSizer->Add(levelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
-    //------------------------------
-    // Sync  Indicator box
-    //------------------------------
-    wxStaticBoxSizer* sbSizer3_33;
-    wxStaticBox* syncBox = new wxStaticBox(m_panel, wxID_ANY, _("Sync"), wxDefaultPosition, wxSize(100,-1));
-    sbSizer3_33 = new wxStaticBoxSizer(syncBox, wxVERTICAL);
-
-    m_textSync = new wxStaticText(syncBox, wxID_ANY, _("Modem"), wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
-    sbSizer3_33->Add(m_textSync, 0, wxALIGN_CENTER_HORIZONTAL, 1);
-    m_textSync->Disable();
-
-    m_textCurrentDecodeMode = new wxStaticText(syncBox, wxID_ANY, wxString::Format(_("Mode: %s"), _("unk")), wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
-    sbSizer3_33->Add(m_textCurrentDecodeMode, 0, wxALIGN_CENTER_HORIZONTAL, 1);
-    m_textCurrentDecodeMode->Disable();
-    
-    m_btnCenterRx = new wxButton(syncBox, wxID_ANY, _("C&enter RX"), wxDefaultPosition, wxDefaultSize, 0);
-    sbSizer3_33->Add(m_btnCenterRx, 0, static_cast<int>(wxALL) | wxALIGN_CENTRE, 5);
-    
-    leftSizer->Add(sbSizer3_33,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND)|wxFIXED_MINSIZE, 2);
-
-    //------------------------------
-    // Audio Recording/Playback
-    //------------------------------
-    wxStaticBox* audioBox = new wxStaticBox(m_panel, wxID_ANY, _("Audio Recording"), wxDefaultPosition, wxSize(100,-1));
-    wxStaticBoxSizer* sbSizerAudioRecordPlay = new wxStaticBoxSizer(audioBox, wxVERTICAL);
-    
-    m_audioRecord = new wxToggleButton(audioBox, wxID_ANY, _("Record"), wxDefaultPosition, wxDefaultSize, 0);
-    m_audioRecord->SetToolTip(_("Records incoming over the air signals as well as anything transmitted."));
-    sbSizerAudioRecordPlay->Add(m_audioRecord, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_HORIZONTAL, 5);
-   
-    leftSizer->Add(sbSizerAudioRecordPlay, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
-
-    //------------------------------
-    // QSO logging
-    //------------------------------
-    wxStaticBox* logBox = new wxStaticBox(m_panel, wxID_ANY, _("Logging"), wxDefaultPosition, wxSize(100,-1));
-    wxStaticBoxSizer* sbSizerLogging = new wxStaticBoxSizer(logBox, wxVERTICAL);
-    
-    m_logQSO = new wxButton(logBox, wxID_ANY, _("Log QSO"), wxDefaultPosition, wxDefaultSize, 0);
-    m_logQSO->SetToolTip(_("Logs most recent QSO."));
-    m_logQSO->Disable();
-    sbSizerLogging->Add(m_logQSO, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_HORIZONTAL, 5);
-    
-    leftSizer->Add(sbSizerLogging, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
-
-    //------------------------------
-    // FreeDV Reporter quick options
-    //------------------------------
-    wxStaticBox* reporterBox = new wxStaticBox(m_panel, wxID_ANY, _("FDV Reporting"), wxDefaultPosition, wxSize(100,-1));
-    wxStaticBoxSizer* sbSizerReporterBox = new wxStaticBoxSizer(reporterBox, wxVERTICAL);
-
-    m_reporterHidden = new wxToggleButton(reporterBox, wxID_ANY, _("Turn Off"), wxDefaultPosition, wxDefaultSize, 0);
-    m_reporterHidden->SetToolTip(_("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
-    sbSizerReporterBox->Add(m_reporterHidden, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_HORIZONTAL, 5);
-
-    leftSizer->Add(sbSizerReporterBox, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
-    
-    //------------------------------
-    // BER Frames box
-    //------------------------------
-
-    wxStaticBoxSizer* sbSizer_ber;
-    statsBox = new wxStaticBox(m_panel, wxID_ANY, _("Stats"), wxDefaultPosition, wxSize(100,-1));
-    sbSizer_ber = new wxStaticBoxSizer(statsBox, wxVERTICAL);
-
-    m_BtnBerReset = new wxButton(statsBox, wxID_ANY, _("&Reset"), wxDefaultPosition, wxDefaultSize, 0);
-    sbSizer_ber->Add(m_BtnBerReset, 0, wxALIGN_CENTER_HORIZONTAL|wxALIGN_CENTER_VERTICAL|static_cast<int>(wxALL), 5);
-
-    m_textBits = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("Bits: %d"), 0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textBits, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textErrors = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("Errs: %d"), 0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textErrors, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textBER = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("BER: %4.3f"), 0.0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textBER, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textResyncs = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("Resyncs: %d"), 0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textResyncs, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textClockOffset = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("ClkOff: %+-d"), 0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    m_textClockOffset->SetMinSize(wxSize(125,-1));
-    sbSizer_ber->Add(m_textClockOffset, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textFreqOffset = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("FrqOff: %3.1f"), 0.0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textFreqOffset, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textSyncMetric = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("Sync: %3.2f"), 0.0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textSyncMetric, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-    m_textCodec2Var = new wxStaticText(statsBox, wxID_ANY, wxString::Format(_("Var: %4.1f"), 0.0), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    sbSizer_ber->Add(m_textCodec2Var, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 1);
-
-    leftSizer->Add(sbSizer_ber,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND)|wxFIXED_MINSIZE, 2);
-
-    leftSizer->SetMinSize(wxSize(-1, 375));
-    
-#if !wxCHECK_VERSION(3,2,0)
-    leftOuterSizer->Add(leftSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND) | wxFIXED_MINSIZE, 1);
-#else
-    leftOuterSizer->Add(leftSizer, 2, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND) | wxFIXED_MINSIZE, 1);
-#endif // !wxCHECK_VERSION(3,2,0)
-
-    bSizer1->Add(leftOuterSizer, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
-
-    //=====================================================
-    // Center Section
-    //=====================================================
-    wxBoxSizer* centerSizer = new wxBoxSizer(wxVERTICAL);
-    wxBoxSizer* upperSizer = new wxBoxSizer(wxVERTICAL);
-
-    //=====================================================
-    // Tabbed Notebook control containing display graphs
-    //=====================================================
-
-    long nb_style = wxAUI_NB_BOTTOM | wxAUI_NB_TAB_SPLIT | wxAUI_NB_TAB_MOVE | wxAUI_NB_SCROLL_BUTTONS;
-    m_auiNbookCtrl = new TabFreeAuiNotebook(m_panel, wxID_ANY, wxDefaultPosition, wxDefaultSize, nb_style);
-    // This line sets the fontsize for the tabs on the notebook control
-    m_auiNbookCtrl->SetMinSize(wxSize(375,375));
-
-    upperSizer->Add(m_auiNbookCtrl, 1, wxALIGN_TOP|static_cast<int>(wxEXPAND), 1);
-    centerSizer->Add(upperSizer, 1, wxALIGN_TOP|static_cast<int>(wxEXPAND), 0);
-
-    // lower middle used for user ID
-
-    wxBoxSizer* lowerSizer;
-    lowerSizer = new wxBoxSizer(wxHORIZONTAL);
-
-    wxBoxSizer* modeStatusSizer;
-    modeStatusSizer = new wxBoxSizer(wxVERTICAL);
-    // TRANSLATORS: "unk" = unknown.
-    m_txtModeStatus = new wxStaticText(m_panel, wxID_ANY, _("unk"), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
-    m_txtModeStatus->SetMinSize(wxSize(80,-1));
-    modeStatusSizer->Add(m_txtModeStatus, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 1);
-    lowerSizer->Add(modeStatusSizer, 0, wxALIGN_CENTER_VERTICAL|static_cast<int>(wxALL), 1);
-
-    m_BtnCallSignReset = new wxButton(m_panel, wxID_ANY, _("&Clear"), wxDefaultPosition, wxDefaultSize, 0);
-    lowerSizer->Add(m_BtnCallSignReset, 0, wxALIGN_CENTER_HORIZONTAL|wxALIGN_CENTER_VERTICAL|static_cast<int>(wxALL), 1);
-
-    wxBoxSizer* bSizer15;
-    bSizer15 = new wxBoxSizer(wxVERTICAL);
-    m_txtCtrlCallSign = new wxTextCtrl(m_panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
-    m_txtCtrlCallSign->SetToolTip(_("Call Sign of transmitting station will appear here"));
-    m_txtCtrlCallSign->SetSizeHints(wxSize(100,-1));
-
-    m_cboLastReportedCallsigns = new wxComboCtrl(m_panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxCB_READONLY);
-    m_lastReportedCallsignListView = new wxListViewComboPopup(m_BtnCallSignReset);
-    m_cboLastReportedCallsigns->SetPopupControl(m_lastReportedCallsignListView);
-    m_cboLastReportedCallsigns->SetSizeHints(wxSize(400,-1));
-    m_cboLastReportedCallsigns->SetPopupMaxHeight(150);
-    
-    m_lastReportedCallsignListView->InsertColumn(0, _("Callsign"), wxLIST_FORMAT_LEFT, 100);
-    m_lastReportedCallsignListView->InsertColumn(1, _("Frequency"), wxLIST_FORMAT_RIGHT, 75);
-    m_lastReportedCallsignListView->InsertColumn(2, _("Date/Time"), wxLIST_FORMAT_LEFT, 175);
-    m_lastReportedCallsignListView->InsertColumn(3, _("SNR"), wxLIST_FORMAT_RIGHT, 50);
-
-    bSizer15->Add(m_txtCtrlCallSign, 1, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
-    bSizer15->Add(m_cboLastReportedCallsigns, 1, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
-
-    lowerSizer->Add(bSizer15, 1, static_cast<int>(wxEXPAND), 5);
-    lowerSizer->SetMinSize(wxSize(375,-1));
-    centerSizer->Add(lowerSizer, 0, static_cast<int>(wxEXPAND), 2);
-    centerSizer->SetMinSize(wxSize(375,375));
-    bSizer1->Add(centerSizer, 1, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 1);
-    
-    //=====================================================
-    // Right side
-    //=====================================================
-    rightSizer = new wxWrapSizer(wxVERTICAL, wxREMOVE_LEADING_SPACES);
-
-    // Transmit Level slider
-    m_txLevelBox = new wxStaticBox(m_panel, wxID_ANY, _("TX &Attenuation"), wxDefaultPosition, wxSize(100,-1));
+    // Transmit level
+    m_txLevelBox = new CardBox(m_panel, _("TX &Attenuation"));
     wxBoxSizer* txLevelSizer = new wxStaticBoxSizer(m_txLevelBox, wxVERTICAL);
-    
-    wxBoxSizer* txBtnSizer = new wxBoxSizer(wxHORIZONTAL);
-    m_btnTxLevelMM = new wxButton(m_txLevelBox, wxID_ANY, wxT("<<"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    m_btnTxLevelM  = new wxButton(m_txLevelBox, wxID_ANY, wxT("<"),  wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    m_btnTxLevelP  = new wxButton(m_txLevelBox, wxID_ANY, wxT(">"),  wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    m_btnTxLevelPP = new wxButton(m_txLevelBox, wxID_ANY, wxT(">>"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    m_btnTxLevelMM->SetToolTip(_("Decrease output by 1.0dB"));
-    m_btnTxLevelM ->SetToolTip(_("Decrease output by 0.2dB"));
-    m_btnTxLevelP ->SetToolTip(_("Increase output by 0.2dB"));
-    m_btnTxLevelPP->SetToolTip(_("Increase output by 1.0dB"));
-    txBtnSizer->Add(m_btnTxLevelMM, 1, static_cast<int>(wxEXPAND), 0);
-    txBtnSizer->Add(m_btnTxLevelM,  1, static_cast<int>(wxEXPAND), 0);
-    txBtnSizer->Add(m_btnTxLevelP,  1, static_cast<int>(wxEXPAND), 0);
-    txBtnSizer->Add(m_btnTxLevelPP, 1, static_cast<int>(wxEXPAND), 0);
     wxString fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)0, 1), DECIBEL_STR);
-
-    m_txtTxLevelNum = new wxStaticText(m_txLevelBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER | wxST_NO_AUTORESIZE);
+    m_txtTxLevelNum = new wxStaticText(m_txLevelBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize,
+                                       static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_txtTxLevelNum->SetToolTip(_("Use mouse scroll wheel to adjust up or down\nRight click for more options"));
-    m_txtTxLevelNum->SetMinSize(wxSize(100,-1));
-    txLevelSizer->Add(m_txtTxLevelNum, 0, static_cast<int>(wxEXPAND), 0);
+    m_txtTxLevelNum->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
+    m_txtTxLevelNum->SetForegroundColour(DarkTheme::text());
+    txLevelSizer->Add(m_txtTxLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
 
-    txLevelSizer->Add(txBtnSizer, 0, static_cast<int>(wxEXPAND), 0);
-
-    rightSizer->Add(txLevelSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 2);
+    wxBoxSizer* txBtnSizer = new wxBoxSizer(wxHORIZONTAL);
+    auto addTxLevelButton = [&](wxString const& label, wxString const& toolTip) {
+        constexpr int MARGIN_DIP = 2;
+        wxButton* button = new FlatButton(m_txLevelBox, label, wxBU_EXACTFIT);
+        button->SetToolTip(toolTip);
+        txBtnSizer->Add(button, 1, expanded | sides, FromDIP(MARGIN_DIP));
+        return button;
+    };
+    m_btnTxLevelMM = addTxLevelButton(wxT("<<"), _("Decrease output by 1.0dB"));
+    m_btnTxLevelM  = addTxLevelButton(wxT("<"), _("Decrease output by 0.2dB"));
+    m_btnTxLevelP  = addTxLevelButton(wxT(">"), _("Increase output by 0.2dB"));
+    m_btnTxLevelPP = addTxLevelButton(wxT(">>"), _("Increase output by 1.0dB"));
+    txLevelSizer->Add(txBtnSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    rightSizer->Add(txLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
     
     // Mic/Speaker Level slider
-    micSpeakerBox = new wxStaticBox(m_panel, wxID_ANY, _("Speaker &Level"), wxDefaultPosition, wxSize(100,-1));
+    micSpeakerBox = new CardBox(m_panel, _("Speaker &Level"));
     wxBoxSizer* micSpeakerLevelSizer = new wxStaticBoxSizer(micSpeakerBox, wxVERTICAL);
     
     // Sliders are integer values, so we're multiplying min/max by 10 here to allow 1 decimal precision.
-    m_sliderMicSpkrLevel = new wxSlider(micSpeakerBox, wxID_ANY, 0, -200, 200, wxDefaultPosition, wxDefaultSize, wxSL_AUTOTICKS);
-    m_sliderMicSpkrLevel->SetMinSize(wxSize(150,-1));
-    micSpeakerLevelSizer->Add(m_sliderMicSpkrLevel, 1, wxALIGN_CENTER_HORIZONTAL, 0);
+    m_sliderMicSpkrLevel = new wxSlider(micSpeakerBox, wxID_ANY, 0, -200, 200);
+    m_sliderMicSpkrLevel->SetMinSize(FromDIP(wxSize(150, -1)));
+    DarkTheme::apply(m_sliderMicSpkrLevel, DarkTheme::card(), DarkTheme::text());
+    micSpeakerLevelSizer->Add(m_sliderMicSpkrLevel, 0, expanded);
     m_sliderMicSpkrLevel->Enable(false);
 
 #if wxUSE_ACCESSIBILITY 
@@ -785,108 +783,78 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_sliderMicSpkrLevel->SetAccessible(micSpkrSliderAccessibility);
 #endif // wxUSE_ACCESSIBILITY
     
-    fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)0, 1), DECIBEL_STR);
- 
-    m_txtMicSpkrLevelNum = new wxStaticText(micSpeakerBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER);
-    m_txtMicSpkrLevelNum->SetMinSize(wxSize(100,-1));
-    micSpeakerLevelSizer->Add(m_txtMicSpkrLevelNum, 0, wxALIGN_CENTER_HORIZONTAL, 0);
-    
-    rightSizer->Add(micSpeakerLevelSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 2);
-    
-    // Frequency text field (PSK Reporter)
-    m_freqBox = new wxStaticBox(m_panel, wxID_ANY, _("Radio Freq. (MHz)"), wxDefaultPosition, wxSize(100,-1));
+    m_txtMicSpkrLevelNum = new wxStaticText(micSpeakerBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize,
+                                            static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_txtMicSpkrLevelNum->SetForegroundColour(DarkTheme::text());
+    micSpeakerLevelSizer->Add(m_txtMicSpkrLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    rightSizer->Add(micSpeakerLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
-    wxBoxSizer* reportFrequencySizer = new wxStaticBoxSizer(m_freqBox, wxHORIZONTAL);
-    
-    //wxStaticText* reportFrequencyUnits = new wxStaticText(m_freqBox, wxID_ANY, wxT(" MHz"), wxDefaultPosition, wxDefaultSize, wxALIGN_LEFT);
-    wxBoxSizer* txtReportFreqSizer = new wxBoxSizer(wxVERTICAL);
-    
-    // A wxComboCtrl with our own list (rather than a native wxComboBox), so
-    // that a frequency can be deleted from the open list: with Del on the
-    // highlighted one, or from its right-click menu. The list keeps the
-    // configured (ascending) order, and only an item actually clicked
-    // changes the frequency -- not one the pointer just passed over.
-    m_cboReportFrequency = new wxComboCtrl(m_freqBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
-    MsgListPopup::Options freqListOptions;
-    freqListOptions.sorted = false;
-    freqListOptions.openAbove = false;
-    freqListOptions.hoverPicks = false;
-    m_reportFrequencyList = new MsgListPopup([this](int item) { OnReportFrequencyItemMenu(item); }, freqListOptions);
-    m_cboReportFrequency->SetPopupControl(m_reportFrequencyList);
-    m_reportFrequencyList->SetDeleteKeyCallback([this](int item) { OnReportFrequencyItemDelete(item); });
-    m_reportFrequencyList->SetItemToolTipCallback([this](int item) { return ReportFrequencyItemToolTip(item); });
-    m_cboReportFrequency->SetPopupMaxHeight(300);
-    m_cboReportFrequency->SetMinSize(wxSize(150,-1));
-    txtReportFreqSizer->Add(m_cboReportFrequency, 1, static_cast<int>(wxALL), 5);
-    
-    reportFrequencySizer->Add(txtReportFreqSizer, 1, static_cast<int>(wxEXPAND), 1);
-    //reportFrequencySizer->Add(reportFrequencyUnits, 0, wxALIGN_CENTER_VERTICAL, 1);
-    
-    rightSizer->Add(reportFrequencySizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 2);
-    
-    /* new --- */
+    // Reporting quick options: FreeDV Reporter's for FreeDV's own mode, and
+    // the HamDV map's for the others.
+    wxStaticBox* reportingBox = new CardBox(m_panel, _("Reporting"));
+    wxStaticBoxSizer* reportingSizer = new wxStaticBoxSizer(reportingBox, wxVERTICAL);
+    auto addReporting = [&](wxString const& site, bool litWhenUp, wxString const& toolTip) {
+        wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
+        wxStaticText* name = new wxStaticText(reportingBox, wxID_ANY, site);
+        name->SetForegroundColour(DarkTheme::text());
+        row->Add(name, 1, centred);
+        wxToggleButton* button = new FlatToggleButton(reportingBox, _("Turn Off"), DarkTheme::button(), litWhenUp);
+        button->SetToolTip(toolTip);
+        button->SetMinSize(FromDIP(wxSize(ACTION_WIDTH_DIP, -1)));
+        row->Add(button, 0, centred);
+        reportingSizer->Add(row, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
+        return button;
+    };
+    m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
+    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."));
+    rightSizer->Add(reportingSizer, 0, expanded);
+
+    middleSizer->Add(rightSizer, 0, expanded | static_cast<int>(wxTOP) | static_cast<int>(wxRIGHT) | static_cast<int>(wxBOTTOM), gap);
+    rootSizer->Add(middleSizer, 1, expanded);
 
     //=====================================================
-    // Control Toggles box
+    // Bottom: everything else that's done while operating
     //=====================================================
-    wxStaticBoxSizer* sbSizer5;
-    wxStaticBox* controlBox = new wxStaticBox(m_panel, wxID_ANY, _("Control"), wxDefaultPosition, wxSize(100,-1));
-    sbSizer5 = new wxStaticBoxSizer(controlBox, wxVERTICAL);
+    wxBoxSizer* actionSizer = new wxBoxSizer(wxHORIZONTAL);
+    auto addAction = [&](wxAnyButton* button, wxString const& toolTip, int widthDip) {
+        if (!toolTip.IsEmpty())
+        {
+            button->SetToolTip(toolTip);
+        }
+        // (Translations can need more.)
+        wxSize size = FromDIP(wxSize(widthDip, BUTTON_HEIGHT_DIP));
+        size.IncTo(button->GetBestSize());
+        button->SetMinSize(size);
+        actionSizer->Add(button, 0, expanded | static_cast<int>(wxRIGHT), gap);
+    };
 
-    //-------------------------------
-    // Digital voice mode (filled in by MainFrame)
-    //-------------------------------
-    wxBoxSizer* modeSizer = new wxBoxSizer(wxHORIZONTAL);
-    modeSizer->Add(new wxStaticText(controlBox, wxID_ANY, _("Mode:"), wxDefaultPosition, wxDefaultSize, 0), 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 5);
-    m_choiceMode = new wxChoice(controlBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr, 0);
-    m_choiceMode->SetToolTip(_("The digital voice mode to transmit and receive."));
-    modeSizer->Add(m_choiceMode, 1, static_cast<int>(wxALIGN_CENTER_VERTICAL));
-    sbSizer5->Add(modeSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
-
-    //-------------------------------
-    // Stop/Stop signal processing (rx and tx)
-    //-------------------------------
-    m_togBtnOnOff = new wxToggleButton(controlBox, wxID_ANY, _("&Start Modem"), wxDefaultPosition, wxDefaultSize, 0);
-    m_togBtnOnOff->SetToolTip(_("Begin/End receiving data."));
-    sbSizer5->Add(m_togBtnOnOff, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
-
-    //------------------------------
-    // Analog Passthrough Toggle
-    //------------------------------
-    m_togBtnAnalog = new wxToggleButton(controlBox, wxID_ANY, _("Switch to A&nalog"), wxDefaultPosition, wxDefaultSize, 0);
-    m_togBtnAnalog->SetToolTip(_("Toggle analog/digital operation."));
-    sbSizer5->Add(m_togBtnAnalog, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
-
-    //------------------------------
-    // Tune Toggle
-    //------------------------------
-    m_btnTogTune = new wxToggleButton(controlBox, wxID_ANY, _("&Tune"), wxDefaultPosition, wxDefaultSize, 0);
-    m_btnTogTune->SetToolTip(_("Emits 1500 Hz carrier to enable rig/antenna tuning.\nRight click for more options"));
-    sbSizer5->Add(m_btnTogTune, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+    m_btnTogTune = new FlatToggleButton(m_panel, _("&Tune"), DarkTheme::button());
+    addAction(m_btnTogTune, _("Emits 1500 Hz carrier to enable rig/antenna tuning.\nRight click for more options"), ACTION_WIDTH_DIP);
     m_btnTogTune->Enable(false);
 
-    //------------------------------
-    // Voice Keyer Toggle
-    //------------------------------
-    m_togBtnVoiceKeyer = new wxToggleButton(controlBox, wxID_ANY, _("Start Voice &Keyer"), wxDefaultPosition, wxDefaultSize, 0);
-    m_togBtnVoiceKeyer->SetToolTip(_("Toggle Voice Keyer. Right-click for additional options."));
-    sbSizer5->Add(m_togBtnVoiceKeyer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+    m_togBtnVoiceKeyer = new FlatToggleButton(m_panel, _("Start Voice &Keyer"), DarkTheme::button());
+    addAction(m_togBtnVoiceKeyer, _("Toggle Voice Keyer. Right-click for additional options."), LONG_ACTION_WIDTH_DIP);
 
-    //------------------------------
-    // PTT button: Toggle Transmit/Receive mode
-    //------------------------------
-    m_btnTogPTT = new wxToggleButton(controlBox, wxID_ANY, _("&XMIT"), wxDefaultPosition, wxDefaultSize, 0);
-    m_btnTogPTT->SetToolTip(_("Switch between Receive and Transmit. Right-click for additional options."));
-    sbSizer5->Add(m_btnTogPTT, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+    m_togBtnAnalog = new FlatToggleButton(m_panel, _("Switch to A&nalog"), DarkTheme::button());
+    addAction(m_togBtnAnalog, _("Toggle analog/digital operation."), LONG_ACTION_WIDTH_DIP);
 
-    rightSizer->Add(sbSizer5, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
+    m_audioRecord = new FlatToggleButton(m_panel, _("Record"), DarkTheme::button());
+    addAction(m_audioRecord, _("Records incoming over the air signals as well as anything transmitted."), ACTION_WIDTH_DIP);
 
-    bSizer1->Add(rightSizer, 0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 3);
+    m_logQSO = new FlatButton(m_panel, _("Log QSO"));
+    addAction(m_logQSO, _("Logs most recent QSO."), ACTION_WIDTH_DIP);
+    m_logQSO->Disable();
+
+    m_btnCenterRx = new FlatButton(m_panel, _("C&enter RX"));
+    addAction(m_btnCenterRx, wxEmptyString, ACTION_WIDTH_DIP);
+
+    rootSizer->Add(actionSizer, 0, expanded | static_cast<int>(wxLEFT) | static_cast<int>(wxBOTTOM), gap);
     
-    m_panel->SetSizerAndFit(bSizer1);
+    m_panel->SetSizerAndFit(rootSizer);
     this->Layout();
 
     m_statusBar1 = this->CreateStatusBar(1, wxSTB_DEFAULT_STYLE, wxID_ANY);
+    DarkTheme::apply(m_statusBar1, DarkTheme::window(), DarkTheme::mutedText());
 
     //=====================================================
     // End of layout
@@ -906,6 +874,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_audioRecord->SetName("main.btnRecord");
     m_logQSO->SetName("main.btnLogQSO");
     m_reporterHidden->SetName("main.btnReporterHidden");
+    m_hamdvReporting->SetName("main.btnHamDVReporting");
     m_BtnBerReset->SetName("main.btnBerReset");
     m_textBits->SetName("main.textBits");
     m_textErrors->SetName("main.textErrors");
@@ -931,6 +900,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_cboReportFrequency->SetName("main.cboReportFrequency");
     m_reportFrequencyList->SetName("main.lbReportFrequencies");
     m_choiceMode->SetName("main.choiceMode");
+    m_stateBar->SetName("main.stateBar");
     m_togBtnOnOff->SetName("main.btnOnOff");
     m_togBtnAnalog->SetName("main.btnAnalog");
     m_btnTogTune->SetName("main.btnTune");
@@ -940,17 +910,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     micSpeakerBox->SetName("main.boxMicSpkrLevel");
     m_freqBox->SetName("main.boxReportFrequency");
 
-    //-------------------
-    // Tab ordering for accessibility
-    //-------------------
-    m_auiNbookCtrl->MoveBeforeInTabOrder(m_BtnCallSignReset);
-    
-    m_choiceMode->MoveBeforeInTabOrder(m_togBtnOnOff);
-    m_togBtnOnOff->MoveBeforeInTabOrder(m_togBtnAnalog);
-    m_togBtnAnalog->MoveBeforeInTabOrder(m_btnTogTune);
-    m_btnTogTune->MoveBeforeInTabOrder(m_togBtnVoiceKeyer);
-    m_togBtnVoiceKeyer->MoveBeforeInTabOrder(m_btnTogPTT);
-    
     //-------------------
     // Connect Events
     //-------------------
@@ -1089,6 +1048,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_cboLastReportedCallsigns->Connect(wxEVT_RIGHT_DOWN, wxMouseEventHandler(TopFrame::OnRightClickCallsignList), NULL, this);
 
     m_reporterHidden->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnToggleReporterVisibility), NULL, this);
+    m_hamdvReporting->Bind(wxEVT_TOGGLEBUTTON, &TopFrame::OnToggleHamDVReporting, this);
 
     m_btnTogTune->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnTune), NULL, this);
 }
@@ -1179,6 +1139,25 @@ TopFrame::~TopFrame()
     m_reporterHidden->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnToggleReporterVisibility), NULL, this);
 
     m_btnTogTune->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnTune), NULL, this);
+}
+
+// The spectrum's tab moves to a group of its own above the others', so that
+// it and the waterfall are both on show. (Tabs can still be dragged around.)
+void TopFrame::showAboveOtherGraphs_(wxWindow* graph)
+{
+    int page = m_auiNbookCtrl->GetPageIndex(graph);
+    if (page != wxNOT_FOUND)
+    {
+        m_auiNbookCtrl->Split(page, wxTOP);
+    }
+}
+
+void TopFrame::darkenGraphs_()
+{
+    for (size_t page = 0; page < m_auiNbookCtrl->GetPageCount(); page++)
+    {
+        DarkTheme::apply(m_auiNbookCtrl->GetPage(page), DarkTheme::window(), DarkTheme::mutedText());
+    }
 }
 
 void TopFrame::setVoiceKeyerButtonLabel_(wxString filename)

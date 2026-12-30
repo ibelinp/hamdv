@@ -607,8 +607,11 @@ class MainFrame : public TopFrame
         void OnCloseCallsignList( wxCommandEvent& event ) override;
 
         void OnToggleReporterVisibility (wxCommandEvent& event) override;
+        void OnToggleHamDVReporting(wxCommandEvent& event) override;
+        void OnHamDVReportingUI(wxUpdateUIEvent& event);
         void OnChooseMode( wxCommandEvent& event ) override;
         void OnChooseModeUI( wxUpdateUIEvent& event ) override;
+        void OnStateBarUI( wxUpdateUIEvent& event );
         void OnTogBtnTune(wxCommandEvent& event) override;
         
     private:
@@ -764,6 +767,10 @@ class MainFrame : public TopFrame
         // attempt, so exit-time save uses that instead of a possibly-since-toggled live
         // value (toggling the checkbox mid-session doesn't reload/reapply a layout).
         bool tabLayoutPersistenceEnabledAtStartup_;
+
+        // The spectrum has been moved above the other graphs, or the tabs are
+        // arranged as they were saved.
+        bool graphsArranged_ = false;
         
         int         getSoundCardIDFromName(wxString& name, bool input);
         bool        validateSoundCardSetup(bool silent = false);
