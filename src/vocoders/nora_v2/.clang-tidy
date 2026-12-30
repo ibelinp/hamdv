@@ -1,0 +1,5 @@
+# This folder's library is kept as it's published, and is checked against its
+# reference vectors (see ../CMakeLists.txt). So only the compiler's warnings:
+# the static analyzer assumes FFT sizes and missing weights that can't happen.
+InheritParentConfig: true
+Checks: "-clang-analyzer-*,-concurrency-*,-performance-*"
