@@ -24,6 +24,10 @@ on:
         type: choice
         options: [full, pr]
         default: full
+      release:
+        description: 'A version to share: no "dev", date or code in its name, and it doesn''t expire'
+        type: boolean
+        default: false
 
 # A newer push to a pull request cancels the run for the one before. Merges
 # aren't cancelled, so that each gets a full set of results. Adding a label
@@ -34,6 +38,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
     
 env:
+  # Read by CMakeLists.txt.
+  HAMDV_RELEASE: ${{ inputs.release && '1' || '' }}
+
   # ccache skips compiles that use precompiled headers (wxWidgets and
   # FreeDV's GUI targets) unless these are set.
   CCACHE_SLOPPINESS: pch_defines,time_macros

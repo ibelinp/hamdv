@@ -9,6 +9,13 @@ downloaded when building. (RADE V2 isn't here: it's part of freedv-backend.)
 | NORA V2 | `NORAV2` | 1100 to 1900 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
 | MONDRIAN | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
 
+`rade_v2_n4ip` is different: only a receiver, for RADE V2's signal, from
+github.com/ibelinp/RADE2-RX. It's the mode `RADEV2N4IP`, which transmits with
+RADE V2 itself, and is reported as `RADEV2` because that's what is on the air.
+Its functions have the same names as those of RADE's library, so `names.h`
+renames them while compiling; when updating it, add any new ones there. Such a
+receiver is an `IRadeReceiver`, and set in `VoiceMode.cpp` in place of a codec.
+
 ## Adding a mode
 
 1. Put its source in `src/vocoders/<mode>/` and its weights in

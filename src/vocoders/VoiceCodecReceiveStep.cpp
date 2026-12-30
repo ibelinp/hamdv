@@ -22,8 +22,8 @@ constexpr int MODEM_BLOCK = 960;
 // looking, which can be seconds. Playing it all would leave the rest of the
 // over that late, so of anything longer than CATCH_UP only the last KEEP is
 // played.
-constexpr int CATCH_UP_SAMPLES = IVoiceCodec::SPEECH_SAMPLE_RATE / 2;
-constexpr int KEEP_SAMPLES = 300 * IVoiceCodec::SPEECH_SAMPLE_RATE / 1000;
+constexpr int CATCH_UP_SAMPLES = IVoiceReceiver::SPEECH_SAMPLE_RATE / 2;
+constexpr int KEEP_SAMPLES = 300 * IVoiceReceiver::SPEECH_SAMPLE_RATE / 1000;
 
 // The least speech that can be handed out at a time (30 ms). FreeDV gives 20
 // ms of radio audio at a time, so this is handed out faster than it's played.
@@ -32,16 +32,16 @@ constexpr int MIN_OUTPUT_SAMPLES = 480;
 } // namespace
 
 VoiceCodecReceiveStep::VoiceCodecReceiveStep(
-    IVoiceCodec& codec, realtime_fp<float()> const& freqOffsetFn, StatusFn const& statusFn, void* state)
-    : codec_(codec)
+    IVoiceReceiver& receiver, realtime_fp<float()> const& freqOffsetFn, StatusFn const& statusFn, void* state)
+    : receiver_(receiver)
     , freqOffsetFn_(freqOffsetFn)
     , statusFn_(statusFn)
     , state_(state)
     , modem_(std::make_unique<float[]>(MODEM_BLOCK))
-    , speech_(std::make_unique<float[]>(codec.rxMaxOut(MODEM_BLOCK)))
-    , speechShort_(std::make_unique<short[]>(codec.rxMaxOut(MODEM_BLOCK)))
-    , outputSamples_(std::make_unique<short[]>(IVoiceCodec::SPEECH_SAMPLE_RATE))
-    , outputFifo_(4 * IVoiceCodec::SPEECH_SAMPLE_RATE)
+    , speech_(std::make_unique<float[]>(receiver.rxMaxOut(MODEM_BLOCK)))
+    , speechShort_(std::make_unique<short[]>(receiver.rxMaxOut(MODEM_BLOCK)))
+    , outputSamples_(std::make_unique<short[]>(IVoiceReceiver::SPEECH_SAMPLE_RATE))
+    , outputFifo_(4 * IVoiceReceiver::SPEECH_SAMPLE_RATE)
 {
     // Hilbert transformer with a Hamming window.
     for (int index = 0; index < HILBERT_LENGTH; index++)
@@ -56,17 +56,17 @@ VoiceCodecReceiveStep::VoiceCodecReceiveStep(
 
 int VoiceCodecReceiveStep::getInputSampleRate() const FREEDV_NONBLOCKING
 {
-    return IVoiceCodec::MODEM_SAMPLE_RATE;
+    return IVoiceReceiver::MODEM_SAMPLE_RATE;
 }
 
 int VoiceCodecReceiveStep::getOutputSampleRate() const FREEDV_NONBLOCKING
 {
-    return IVoiceCodec::SPEECH_SAMPLE_RATE;
+    return IVoiceReceiver::SPEECH_SAMPLE_RATE;
 }
 
 short* VoiceCodecReceiveStep::execute(short* inputSamples, int numInputSamples, int* numOutputSamples) FREEDV_NONBLOCKING
 {
-    int maxOutput = std::clamp(3 * numInputSamples, MIN_OUTPUT_SAMPLES, (int)IVoiceCodec::SPEECH_SAMPLE_RATE);
+    int maxOutput = std::clamp(3 * numInputSamples, MIN_OUTPUT_SAMPLES, (int)IVoiceReceiver::SPEECH_SAMPLE_RATE);
 
     while (numInputSamples > 0)
     {
@@ -76,9 +76,9 @@ short* VoiceCodecReceiveStep::execute(short* inputSamples, int numInputSamples, 
         numInputSamples -= block;
 
         shiftFrequency_(modem_.get(), block, freqOffsetFn_());
-        queueSpeech_(codec_.rx(modem_.get(), block, speech_.get()));
+        queueSpeech_(receiver_.rx(modem_.get(), block, speech_.get()));
 
-        auto status = codec_.rxStatus();
+        auto status = receiver_.rxStatus();
         bool isNewCallsign = strcmp(status.callsign, lastCallsign_) != 0;
         if (isNewCallsign)
         {
@@ -97,7 +97,7 @@ short* VoiceCodecReceiveStep::execute(short* inputSamples, int numInputSamples, 
 
 void VoiceCodecReceiveStep::reset() FREEDV_NONBLOCKING
 {
-    codec_.resetRx();
+    receiver_.resetRx();
     outputFifo_.reset();
     memset(history_, 0, sizeof(history_));
     memset(lastCallsign_, 0, sizeof(lastCallsign_));
@@ -128,7 +128,7 @@ void VoiceCodecReceiveStep::shiftFrequency_(float* samples, int numSamples, floa
             quadrature += hilbertTaps_[tap] * recent[HILBERT_LENGTH - 1 - tap];
         }
 
-        phase_ += TWO_PI * offsetHz / IVoiceCodec::MODEM_SAMPLE_RATE;
+        phase_ += TWO_PI * offsetHz / IVoiceReceiver::MODEM_SAMPLE_RATE;
         phase_ = std::fmod(phase_, TWO_PI);
         samples[index] = inPhase * (float)std::cos(phase_) - quadrature * (float)std::sin(phase_);
     }

@@ -286,15 +286,17 @@ bool reportsNamesAndSizes()
     return result;
 }
 
-bool receivesItsOwnTransmissionAndCallsign()
+bool receivesItsOwnTransmissionAndCallsign(VoiceMode const& mode)
 {
-    Interface iface(true);
+    Interface iface(true, mode);
+    if (!checkTrue("didn't start", iface.dv.isRunning())) return false;
     iface.dv.setReliableText("K6AQ");
 
     auto tx = iface.transmitPipeline();
     auto rx = iface.receivePipeline();
 
     bool result = true;
+    result &= checkText("mode in reports", iface.dv.getCurrentModeStr(), "RADEV2");
     result &= checkText("callsign before receiving anything", takeReliableText(iface.dv), "");
 
     bool endOfOverProduced = false;
@@ -373,7 +375,8 @@ bool staysUnsyncedWhenNothingIsReceived()
     return result;
 }
 
-bool receiveFrequencyOffsetMovesSignalBeforeDemodulating()
+// (The move seen by the demodulator is returned in *movedBy, if given.)
+bool receiveFrequencyOffsetMovesSignalBeforeDemodulating(VoiceMode const& mode, float* movedBy = nullptr)
 {
     const float OFFSET_HZ = 20.0f;
 
@@ -387,7 +390,7 @@ bool receiveFrequencyOffsetMovesSignalBeforeDemodulating()
     // The demodulator reports how far off frequency it finds the signal,
     // which shows whether it was moved before reaching it.
     auto offsetSeenByDemodulator = [&](float requestedOffset) {
-        Interface iface;
+        Interface iface(false, mode);
         g_rxFreqOffset = requestedOffset;
         auto rx = iface.receivePipeline();
 
@@ -400,6 +403,7 @@ bool receiveFrequencyOffsetMovesSignalBeforeDemodulating()
 
     float without = offsetSeenByDemodulator(0.0f);
     float with = offsetSeenByDemodulator(OFFSET_HZ);
+    if (movedBy != nullptr) *movedBy = with - without;
 
     bool result = true;
     result &= checkTrue("did not sync without an offset", without != 1000.0f);
@@ -642,11 +646,38 @@ bool otherModesCarryACallsign(const char* id, const char* folder)
     return result;
 }
 
+// RADE V2's own transmitter, heard by the other receiver.
+bool radeIsReceivedByN4ipsReceiver()
+{
+    auto& mode = *VoiceModes::Find("RADEV2N4IP");
+    VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/rade_v2_n4ip/weights");
+    if (!VoiceModes::IsAvailable(mode))
+    {
+        // Run somewhere other than where it was built.
+        std::cout << "[skipped: no weights here] ";
+        return true;
+    }
+
+    // Tuned the same way as RADE's own receiver, too.
+    bool result = receivesItsOwnTransmissionAndCallsign(mode);
+    float movedBy = 0;
+    float movedByOwn = 0;
+    result &= receiveFrequencyOffsetMovesSignalBeforeDemodulating(mode, &movedBy);
+    result &= receiveFrequencyOffsetMovesSignalBeforeDemodulating(VoiceModes::Default(), &movedByOwn);
+    result &= checkTrue("tuning goes the other way", movedBy * movedByOwn > 0);
+    return result;
+}
+
 bool doesntRunWithoutWeights()
 {
     VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/no_such_folder");
-    Interface iface(true, *VoiceModes::Find("NORAV2"));
-    return checkTrue("running", !iface.dv.isRunning());
+    bool result = true;
+    for (auto id : { "NORAV2", "RADEV2N4IP" })
+    {
+        Interface iface(true, *VoiceModes::Find(id));
+        result &= checkTrue(id, !iface.dv.isRunning());
+    }
+    return result;
 }
 
 } // namespace
@@ -655,10 +686,11 @@ int main()
 {
     executeTestCase("notRunningUntilStarted", notRunningUntilStarted);
     executeTestCase("reportsNamesAndSizes", reportsNamesAndSizes);
-    executeTestCase("receivesItsOwnTransmissionAndCallsign", receivesItsOwnTransmissionAndCallsign);
+    executeTestCase("receivesItsOwnTransmissionAndCallsign", []() { return receivesItsOwnTransmissionAndCallsign(VoiceModes::Default()); });
     executeTestCase("noCallsignIsReceivedUnlessReliableTextIsInUse", noCallsignIsReceivedUnlessReliableTextIsInUse);
     executeTestCase("staysUnsyncedWhenNothingIsReceived", staysUnsyncedWhenNothingIsReceived);
-    executeTestCase("receiveFrequencyOffsetMovesSignalBeforeDemodulating", receiveFrequencyOffsetMovesSignalBeforeDemodulating);
+    executeTestCase("receiveFrequencyOffsetMovesSignalBeforeDemodulating",
+        []() { return receiveFrequencyOffsetMovesSignalBeforeDemodulating(VoiceModes::Default()); });
     executeTestCase("bandwidthExpansionAddsHighFrequencies", bandwidthExpansionAddsHighFrequencies);
     executeTestCase("destroyingARunningInterfaceStopsIt", destroyingARunningInterfaceStopsIt);
     executeTestCase("startingVerboseBringsTheInterfaceUp", startingVerboseBringsTheInterfaceUp);
@@ -669,6 +701,7 @@ int main()
 
     executeTestCase("noraV2CarriesACallsign", []() { return otherModesCarryACallsign("NORAV2", "nora_v2"); });
     executeTestCase("mondrianCarriesACallsign", []() { return otherModesCarryACallsign("MONDRIAN1", "mondrian"); });
+    executeTestCase("radeIsReceivedByN4ipsReceiver", radeIsReceivedByN4ipsReceiver);
     executeTestCase("doesntRunWithoutWeights", doesntRunWithoutWeights);
 
     return testResult();

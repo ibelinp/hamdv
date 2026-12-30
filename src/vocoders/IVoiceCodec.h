@@ -10,13 +10,12 @@
 
 #include "freedv_sanitizers.h"
 
-// A complete voice mode: 16 kHz mono speech (+-1) on one side, 8 kHz mono
-// modem audio (+-1) on the other. One object is used by one thread at a time;
-// FreeDV opens one for transmitting and another for receiving.
+// What receives a voice mode: 8 kHz mono modem audio (+-1) in, 16 kHz mono
+// speech (+-1) out. One object is used by one thread at a time.
 //
 // Everything marked FREEDV_NONBLOCKING runs on the audio processing threads
 // and must not allocate, lock or touch files.
-class IVoiceCodec
+class IVoiceReceiver
 {
 public:
     static constexpr int SPEECH_SAMPLE_RATE = 16000;
@@ -30,8 +29,21 @@ public:
         char callsign[12];   // of the over being (or last) received, "" until it's known
     };
 
-    virtual ~IVoiceCodec() = default;
+    virtual ~IVoiceReceiver() = default;
 
+    // rx() can return much more speech than usual at once when it finds a
+    // signal.
+    virtual void resetRx() FREEDV_NONBLOCKING = 0;
+    virtual int rxMaxOut(int numModem) const FREEDV_NONBLOCKING = 0;
+    virtual int rx(const float* modem, int numModem, float* speechOut) FREEDV_NONBLOCKING = 0;
+    virtual RxStatus rxStatus() const FREEDV_NONBLOCKING = 0;
+};
+
+// A complete voice mode, which transmits as well. FreeDV opens one for
+// transmitting and another for receiving.
+class IVoiceCodec : public IVoiceReceiver
+{
+public:
     // Transmit. setTxId() returns false if the callsign can't be sent; the
     // voice still can.
     virtual bool setTxId(const char* callsign, const char* grid) FREEDV_NONBLOCKING = 0;
@@ -40,13 +52,6 @@ public:
     virtual int tx(const float* speech, int numSpeech, float* modemOut) FREEDV_NONBLOCKING = 0;
     virtual int txEndMaxOut() const FREEDV_NONBLOCKING = 0;
     virtual int txEnd(float* modemOut) FREEDV_NONBLOCKING = 0;
-
-    // Receive. rx() can return much more speech than usual at once when it
-    // finds a signal.
-    virtual void resetRx() FREEDV_NONBLOCKING = 0;
-    virtual int rxMaxOut(int numModem) const FREEDV_NONBLOCKING = 0;
-    virtual int rx(const float* modem, int numModem, float* speechOut) FREEDV_NONBLOCKING = 0;
-    virtual RxStatus rxStatus() const FREEDV_NONBLOCKING = 0;
 };
 
 #endif // VOCODERS__I_VOICE_CODEC_H

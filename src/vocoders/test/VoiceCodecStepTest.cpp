@@ -4,6 +4,7 @@
 //                  every mode in src/vocoders.
 //=========================================================================
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -11,11 +12,17 @@
 #include <string>
 #include <vector>
 
+#include "IRadeReceiver.h"
 #include "IVoiceCodec.h"
 #include "VoiceCodecReceiveStep.h"
 #include "VoiceCodecTransmitStep.h"
 #include "VoiceMode.h"
 #include "../../test/UnitTestCommon.h"
+
+extern "C"
+{
+#include "rx2.h"
+}
 
 namespace {
 
@@ -260,11 +267,120 @@ bool staysQuietOnNoise(VoiceMode const& mode)
     return checkTrue("found a signal in noise", received.syncBlocks == 0 && received.speech.empty());
 }
 
+// The samples of a 16 bit mono WAV file with the usual 44 byte header.
+std::vector<short> loadWav(const char* path)
+{
+    std::vector<short> samples;
+    FILE* file = fopen(path, "rb");
+    if (file == nullptr) return samples;
+    fseek(file, 44, SEEK_SET);
+    unsigned char bytes[2];
+    while (fread(bytes, 1, sizeof(bytes), file) == sizeof(bytes)) samples.push_back((short)(bytes[0] | bytes[1] << 8));
+    fclose(file);
+    return samples;
+}
+
+// The recording that comes with the receiver has to sound as its author's
+// does, and the same through FreeDV's wrapper, however the audio's cut up.
+bool radeReceiverMatchesReference(VoiceMode const& mode)
+{
+    auto onAir = loadWav(VOCODER_SOURCE_DIR "/rade_v2_n4ip/test/received.wav");
+    auto expected = loadWav(VOCODER_SOURCE_DIR "/rade_v2_n4ip/test/expected.wav");
+    auto receiver = VoiceModes::OpenRadeReceiver(mode);
+    if (!checkTrue("no recordings or weights", !onAir.empty() && !expected.empty() && receiver != nullptr)) return false;
+
+    std::vector<float> modem;
+    modem.reserve(onAir.size() + 1000 + RX2_IN_MAX);
+    for (auto sample : onAir) modem.push_back(sample / 32768.0f);
+    modem.resize(modem.size() + 1000 + RX2_IN_MAX, 0.0f);
+
+    // As the receiver's own program does it: speech goes where it was sent,
+    // with silence where there's no signal.
+    std::unique_ptr<rx2, decltype(&rx2_close)> library(
+        rx2_open(VOCODER_SOURCE_DIR "/rade_v2_n4ip/weights/rade2_n4ip.bin"), &rx2_close);
+    std::vector<float> placed;
+    std::vector<float> speech;
+    size_t position = 0;
+    while (position < onAir.size() + 1000)
+    {
+        float out[RX2_OUT_MAX];
+        int needed = rx2_nin(library.get());
+        int numOut = rx2_process(library.get(), &modem[position], out);
+        position += needed;
+        if (numOut == 0) continue;
+        size_t start = 2 * (size_t)rx2_start(library.get());
+        if (start > placed.size() + 1280) placed.resize(start, 0.0f);
+        placed.insert(placed.end(), out, out + numOut);
+        speech.insert(speech.end(), out, out + numOut);
+    }
+
+    double difference = 0;
+    double power = 0;
+    for (size_t index = 0; index < std::min(placed.size(), expected.size()); index++)
+    {
+        difference += std::pow(placed[index] * 32767.0 - expected[index], 2);
+        power += (double)expected[index] * expected[index];
+    }
+    double differenceDb = 10 * std::log10(difference / power + 1e-12);
+    std::cout << "[difference " << differenceDb << " dB] ";
+    bool result = checkTrue("speech has another length", placed.size() == expected.size());
+    result &= checkTrue("doesn't sound as it should", differenceDb < -30);
+
+    std::vector<float> wrapped;
+    const int blocks[] = { 160, 1, 333, 960, 77 };
+    size_t start = 0;
+    for (int count = 0; start < position; count++)
+    {
+        int block = (int)std::min<size_t>(blocks[count % 5], position - start);
+        std::vector<float> out(receiver->rxMaxOut(block));
+        int numOut = receiver->rx(&modem[start], block, out.data());
+        start += block;
+        if (!checkTrue("more speech than announced", numOut <= (int)out.size())) return false;
+        wrapped.insert(wrapped.end(), out.begin(), out.begin() + numOut);
+    }
+    result &= checkTrue("sounds different in FreeDV", wrapped == speech);
+    return result;
+}
+
+bool radeReceiverStaysQuietOnNoise(VoiceMode const& mode)
+{
+    auto receiver = VoiceModes::OpenRadeReceiver(mode);
+    if (!checkTrue("doesn't open", receiver != nullptr)) return false;
+
+    std::vector<short> onAir;
+    addSilence(onAir, 20);
+    addNoise(onAir);
+
+    Received received;
+    VoiceCodecReceiveStep rx(*receiver, +[]() FREEDV_NONBLOCKING { return 0.0f; }, &onStatus, &received);
+    size_t numSpeech = 0;
+    for (size_t index = 0; index + 160 <= onAir.size(); index += 160)
+    {
+        int count = 0;
+        rx.execute(&onAir[index], 160, &count);
+        numSpeech += count;
+    }
+    return checkTrue("found a signal in noise", received.syncBlocks == 0 && numSpeech == 0);
+}
+
+bool radeReceiverDescribesItself(VoiceMode const& mode)
+{
+    // Everyone else receives it as plain RADE V2, so that's what it's
+    // reported as, and where.
+    bool result = checkTrue("isn't RADE", mode.isRade() && VoiceModes::OpenCodec(mode) == nullptr);
+    result &= checkTrue("isn't reported as RADE V2", std::string(mode.reportId()) == VoiceModes::Default().reportId());
+    result &= checkTrue("is shown on another site", mode.site == VoiceModes::Default().site);
+    result &= checkTrue("can't be told from RADE V2 when saved", VoiceModes::Find(mode.id) == &mode);
+    result &= checkTrue("RADE V2 has another receiver", VoiceModes::OpenRadeReceiver(VoiceModes::Default()) == nullptr);
+    return result;
+}
+
 bool missingWeightsAreNoticed(VoiceMode const& mode)
 {
     VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/no_such_folder");
     bool result = checkTrue("available without weights", !VoiceModes::IsAvailable(mode));
-    result &= checkTrue("opens without weights", VoiceModes::OpenCodec(mode) == nullptr);
+    result &= checkTrue("opens without weights",
+        VoiceModes::OpenCodec(mode) == nullptr && VoiceModes::OpenRadeReceiver(mode) == nullptr);
     return result;
 }
 
@@ -301,6 +417,16 @@ int main(int argc, char** argv)
         executeTestCase(name + " transmitsWithoutUnsendableCallsign", [&]() { return transmitsWithoutUnsendableCallsign(mode, speech); });
         executeTestCase(name + " staysQuietOnNoise", [&]() { return staysQuietOnNoise(mode); });
         executeTestCase(name + " missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(mode); });
+    }
+
+    auto& n4ip = *VoiceModes::Find("RADEV2N4IP");
+    if (argc <= 1 || std::string(argv[1]) == n4ip.id)
+    {
+        VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/rade_v2_n4ip/weights");
+        executeTestCase("RADEV2N4IP describesItself", [&]() { return radeReceiverDescribesItself(n4ip); });
+        executeTestCase("RADEV2N4IP matchesReference", [&]() { return radeReceiverMatchesReference(n4ip); });
+        executeTestCase("RADEV2N4IP staysQuietOnNoise", [&]() { return radeReceiverStaysQuietOnNoise(n4ip); });
+        executeTestCase("RADEV2N4IP missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(n4ip); });
     }
 
     return testResult();

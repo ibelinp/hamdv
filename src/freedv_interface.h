@@ -48,6 +48,7 @@
 #include "util/realtime_fp.h"
 #include "util/GenericFIFO.h"
 
+#include "vocoders/IRadeReceiver.h"
 #include "vocoders/IVoiceCodec.h"
 #include "vocoders/VoiceCodecTransmitStep.h"
 #include "vocoders/VoiceMode.h"
@@ -71,6 +72,7 @@ public:
     void stop();
     bool isRunning() const { return rade_.load() != nullptr || codecsRunning_.load(); }
     
+    // As sent in reports.
     const char* getCurrentModeStr() const;
     const char* getCurrentTxModeStr() const;
     
@@ -164,6 +166,7 @@ private:
     std::atomic<int> radeSnr_;
     std::atomic<float> rxFreqOffset_; // published by the RX thread for the GUI
     rade_text_t radeTextPtr_;
+    std::unique_ptr<IRadeReceiver> radeReceiver_; // nullptr: RADE's own receiver is used
     
     static constexpr int RELIABLE_TEXT_FIFO_SIZE = 64;
     GenericFIFO<char> reliableTextFifo_;

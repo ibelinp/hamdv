@@ -39,6 +39,33 @@ endmacro()
 freedv_add_vocoder(nora_v2 NoraV2Codec.cpp nora2.bin nora2.c)
 freedv_add_vocoder(mondrian MondrianCodec.cpp mondrian.bin mondrian.c)
 
+# N4IP's receiver for RADE V2 (which is transmitted by RADE itself). Its own
+# build's settings, as its results have to be exact enough for the test below.
+add_library(vocoder_rade_v2_n4ip STATIC
+    rade_v2_n4ip/c/rx2.c
+    rade_v2_n4ip/c/text.c
+    rade_v2_n4ip/c/voice.c
+    rade_v2_n4ip/rx/src/rade_bpf.c
+    rade_v2_n4ip/rx/src/rade_dsp.c
+    rade_v2_n4ip/rx/src/rade_rx_v2.c
+    rade_v2_n4ip/rx/src/rade_v2_ofdm.c
+)
+target_include_directories(vocoder_rade_v2_n4ip PUBLIC rade_v2_n4ip/c PRIVATE rade_v2_n4ip/rx/src)
+target_compile_definitions(vocoder_rade_v2_n4ip PRIVATE RADE_NO_OPUS)
+set_target_properties(vocoder_rade_v2_n4ip PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+set(_names ${CMAKE_CURRENT_SOURCE_DIR}/rade_v2_n4ip/names.h)
+if(MSVC)
+    target_compile_options(vocoder_rade_v2_n4ip PRIVATE /O2 "/FI${_names}")
+else()
+    target_compile_options(vocoder_rade_v2_n4ip PRIVATE -O3 "SHELL:-include \"${_names}\"")
+endif()
+if(UNIX)
+    target_link_libraries(vocoder_rade_v2_n4ip PUBLIC m)
+endif()
+target_sources(fdv_vocoders PRIVATE rade_v2_n4ip/RadeV2N4ipReceiver.cpp)
+target_link_libraries(fdv_vocoders PUBLIC vocoder_rade_v2_n4ip)
+list(APPEND FREEDV_VOCODER_WEIGHTS ${CMAKE_CURRENT_SOURCE_DIR}/rade_v2_n4ip/weights/rade2_n4ip.bin)
+
 # For putting them in the macOS bundle (see ../CMakeLists.txt).
 set(FREEDV_VOCODER_WEIGHTS ${FREEDV_VOCODER_WEIGHTS} PARENT_SCOPE)
 

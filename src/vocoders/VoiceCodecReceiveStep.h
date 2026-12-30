@@ -19,12 +19,12 @@
 class VoiceCodecReceiveStep : public IPipelineStep
 {
 public:
-    // The codec isn't owned and must outlive this. statusFn is called on the
+    // The receiver isn't owned and must outlive this. statusFn is called on the
     // RX thread with the given state whenever audio's been received;
     // newCallsign is nullptr unless a callsign was just decoded.
-    using StatusFn = realtime_fp<void(void*, IVoiceCodec::RxStatus const&, const char*)>;
+    using StatusFn = realtime_fp<void(void*, IVoiceReceiver::RxStatus const&, const char*)>;
 
-    VoiceCodecReceiveStep(IVoiceCodec& codec, realtime_fp<float()> const& freqOffsetFn, StatusFn const& statusFn, void* state);
+    VoiceCodecReceiveStep(IVoiceReceiver& receiver, realtime_fp<float()> const& freqOffsetFn, StatusFn const& statusFn, void* state);
     virtual ~VoiceCodecReceiveStep() = default;
 
     int getInputSampleRate() const FREEDV_NONBLOCKING override;
@@ -33,7 +33,7 @@ public:
     void reset() FREEDV_NONBLOCKING override;
 
 private:
-    IVoiceCodec& codec_;
+    IVoiceReceiver& receiver_;
     realtime_fp<float()> freqOffsetFn_;
     StatusFn statusFn_;
     void* state_;
@@ -52,7 +52,7 @@ private:
     std::unique_ptr<short[]> speechShort_;
     std::unique_ptr<short[]> outputSamples_;
     GenericFIFO<short> outputFifo_;
-    char lastCallsign_[sizeof(IVoiceCodec::RxStatus::callsign)];
+    char lastCallsign_[sizeof(IVoiceReceiver::RxStatus::callsign)];
 
     void shiftFrequency_(float* samples, int numSamples, float offsetHz) FREEDV_NONBLOCKING;
     void queueSpeech_(int numSpeech) FREEDV_NONBLOCKING;

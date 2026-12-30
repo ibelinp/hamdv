@@ -20,8 +20,10 @@ and sound card handling, and adds more modes and a selector to switch between th
 | **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 1100 to 1900 Hz | weak signals, narrow space | HamDV map |
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
 | **RADE V2** | set by FreeDV | talking to FreeDV stations | FreeDV Reporter |
+| **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | set by FreeDV | the same, received with N4IP's neural receiver | FreeDV Reporter, as RADE V2 |
 
-Both stations must use the same mode: the modes can't talk to each other. NORA V2 and MONDRIAN also send your
+Both stations must use the same mode: the modes can't talk to each other. The two RADE V2 entries are the exception:
+they send the same signal and only differ in how you hear others. NORA V2 and MONDRIAN also send your
 callsign and grid square along with your voice.
 
 Escher and PACE are not in the app yet.
@@ -58,5 +60,6 @@ HamDV is by Pieter Ibelings (N4IP). It is built on FreeDV GUI, created by David 
 and maintained by Mooneer Salem K6AQ and David Rowe VK5DGR. HamDV isn't made or supported by the FreeDV project, so please bring
 problems with it [here](https://github.com/ibelinp/hamdv/issues) and not to them.
 
-FreeDV GUI's code is under the LGPL 2.1: see [COPYING](COPYING). NORA V2 and MONDRIAN are under the MIT licence: see
+FreeDV GUI's code is under the LGPL 2.1: see [COPYING](COPYING). NORA V2 and MONDRIAN are under the MIT licence, and the
+RADE V2 N4IP receiver, which contains parts of RADE by David Rowe and Peter B Marks, is under the BSD 2-Clause licence: see
 the `LICENSE` file in each one's folder under [src/vocoders](src/vocoders).

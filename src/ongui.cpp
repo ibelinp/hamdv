@@ -399,7 +399,7 @@ void MainFrame::OnHelpAbout(wxCommandEvent& event)
     msg.Printf( _("HamDV %s\n"
                 "by Pieter Ibelings, N4IP\n\n"
                 "For Help and Support visit: https://github.com/ibelinp/hamdv\n\n"
-                "HamDV is based on FreeDV GUI (https://freedv.org), but is not made or supported by the FreeDV project.\n\n"
+                "HamDV is based on FreeDV GUI 3.0.1-dev (https://freedv.org), but is not made or supported by the FreeDV project.\n\n"
 
                 "GNU Public License V2.1\n\n"
                 "FreeDV GUI was created by David Witten KD0EAG and David Rowe VK5DGR (2012).  "

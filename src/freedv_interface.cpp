@@ -152,6 +152,16 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
         return;
     }
 
+    if (getMode().openRadeReceiver != nullptr)
+    {
+        radeReceiver_ = VoiceModes::OpenRadeReceiver(getMode());
+        if (radeReceiver_ == nullptr)
+        {
+            log_error("Could not load the weights of %s (%s)", getMode().name, getMode().weightsFile);
+            return;
+        }
+    }
+
     // Suppress const string warning.
     // TBD - modelFile may be used by RADE in the future!
     char modelFile[1];
@@ -209,6 +219,8 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
         {
             rade_text_enable_stats_output(radeTextPtr_, true);
         }
+
+        if (radeReceiver_ != nullptr) radeReceiver_->setText(radeTextPtr_);
     }
 
     speechDec_ = rade_speech_dec_open();
@@ -262,6 +274,7 @@ void FreeDVInterface::stop()
     // this function is also idempotent as a backstop so the second call
     // is a no-op instead of closing handles that are already gone).
     
+    radeReceiver_ = nullptr; // (uses radeTextPtr_)
     if (radeTextPtr_ != nullptr)
     {
         rade_text_destroy(radeTextPtr_);
@@ -308,12 +321,12 @@ float FreeDVInterface::getVariance() const
 
 const char* FreeDVInterface::getCurrentModeStr() const
 {
-    return getMode().id;
+    return getMode().reportId();
 }
 
 const char* FreeDVInterface::getCurrentTxModeStr() const
 {
-    return getMode().id;
+    return getMode().reportId();
 }
 
 int FreeDVInterface::getSync() const
@@ -462,13 +475,14 @@ IPipelineStep* FreeDVInterface::createReceivePipeline(
     realtime_fp<float()> const& getFreqOffsetFn,
     realtime_fp<float*()> const& getSigPwrAvgFn)
 {
-    if (codecsRunning_.load())
+    IVoiceReceiver* receiver = codecsRunning_.load() ? rxCodec_.get() : (IVoiceReceiver*)radeReceiver_.get();
+    if (receiver != nullptr)
     {
-        // (Unlike RADE's, their speech needs no bandwidth expansion.) The
+        // (Unlike that of RADE's own, their speech needs no bandwidth expansion.) The
         // status goes to this object, and to the state FreeDV's window reads.
         codecRxStateFn_ = getRxStateFn;
         auto codecRxStep = new VoiceCodecReceiveStep(
-            *rxCodec_, getFreqOffsetFn,
+            *receiver, getFreqOffsetFn,
             +[](void* state, IVoiceCodec::RxStatus const& status, const char* newCallsign) FREEDV_NONBLOCKING {
                 OnCodecStatus_(state, status, newCallsign);
                 ((FreeDVInterface*)state)->codecRxStateFn_()->store(status.sync, std::memory_order_release);

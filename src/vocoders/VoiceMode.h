@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+class IRadeReceiver;
 class IVoiceCodec;
 
 struct VoiceMode
@@ -25,7 +26,7 @@ struct VoiceMode
         HAMDV            // hamdv.rfcake.com
     };
 
-    const char* id;     // saved in the configuration and sent in reports
+    const char* id;     // saved in the configuration, and sent in reports unless there's a reportedId
     const char* name;   // shown to the user
     Site site;
 
@@ -34,9 +35,10 @@ struct VoiceMode
     float lowHz;
     float highHz;
 
-    // The rest isn't used by RADE, which FreeDVInterface runs itself
-    // (openCodec is nullptr).
-    const char* weightsFile;
+    const char* weightsFile; // nullptr: needs none
+
+    // The rest, up to maxTxEndSamples, isn't used by RADE, which
+    // FreeDVInterface runs itself (openCodec is nullptr).
     std::unique_ptr<IVoiceCodec> (*openCodec)(std::string const& weightsPath);
 
     // Speech and modem samples in the mode's own frame.
@@ -48,7 +50,13 @@ struct VoiceMode
     // after them, they have to fit in a second.
     int maxTxEndSamples;
 
+    // RADE with another receiver than its own. On the air it's the same, so
+    // it's reported as what it's received by everyone else as.
+    std::unique_ptr<IRadeReceiver> (*openRadeReceiver)(std::string const& weightsPath) = nullptr;
+    const char* reportedId = nullptr;
+
     bool isRade() const { return openCodec == nullptr; }
+    const char* reportId() const { return reportedId != nullptr ? reportedId : id; }
 };
 
 namespace VoiceModes
@@ -68,6 +76,7 @@ namespace VoiceModes
 
     // nullptr if the weights can't be used.
     std::unique_ptr<IVoiceCodec> OpenCodec(VoiceMode const& mode);
+    std::unique_ptr<IRadeReceiver> OpenRadeReceiver(VoiceMode const& mode);
 }
 
 #endif // VOCODERS__VOICE_MODE_H

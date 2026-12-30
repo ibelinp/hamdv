@@ -70,7 +70,13 @@ target_compile_definitions(TxRxThreadTest PRIVATE SPEECH_WAV_PATH="${SOURCE_DIR}
 DefineUtilBackedPipelineUnitTest(FreeDVInterfaceTest)
 target_sources(FreeDVInterfaceTest PRIVATE ../freedv_interface.cpp)
 target_link_libraries(FreeDVInterfaceTest PRIVATE fdv_vocoders)
-target_compile_definitions(FreeDVInterfaceTest PRIVATE VOCODER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../vocoders")
+# On Windows, the tests are run on another machine, beside a copy of the
+# modes' weights (see collect_unit_tests).
+if(WIN32)
+    target_compile_definitions(FreeDVInterfaceTest PRIVATE VOCODER_SOURCE_DIR="vocoders")
+else()
+    target_compile_definitions(FreeDVInterfaceTest PRIVATE VOCODER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../vocoders")
+endif(WIN32)
 
 DefineUtilBackedPipelineUnitTest(ResamplePlotStepTest)
 

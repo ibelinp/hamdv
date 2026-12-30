@@ -15,7 +15,9 @@ endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version")
 
 set(PROJECT_NAME FreeDV)
-set(PROJECT_VERSION 3.0.1)
+# HamDV's own version. (FreeDV GUI's, which it's based on, is in OnHelpAbout()
+# in src/ongui.cpp.)
+set(PROJECT_VERSION 1.0)
 set(PROJECT_DESCRIPTION "HF Digital Voice for Radio Amateurs")
 set(PROJECT_HOMEPAGE_URL "https://freedv.org")
 
@@ -79,7 +81,11 @@ if(NOT DEFINED LINUX)
 endif(NOT DEFINED LINUX)
 
 # Adds a tag to the end of the version string. Leave empty
-# for official release builds.
+# for official release builds, as setting HAMDV_RELEASE in the environment
+# does ("release" under "Run workflow" on GitHub).
+if(NOT DEFINED FREEDV_VERSION_TAG AND "$ENV{HAMDV_RELEASE}")
+set(FREEDV_VERSION_TAG "")
+endif()
 if(NOT DEFINED FREEDV_VERSION_TAG)
 set(FREEDV_VERSION_TAG "dev")
 
@@ -761,14 +767,18 @@ else(FreeDV_VERSION_TWEAK)
     set(CPACK_VER_TWEAK "${CPACK_PACKAGE_VERSION_PATCH}.0")
 endif(FreeDV_VERSION_TWEAK)
     
+# The version as people see it: "1.0" rather than "1.0.0".
+set(CPACK_PACKAGE_VERSION "${FreeDV_VERSION}")
 if(FREEDV_VERSION_TAG)
     if(GIT_HASH)
         set(CPACK_PACKAGE_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}-${FREEDV_VERSION_TAG}-${DATE_RESULT}-${GIT_HASH}")
     else(GIT_HASH)
         set(CPACK_PACKAGE_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}-${FREEDV_VERSION_TAG}-${DATE_RESULT}")
     endif(GIT_HASH)
-    message(STATUS "package name = ${CPACK_PACKAGE_VERSION_PATCH}")
+    string(REGEX REPLACE "^[^-]+" "${FreeDV_VERSION}" CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION_PATCH}")
 endif()
+message(STATUS "package version = ${CPACK_PACKAGE_VERSION}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "${CPACK_PACKAGE_NAME} ${CPACK_PACKAGE_VERSION}")
 
 # Ensures that sample wav files are installed along with the application
 install(
@@ -854,7 +864,7 @@ VIAddVersionKey \\\"GitHash\\\" \\\"${GIT_HASH}\\\"
 
     # Already inside the if(WIN32) packaging block above, so this applies
     # to any MinGW flavor cross-compiling for Windows, not just llvm-mingw.
-    set(CPACK_PACKAGE_FILE_NAME "HamDV-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-windows-${CMAKE_SYSTEM_PROCESSOR}")
+    set(CPACK_PACKAGE_FILE_NAME "HamDV-${CPACK_PACKAGE_VERSION}-windows-${CMAKE_SYSTEM_PROCESSOR}")
 
     if(SIGN_WINDOWS_BINARIES)
         # Add finalize command for NSIS so the installer/uninstaller can be
@@ -899,10 +909,12 @@ if(UNITTEST AND WIN32)
     configure_file(cmake/CollectUnitTests.cmake.in cmake/CollectUnitTests.cmake @ONLY)
     add_custom_target(collect_unit_tests
         COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake/CollectUnitTests.cmake
-        # What VoiceCodecStepTest reads.
+        # What VoiceCodecStepTest and FreeDVInterfaceTest read.
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/test/testdata ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/test/testdata
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/mondrian/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/mondrian/weights
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/rade_v2_n4ip/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/rade_v2_n4ip/weights
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/rade_v2_n4ip/test ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/rade_v2_n4ip/test
         DEPENDS unit_tests)
 endif(UNITTEST AND WIN32)
 

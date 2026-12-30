@@ -474,7 +474,7 @@ along with the reporting feature as a whole:
 * [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA and MONDRIAN. Off unless turned on.
 
 Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
-FreeDV Reporter only, and NORA V2 and MONDRIAN to HamDV only.
+FreeDV Reporter only, and NORA V2 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
@@ -959,11 +959,19 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## V3.0.1 TBD 2027
+## HamDV V1.0 TBD 2027
+
+HamDV has version numbers of its own. This one is based on FreeDV V3.0.1, below.
 
 1. Feature enhancements:
     * Rename this version of the program to HamDV, with settings and an installer of its own.
     * Add the NORA V2 and MONDRIAN modes, with a mode selector and reporting to the HamDV map.
+    * Add RADE V2 N4IP: RADE V2 with N4IP's neural receiver.
+    * New dark main window, waterfall and spectrum.
+
+## V3.0.1 TBD 2027
+
+1. Feature enhancements:
     * FreeDV Reporter: Display the user's containing mode if provided by their client. (PR #1722)
 2. Bugfixes:
     * Switch to the band's sideband, not the station's, when going to analog (PR #1718)
