@@ -564,6 +564,10 @@ class MainFrame : public TopFrame
         // they are.
         void holdPlotLevels_();
 
+        // The same, but with them adjusted to what's being received first, if
+        // anything is.
+        void adjustPlotLevels_();
+
         int VoiceKeyerStartTx(void);
         
         void applyTxLevel();

@@ -1692,6 +1692,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         if (m_ckboxSpectrumAuto->GetValue()) wxGetApp().appConfiguration.spectrumAutoScale = true;
         else holdPlotLevels_();
     });
+    m_btnSpectrumAdjust->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { adjustPlotLevels_(); });
     m_sliderSpectrumLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         int shiftDb = m_sliderSpectrumLevel->GetValue();
         holdPlotLevels_();
@@ -2231,8 +2232,13 @@ int MainFrame::getIdealStationsHeardColumnLength_(int col)
 void MainFrame::holdPlotLevels_()
 {
     auto& config = wxGetApp().appConfiguration;
-    if (!config.spectrumAutoScale) return;
+    if (config.spectrumAutoScale) adjustPlotLevels_();
+    config.spectrumAutoScale = false;
+}
 
+void MainFrame::adjustPlotLevels_()
+{
+    auto& config = wxGetApp().appConfiguration;
     int shiftDb = m_panelSpectrum->autoShiftDbOr(config.spectrumShiftDb);
     config.spectrumShiftDb = shiftDb;
     std::optional<float> darkestDb = m_panelWaterfall->autoDarkestDb();
@@ -2240,6 +2246,7 @@ void MainFrame::holdPlotLevels_()
         ? waterfallAboveBottomDb(*darkestDb, shiftDb, config.spectrumRangeDb)
         : WATERFALL_DEFAULT_ABOVE_BOTTOM;
     config.spectrumAutoScale = false;
+    m_ckboxSpectrumAuto->SetValue(false);
     m_sliderSpectrumLevel->SetValue(shiftDb);
 }
 

@@ -158,6 +158,7 @@ class TopFrame : public wxFrame
         wxToggleButton *m_reporterHidden;
         wxToggleButton *m_hamdvReporting;
         wxCheckBox *m_ckboxSpectrumAuto;
+        wxButton *m_btnSpectrumAdjust;
         wxSlider *m_sliderSpectrumLevel;
         wxSlider *m_sliderSpectrumRange;
 

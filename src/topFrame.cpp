@@ -868,7 +868,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(reportingSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // What the spectrum shows
-    wxStaticBox* spectrumBox = new CardBox(m_panel, _("Spectrum"));
+    wxStaticBox* spectrumBox = new CardBox(m_panel, _("Spectrum and waterfall"));
     wxStaticBoxSizer* spectrumSizer = new wxStaticBoxSizer(spectrumBox, wxVERTICAL);
     wxFlexGridSizer* spectrumGrid = new wxFlexGridSizer(2, 0, gap);
     spectrumGrid->AddGrowableCol(1);
@@ -913,7 +913,12 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_ckboxSpectrumAuto = new wxCheckBox(spectrumBox, wxID_ANY, _("Auto level"));
     m_ckboxSpectrumAuto->SetToolTip(_("Adjusts the spectrum and the waterfall's colors to the noise. Turned off, they stay as they are, and Level changes them."));
     DarkTheme::apply(m_ckboxSpectrumAuto, DarkTheme::card(), DarkTheme::text());
-    spectrumSizer->Add(m_ckboxSpectrumAuto, 0, sides | static_cast<int>(wxBOTTOM), gap);
+    m_btnSpectrumAdjust = new FlatButton(spectrumBox, _("Adjust now"), wxBU_EXACTFIT);
+    m_btnSpectrumAdjust->SetToolTip(_("Adjusts the spectrum and the waterfall's colors to what's being received, once, and keeps them there. Turns Auto off."));
+    wxBoxSizer* autoSizer = new wxBoxSizer(wxHORIZONTAL);
+    autoSizer->Add(m_ckboxSpectrumAuto, 1, centred);
+    autoSizer->Add(m_btnSpectrumAdjust, 0, centred | static_cast<int>(wxLEFT), gap);
+    spectrumSizer->Add(autoSizer, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
     rightSizer->Add(spectrumSizer, 0, expanded);
 
     middleSizer->Add(rightSizer, 0, expanded | static_cast<int>(wxTOP) | static_cast<int>(wxRIGHT) | static_cast<int>(wxBOTTOM), gap);
@@ -985,6 +990,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_reporterHidden->SetName("main.btnReporterHidden");
     m_hamdvReporting->SetName("main.btnHamDVReporting");
     m_ckboxSpectrumAuto->SetName("main.ckboxSpectrumAuto");
+    m_btnSpectrumAdjust->SetName("main.btnSpectrumAdjust");
     m_sliderSpectrumLevel->SetName("main.sliderSpectrumLevel");
     m_sliderSpectrumRange->SetName("main.sliderSpectrumRange");
     m_cboSpectrumColors->SetName("main.cboSpectrumColors");

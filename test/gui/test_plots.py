@@ -380,6 +380,13 @@ def test_auto_level():
                 check_equal(app.get(auto)["value"], False, "Auto level after moving Level")
                 time.sleep(1)
                 check_equal(app.get(level)["value"], loud + 7, "Level chosen")
+
+                # Adjusted once more, without going back to Auto level.
+                app.click("main.btnSpectrumAdjust")
+                check(abs(app.get(level)["value"] - loud) <= 5, "Level %d after adjusting it, %d before" %
+                      (app.get(level)["value"], loud))
+                check_equal(app.get(auto)["value"], False, "Auto level after adjusting once")
+                app.set_value(level, loud + 7)
             stop_modem(app)
             quit_and_check_log(app)
             saved = freedvtest.read_config(app.config_path)
