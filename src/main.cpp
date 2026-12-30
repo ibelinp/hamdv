@@ -1271,6 +1271,11 @@ void MainFrame::loadConfiguration_()
     wxSize defaultSize(800, 780);
     wxSize smallestSize(300, 200);
 #endif // wxCHECK_VERSION(3,1,0)
+#if defined(__APPLE__)
+    // (The controls are taller there, and the right side's would overlap.)
+    int heightNeeded = m_panel->GetSizer()->CalcMin().y + GetSize().y - GetClientSize().y;
+    defaultSize.y = std::max(defaultSize.y, std::min(heightNeeded, wxGetClientDisplayRect().height));
+#endif // defined(__APPLE__)
     if (w < smallestSize.GetWidth() || w > 2048) w = defaultSize.GetWidth();
     if (h < smallestSize.GetHeight() || h > 2048) h = defaultSize.GetHeight();
     
