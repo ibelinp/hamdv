@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 // The waterfall's contrast, as chosen in Settings: none (0) shows a wide range
@@ -65,7 +66,8 @@ public:
         // but can be far below the noise, outside the radio's filter. So how
         // far apart those two are is learned while there's no wide signal, and
         // the noise then followed by the quietest part.
-        float quartile = percentile_(0.25f);
+        mostOfLoudestDb_ = percentile_(0.85f);
+        float quartile = leaveOutBeyondFilter_(percentile_(0.25f));
         float quietest = percentile_(0.05f);
         if (quartile <= SILENCE_DB)
         {
@@ -113,6 +115,13 @@ public:
         // the very brightest colours, where nothing in it could be told apart.
         float range = waterfallRangeDb(contrast);
         float darkest = std::max(noiseDb() - BELOW_NOISE_DB, quartileDb_ - MOST_OF_BAND_AMOUNT * range);
+        if (narrowFilter_)
+        {
+            // (Should it be a strong signal after all, it's still seen.)
+            darkest = std::min(darkest, quartileDb_ - NARROW_FILTER_AMOUNT * range);
+        }
+        // Nor is a strong signal, unless it's a narrow one.
+        darkest = std::max(darkest, mostOfLoudestDb_ - STRONG_SIGNAL_AMOUNT * range);
         float amount = (db - darkest) / range;
         if (!(amount > 0.0f)) return 0; // (or not a number)
         return (int)(std::min(amount, 1.0f) * 255.0f);
@@ -128,6 +137,42 @@ private:
     static constexpr float HARDLY_ANY_AUDIO_DB = -65.0f;
     static constexpr float BELOW_NOISE_DB = 3.0f;
     static constexpr float MOST_OF_BAND_AMOUNT = 0.65f;
+    static constexpr float NARROW_FILTER_AMOUNT = 0.35f;
+    static constexpr float STRONG_SIGNAL_AMOUNT = 0.85f;
+    static constexpr float FILTER_DEPTH_DB = 30.0f;
+    static constexpr float FILTER_DEPTH_TO_STAY_DB = 25.0f;
+    static constexpr float NARROWEST_FILTER = 0.05f; // of the band
+
+    // With the radio's filter set narrow, more than a quarter of the band is
+    // beyond its edges, where there's next to nothing. Taking that for the
+    // noise turned all of the real noise white. Leaves only what's within the
+    // filter in levels_ then, and returns the quartile of what's left.
+    float leaveOutBeyondFilter_(float quartile)
+    {
+        bool isNarrow = false;
+        float within = quartile;
+        if (quartile > SILENCE_DB && quartile < HARDLY_ANY_AUDIO_DB)
+        {
+            auto end = std::partition(levels_.begin(), levels_.end(), [](float db) { return db >= HARDLY_ANY_AUDIO_DB; });
+            auto numWithin = (std::size_t)(end - levels_.begin());
+            if ((float)numWithin >= NARROWEST_FILTER * (float)levels_.size())
+            {
+                std::vector<float> all = levels_;
+                levels_.resize(numWithin);
+                within = percentile_(0.25f);
+                isNarrow = within - quartile >= (narrowFilter_ ? FILTER_DEPTH_TO_STAY_DB : FILTER_DEPTH_DB);
+                if (!isNarrow) levels_ = std::move(all);
+            }
+        }
+        if (isNarrow != narrowFilter_)
+        {
+            // What was learned was about another part of the band.
+            narrowFilter_ = isNarrow;
+            learned_ = false;
+            settlingSecs_ = SETTLING_SECS;
+        }
+        return isNarrow ? within : quartile;
+    }
 
     float percentile_(float amount)
     {
@@ -138,6 +183,8 @@ private:
 
     std::vector<float> levels_;
     float quartileDb_ = SILENCE_DB;
+    float mostOfLoudestDb_ = SILENCE_DB;
+    bool narrowFilter_ = false;
     float quietestDb_ = 0.0f;
     float aboveQuietestDb_ = 0.0f;
     bool learned_ = false;

@@ -139,6 +139,33 @@ bool louderNoiseIsNotAllWhite()
     return result;
 }
 
+// The radio's noise with its filter set narrow, e.g. for an 800 Hz mode, so
+// that most of the band is beyond its edges.
+bool noiseInANarrowFilterIsNotWhite()
+{
+    bool result = true;
+    for (float beyondDb : { -75.0f, -90.0f, -190.0f })
+    {
+        for (int contrast : { 0, 50, 100 })
+        {
+            WaterfallLevels levels;
+            run(levels, beyondDb, 140, 240, -40, 10);
+            int noiseIntensity = levels.intensity(-40, contrast);
+            result &= noiseIntensity > 0 && noiseIntensity < 120;
+            result &= levels.intensity(-25, contrast) > noiseIntensity + 50; // a signal stands out
+        }
+    }
+    return result;
+}
+
+bool strongWideSignalIsNotWhite()
+{
+    WaterfallLevels levels;
+    run(levels, -60, 140, 240, -10, 10);
+    int intensity = levels.intensity(-10, CONTRAST);
+    return intensity > 180 && intensity < 250;
+}
+
 bool startsAfreshAfterTransmitting()
 {
     WaterfallLevels levels;
@@ -186,6 +213,8 @@ int main()
     executeTestCase("silenceIsForgotten", silenceIsForgotten);
     executeTestCase("audioThatStartsLateIsNotAllWhite", audioThatStartsLateIsNotAllWhite);
     executeTestCase("louderNoiseIsNotAllWhite", louderNoiseIsNotAllWhite);
+    executeTestCase("noiseInANarrowFilterIsNotWhite", noiseInANarrowFilterIsNotWhite);
+    executeTestCase("strongWideSignalIsNotWhite", strongWideSignalIsNotWhite);
     executeTestCase("startsAfreshAfterTransmitting", startsAfreshAfterTransmitting);
     executeTestCase("moreContrastIsBrighter", moreContrastIsBrighter);
     executeTestCase("oddInputStaysInRange", oddInputStaysInRange);
