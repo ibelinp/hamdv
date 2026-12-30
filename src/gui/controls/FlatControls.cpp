@@ -429,6 +429,16 @@ void CardBox::showLabel_()
     Refresh();
 }
 
+#if defined(__APPLE__)
+wxSize CardBox::DoGetBestSize() const
+{
+    // Enough for the label. What's in the box is up to its sizer.
+    constexpr int LABEL_MARGINS_DIP = 24;
+    wxSize label = GetTextExtent(GetLabelText());
+    return wxSize(label.x + FromDIP(LABEL_MARGINS_DIP), label.y);
+}
+#endif // defined(__APPLE__)
+
 #if defined(__WXMSW__)
 void CardBox::PaintForeground(wxDC& dc, const struct tagRECT& rc)
 {

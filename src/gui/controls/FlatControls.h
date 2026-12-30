@@ -100,6 +100,10 @@ public:
 #if defined(__WXMSW__)
 protected:
     void PaintForeground(wxDC& dc, const struct tagRECT& rc) override;
+#elif defined(__APPLE__)
+protected:
+    // (macOS moves what's in a box when it's asked for the box's size.)
+    wxSize DoGetBestSize() const override;
 #endif // defined(__WXMSW__)
 
 private:
