@@ -586,7 +586,13 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_choiceMode = new ModeButtons(m_panel);
     // (It's what gives way when the window's narrow, for the frequency to
     // always be in full view.)
+#if defined(__APPLE__)
+    // (As tall as the frequency's card, which starts below its title.)
+    constexpr int CARD_TITLE_DIP = 14;
+    topSizer->Add(m_choiceMode, 1, expanded | static_cast<int>(wxTOP), FromDIP(CARD_TITLE_DIP));
+#else
     topSizer->Add(m_choiceMode, 1, centred);
+#endif // defined(__APPLE__)
 
     // Frequency text field (PSK Reporter)
     m_freqBox = new CardBox(m_panel, _("Radio Freq. (MHz)"));

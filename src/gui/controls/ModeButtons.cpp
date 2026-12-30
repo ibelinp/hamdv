@@ -60,7 +60,12 @@ void ModeButtons::Append(const wxString& label, const wxString& summary, const w
     button->SetSummary(summary);
     button->Bind(wxEVT_TOGGLEBUTTON, [this, index](wxCommandEvent&) { onClick_(index); });
 
-    GetSizer()->Add(button, 0, static_cast<int>(wxRIGHT), FromDIP(GAP_DIP));
+#if defined(__APPLE__)
+    constexpr int FLAGS = static_cast<int>(wxRIGHT) | static_cast<int>(wxEXPAND); // as tall as there's room for
+#else
+    constexpr int FLAGS = static_cast<int>(wxRIGHT);
+#endif // defined(__APPLE__)
+    GetSizer()->Add(button, 0, FLAGS, FromDIP(GAP_DIP));
     modes_.push_back({button, clientData, std::max(button->GetMinSize().x, button->GetBestSize().x)});
 
     // What it needs at least, which is what the window's narrowest size goes by.

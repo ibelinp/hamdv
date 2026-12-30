@@ -24,8 +24,11 @@
 #include <wx/tglbtn.h>
 
 // These are the platform's own controls, so that keyboards, screen readers
-// and the GUI tests see what they always have. Windows lets us draw them;
-// elsewhere they're only given the colours.
+// and the GUI tests see what they always have. Windows and macOS let us draw
+// them; elsewhere they're only given the colours.
+#if defined(__WXMSW__) || defined(__APPLE__)
+#define FLAT_CONTROLS_DRAWN
+#endif // defined(__WXMSW__) || defined(__APPLE__)
 
 class FlatButton : public wxButton
 {

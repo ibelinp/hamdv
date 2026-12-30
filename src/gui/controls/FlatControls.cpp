@@ -34,7 +34,6 @@ namespace
 {
     constexpr int DOT_DIP = 9;
     constexpr int DOT_GAP_DIP = 7;
-    constexpr double SUMMARY_SCALE = 0.92;
 
     void DrawDot(wxGraphicsContext& context, wxColour const& colour, double x, double y, double size)
     {
@@ -43,6 +42,9 @@ namespace
         context.DrawEllipse(x, y, size, size);
     }
 
+#if defined(FLAT_CONTROLS_DRAWN)
+    constexpr double SUMMARY_SCALE = 0.92;
+
 #if defined(__WXMSW__)
     // Whether Windows is showing keyboard cues (focus, underlined letters):
     // it doesn't until the keyboard's used.
@@ -50,6 +52,7 @@ namespace
     {
         return (::SendMessage((HWND)window->GetHWND(), WM_QUERYUISTATE, 0, 0) & hiddenFlag) == 0;
     }
+#endif // defined(__WXMSW__)
 
     // How a button of the given colour looks while it can't be used: a
     // coloured one is still told by its colour.
@@ -68,42 +71,44 @@ namespace
             wxColour::AlphaBlend(colour.Blue(), card.Blue(), SHARE));
     }
 
-    void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit,
-        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString())
+    struct ButtonState
+    {
+        bool isPressed;
+        bool isUnderPointer;
+        bool showsFocus;
+        bool showsAccelerator;
+    };
+
+    // (Over whatever the button's on, which has to be there already.)
+    void DrawButtonFace(wxDC& dc, wxAnyButton* button, ButtonState const& state, bool isLit,
+        wxColour const& dotColour, wxString const& summary)
     {
         constexpr int PRESSED_LIGHTNESS = 85;
         constexpr int HOVER_LIGHTNESS = 112;
         constexpr double CORNER_DIP = 5;
 
-        auto drawItem = (LPDRAWITEMSTRUCT)item;
         wxSize size = button->GetClientSize();
-        if (size.x <= 0 || size.y <= 0)
-        {
-            return;
-        }
-
         bool isEnabled = button->IsEnabled();
         wxColour fill = button->GetBackgroundColour();
         if (!isEnabled)
         {
             fill = DisabledColour(fill);
         }
-        else if (drawItem->itemState & ODS_SELECTED)
+        else if (state.isPressed)
         {
             fill = fill.ChangeLightness(PRESSED_LIGHTNESS);
         }
-        else if (button->IsMouseInWindow())
+        else if (state.isUnderPointer)
         {
             fill = fill.ChangeLightness(HOVER_LIGHTNESS);
         }
 
-        bool showsFocus = button->HasFocus() && ShowsCue(button, UISF_HIDEFOCUS);
-        wxColour outline = showsFocus ? DarkTheme::text() :
+        wxColour outline = state.showsFocus ? DarkTheme::text() :
             isEnabled && isLit ? DarkTheme::selectedBorder() : DarkTheme::border();
 
         wxString text;
         int accelerator = wxControl::FindAccelIndex(button->GetLabel(), &text);
-        if (!ShowsCue(button, UISF_HIDEACCEL))
+        if (!state.showsAccelerator)
         {
             accelerator = wxNOT_FOUND;
         }
@@ -134,13 +139,8 @@ namespace
             textRect.width -= dotSpace;
         }
 
-        // Drawn off screen first, so it doesn't flicker.
-        wxBitmap bitmap(size);
-        wxMemoryDC dc(bitmap);
-        dc.SetBackground(wxBrush(button->GetParent()->GetBackgroundColour()));
-        dc.Clear();
         {
-            std::unique_ptr<wxGraphicsContext> context(wxGraphicsContext::Create(dc));
+            std::unique_ptr<wxGraphicsContext> context(wxGraphicsContext::CreateFromUnknownDC(dc));
             if (context)
             {
                 context->SetPen(wxPen(outline));
@@ -163,11 +163,51 @@ namespace
             dc.SetTextForeground(!isEnabled ? DarkTheme::disabledText() : isLit ? DarkTheme::text() : DarkTheme::mutedText());
             dc.DrawLabel(summary, summaryRect, wxALIGN_CENTRE);
         }
+    }
+
+#if defined(__WXMSW__)
+    void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit,
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString())
+    {
+        auto drawItem = (LPDRAWITEMSTRUCT)item;
+        wxSize size = button->GetClientSize();
+        if (size.x <= 0 || size.y <= 0)
+        {
+            return;
+        }
+
+        ButtonState state;
+        state.isPressed = (drawItem->itemState & ODS_SELECTED) != 0;
+        state.isUnderPointer = button->IsMouseInWindow();
+        state.showsFocus = button->HasFocus() && ShowsCue(button, UISF_HIDEFOCUS);
+        state.showsAccelerator = ShowsCue(button, UISF_HIDEACCEL);
+
+        // Drawn off screen first, so it doesn't flicker.
+        wxBitmap bitmap(size);
+        wxMemoryDC dc(bitmap);
+        dc.SetBackground(wxBrush(button->GetParent()->GetBackgroundColour()));
+        dc.Clear();
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary);
 
         wxDCTemp target((WXHDC)drawItem->hDC, size);
         target.Blit(0, 0, size.x, size.y, &dc, 0, 0);
     }
+#else
+    // A paint event that's handled takes the place of macOS's own drawing.
+    // (macOS buffers it, and has drawn what the button's on.)
+    void PaintFlatButton(wxAnyButton* button, bool isLit,
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString())
+    {
+        wxPaintDC dc(button);
+        ButtonState state;
+        state.isUnderPointer = button->GetClientRect().Contains(button->ScreenToClient(wxGetMousePosition()));
+        state.isPressed = state.isUnderPointer && wxGetMouseState().LeftIsDown();
+        state.showsFocus = button->HasFocus();
+        state.showsAccelerator = false;
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary);
+    }
 #endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
 
     // For the lighter colour with the mouse over it.
     void RefreshOnHover(wxWindow* button, wxEvent& event)
@@ -179,17 +219,6 @@ namespace
         }
     }
 
-    // (macOS doesn't let a button's text colour be relied on.)
-    template<typename Button>
-    void SetTextColour(Button* button, wxColour const& colour)
-    {
-#if defined(__APPLE__)
-        (void)button;
-        (void)colour;
-#else
-        button->Button::SetForegroundColour(colour);
-#endif // defined(__APPLE__)
-    }
 }
 
 //-------------------------------------------------------------------------
@@ -199,7 +228,11 @@ FlatButton::FlatButton(wxWindow* parent, const wxString& label, long style, wxWi
     : wxButton(parent, id, label, wxDefaultPosition, wxDefaultSize, style)
 {
     wxButton::SetBackgroundColour(DarkTheme::button());
-    SetTextColour<wxButton>(this, DarkTheme::text());
+    wxButton::SetForegroundColour(DarkTheme::text());
+#if defined(__APPLE__)
+    SetBackgroundStyle(wxBG_STYLE_PAINT);
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, GetBackgroundColour() == DarkTheme::selected()); });
+#endif // defined(__APPLE__)
 }
 
 bool FlatButton::TryBefore(wxEvent& event)
@@ -224,6 +257,10 @@ FlatToggleButton::FlatToggleButton(wxWindow* parent, const wxString& label, cons
     , normalColour_(normalColour)
     , litWhenUp_(litWhenUp)
 {
+#if defined(__APPLE__)
+    SetBackgroundStyle(wxBG_STYLE_PAINT);
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), dotColour_, showsSummary_ ? summary_ : wxString()); });
+#endif // defined(__APPLE__)
     updateColours_();
 }
 
@@ -250,7 +287,7 @@ void FlatToggleButton::SetValue(bool value)
 void FlatToggleButton::SetDot(const wxColour& colour)
 {
     dotColour_ = colour;
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
     // (Room for it, which the button itself doesn't know about.)
     wxSize size = GetMinSize();
     size.x = std::max(size.x, GetBestSize().x + FromDIP(DOT_DIP + DOT_GAP_DIP));
@@ -267,13 +304,13 @@ void FlatToggleButton::SetDot(const wxColour& colour)
     }
     SetBitmap(wxBitmap(image));
     SetBitmapMargins(FromDIP(DOT_GAP_DIP) / 2, 0);
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
 }
 
 void FlatToggleButton::SetSummary(const wxString& summary)
 {
     summary_ = summary;
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
     constexpr int PADDING_DIP = 10;
 
     wxFont font = GetFont().GetBaseFont().Scaled(SUMMARY_SCALE);
@@ -285,7 +322,7 @@ void FlatToggleButton::SetSummary(const wxString& summary)
     Refresh();
 #else
     SetLabel(GetLabel() + "\n" + wxControl::EscapeMnemonics(summary));
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
 }
 
 void FlatToggleButton::ShowSummary(bool show)
@@ -293,12 +330,12 @@ void FlatToggleButton::ShowSummary(bool show)
     if (show != showsSummary_)
     {
         showsSummary_ = show;
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
         Refresh();
 #else
         wxString name = GetLabel().BeforeFirst('\n');
         SetLabel(show ? name + "\n" + wxControl::EscapeMnemonics(summary_) : name);
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
     }
 }
 
@@ -331,8 +368,11 @@ void FlatToggleButton::updateColours_()
     }
     if (foreground != GetForegroundColour())
     {
-        SetTextColour<wxToggleButton>(this, foreground);
+        wxToggleButton::SetForegroundColour(foreground);
     }
+#if defined(__APPLE__)
+    Refresh(); // (which setting them doesn't do there)
+#endif // defined(__APPLE__)
 }
 
 #if defined(__WXMSW__)
