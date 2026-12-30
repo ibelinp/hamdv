@@ -2235,9 +2235,10 @@ void MainFrame::holdPlotLevels_()
 
     int shiftDb = m_panelSpectrum->autoShiftDbOr(config.spectrumShiftDb);
     config.spectrumShiftDb = shiftDb;
-    config.waterfallDarkestDb = m_panelWaterfall->autoDarkestSettled()
-        ? (int)std::lround(*m_panelWaterfall->autoDarkestDb()) + shiftDb
-        : FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET;
+    std::optional<float> darkestDb = m_panelWaterfall->autoDarkestDb();
+    config.waterfallAboveBottom = darkestDb
+        ? waterfallAboveBottomDb(*darkestDb, shiftDb, config.spectrumRangeDb)
+        : WATERFALL_DEFAULT_ABOVE_BOTTOM;
     config.spectrumAutoScale = false;
     m_sliderSpectrumLevel->SetValue(shiftDb);
 }
@@ -2276,17 +2277,8 @@ void MainFrame::updateWaterfallLevel_()
         return;
     }
 
-    // Turned off before there was any audio to go by (or by an earlier version,
-    // where it was for the spectrum only): once the noise is known, that's it.
-    int shiftDb = config.spectrumShiftDb;
-    if (config.waterfallDarkestDb == FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET && m_panelWaterfall->autoDarkestSettled())
-    {
-        config.waterfallDarkestDb = (int)std::lround(*m_panelWaterfall->autoDarkestDb()) + shiftDb;
-    }
-
-    int darkestDb = config.waterfallDarkestDb;
-    if (darkestDb == FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET) m_panelWaterfall->setDarkestDb(std::nullopt);
-    else m_panelWaterfall->setDarkestDb((float)(darkestDb - shiftDb));
+    int aboveBottomDb = config.waterfallAboveBottom;
+    m_panelWaterfall->setDarkestDb(spectrumBottomDb(config.spectrumShiftDb, config.spectrumRangeDb) + (float)aboveBottomDb);
 }
 
 //----------------------------------------------------------------

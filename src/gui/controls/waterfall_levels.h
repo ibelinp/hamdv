@@ -117,10 +117,8 @@ public:
         if (settlingSecs_ <= 0) learned_ = true;
     }
 
-    // Whether there's been any audio, and whether for long enough to tell the
-    // noise.
+    // Whether there's been any audio.
     bool hasLevels() const { return quartileDb_ > SILENCE_DB; }
-    bool hasLearned() const { return hasLevels() && learned_; }
 
     // How bright to show a level, from 0 to 255.
     int intensity(float db, int contrast) const

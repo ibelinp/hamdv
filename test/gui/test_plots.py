@@ -357,7 +357,6 @@ def test_auto_level():
     """"Auto level" and "Level", which the spectrum and waterfall share: Level
     follows along while it's on, and nothing moves by itself once it's off."""
     auto, level = "main.ckboxSpectrumAuto", "main.sliderSpectrumLevel"
-    not_set = -1000
     with audio_devices():
         with freedvtest.start(settings=settings()) as app:
             app.wait_for_window("main")
@@ -386,22 +385,27 @@ def test_auto_level():
             saved = freedvtest.read_config(app.config_path)
             check_equal(int(saved["/Plot/Spectrum/AutoScale"]), 0, "Auto level saved")
             check_equal(int(saved["/Plot/Spectrum/ShiftDb"]), loud + 7, "Level saved")
-            darkest = int(saved["/Waterfall/DarkestDb"])
-            check(darkest != not_set, "The waterfall's level wasn't saved")
+            check(3 <= int(saved["/Waterfall/AboveBottomDb"]) <= 11,
+                  "The waterfall's darkest colour is %s dB above the bottom of the spectrum" % saved["/Waterfall/AboveBottomDb"])
 
-        # Turned off by an earlier version, which had nothing to save for the
-        # waterfall: that's as it is once there's noise to go by.
-        with freedvtest.start(settings=settings(Plot__Spectrum__AutoScale=False, Plot__Spectrum__ShiftDb=5)) as app:
+        # Off from the start, and with next to no audio: what was saved stays,
+        # and Level still moves.
+        with freedvtest.start(settings=settings(Plot__Spectrum__AutoScale=False, Plot__Spectrum__ShiftDb=5,
+                                                Waterfall__AboveBottomDb=9)) as app:
             app.wait_for_window("main")
             start_modem(app)
             show(app, "Waterfall")
-            with noise(app, 1000):
-                time.sleep(8)
-            check_equal(app.get(level)["value"], 5, "Level as it was saved")
+            with noise(app, 12):
+                time.sleep(5)
+                check_equal(app.get(level)["value"], 5, "Level as it was saved")
+                app.set_value(level, -30)
+                time.sleep(1)
+            check_equal(app.get(auto)["value"], False, "Auto level as it was saved")
             stop_modem(app)
             quit_and_check_log(app)
-            check(int(freedvtest.read_config(app.config_path)["/Waterfall/DarkestDb"]) != not_set,
-                  "The waterfall's level wasn't saved")
+            saved = freedvtest.read_config(app.config_path)
+            check_equal(int(saved["/Plot/Spectrum/ShiftDb"]), -30, "Level saved")
+            check_equal(int(saved["/Waterfall/AboveBottomDb"]), 9, "The waterfall's level as it was saved")
 
 
 def test_sized_plots():

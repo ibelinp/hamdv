@@ -36,6 +36,27 @@ constexpr int SPECTRUM_MIN_RANGE = 20;
 constexpr int SPECTRUM_MAX_RANGE = 80;
 constexpr int SPECTRUM_DEFAULT_RANGE = 40;
 
+// The level at the bottom of the spectrum, given the above.
+inline float spectrumBottomDb(int shiftDb, int rangeDb)
+{
+    return -(float)(shiftDb + rangeDb);
+}
+
+// With "Auto level" off, the waterfall's darkest colour is for this much above
+// the bottom of the spectrum, for the two to always show the same signals. How
+// much exactly is what looks the same as before it was turned off, within
+// limits: what's off the spectrum is never to fill the waterfall.
+constexpr int WATERFALL_DEFAULT_ABOVE_BOTTOM = 7;
+constexpr int WATERFALL_MIN_ABOVE_BOTTOM = -8;
+constexpr int WATERFALL_MAX_ABOVE_BOTTOM = 22;
+
+inline int waterfallAboveBottomDb(float darkestDb, int shiftDb, int rangeDb)
+{
+    float above = darkestDb - spectrumBottomDb(shiftDb, rangeDb);
+    if (!std::isfinite(above)) return WATERFALL_DEFAULT_ABOVE_BOTTOM;
+    return (int)std::lround(std::clamp(above, (float)WATERFALL_MIN_ABOVE_BOTTOM, (float)WATERFALL_MAX_ABOVE_BOTTOM));
+}
+
 // How many spectrums can be averaged.
 constexpr std::array<int, 4> SPECTRUM_AVERAGES = { 1, 2, 4, 8 };
 

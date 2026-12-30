@@ -97,10 +97,8 @@ public:
     
     ConfigurationDataElement<int> waterfallColor;
     ConfigurationDataElement<int> waterfallContrast;
-    // With spectrumAutoScale off: the level that the waterfall's darkest colour
-    // stands for when spectrumShiftDb is 0.
-    ConfigurationDataElement<int> waterfallDarkestDb;
-    static constexpr int WATERFALL_DARKEST_NOT_SET = -1000;
+    // With spectrumAutoScale off: see WATERFALL_DEFAULT_ABOVE_BOTTOM.
+    ConfigurationDataElement<int> waterfallAboveBottom;
     ConfigurationDataElement<unsigned int> statsResetTimeSecs;
         
     ConfigurationDataElement<int> currentSpectrumAveraging;

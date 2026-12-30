@@ -99,9 +99,6 @@ class PlotWaterfall : public PlotPanel
             return m_levels.hasLevels() ? std::optional<float>(m_levels.darkestDb(rangeDb_())) : std::nullopt;
         }
 
-        // Whether that has had the time to settle.
-        bool autoDarkestSettled() const { return m_levels.hasLearned(); }
-
         // Label frequencies from the centre of the passband (-1.5k..+1.5k)
         // rather than across it (0..3k): with centre frequencies shown.
         void setCentredLabels(bool centred);

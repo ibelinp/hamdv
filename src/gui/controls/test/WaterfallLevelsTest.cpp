@@ -181,11 +181,9 @@ bool heldLevelLooksTheSame()
 {
     WaterfallLevels levels;
     float range = waterfallRangeDb(CONTRAST);
-    bool result = !levels.hasLevels() && !levels.hasLearned();
-    run(levels, -60, 0, 0, 0, 1);
-    result &= levels.hasLevels() && !levels.hasLearned();
-    run(levels, -60, 0, 0, 0, 9);
-    result &= levels.hasLearned();
+    bool result = !levels.hasLevels();
+    run(levels, -60, 0, 0, 0, 10);
+    result &= levels.hasLevels();
     float heldDb = levels.darkestDb(range);
     for (float db = -80; db < 0; db += 1)
     {

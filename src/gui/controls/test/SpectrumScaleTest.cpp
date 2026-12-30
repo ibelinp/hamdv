@@ -105,6 +105,18 @@ bool shiftShowsTheSame()
     return result;
 }
 
+// Turning "Auto level" off keeps the waterfall's level as well, but signals off
+// the bottom of the spectrum are never bright in it, whatever it was before.
+bool waterfallStaysWithTheSpectrum()
+{
+    bool result = spectrumBottomDb(5, 40) == -45;
+    result &= waterfallAboveBottomDb(-38, 5, 40) == 7;
+    result &= waterfallAboveBottomDb(-38, -30, 20) == WATERFALL_MIN_ABOVE_BOTTOM;
+    result &= waterfallAboveBottomDb(0, 50, 80) == WATERFALL_MAX_ABOVE_BOTTOM;
+    result &= waterfallAboveBottomDb(NAN, 5, 40) == WATERFALL_DEFAULT_ABOVE_BOTTOM;
+    return result;
+}
+
 bool averagesTheLatest()
 {
     SpectrumAverage average;
@@ -137,6 +149,7 @@ int main()
     executeTestCase("silenceChangesNothing", silenceChangesNothing);
     executeTestCase("widerRangeShowsMoreAbove", widerRangeShowsMoreAbove);
     executeTestCase("shiftShowsTheSame", shiftShowsTheSame);
+    executeTestCase("waterfallStaysWithTheSpectrum", waterfallStaysWithTheSpectrum);
     executeTestCase("averagesTheLatest", averagesTheLatest);
     return testResult();
 }
