@@ -959,7 +959,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.1.5 TBD
+## HamDV V3.1.5 December 2026
 
 1. Enhancements:
     * "Adjust now" sets the spectrum and waterfall to what's being received, once, and keeps them there.
