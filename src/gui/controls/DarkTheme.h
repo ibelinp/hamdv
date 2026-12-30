@@ -34,7 +34,8 @@ namespace DarkTheme
     inline wxColour button()         { return wxColour(0x26, 0x2f, 0x3c); }
     inline wxColour selected()       { return wxColour(0x1d, 0x4f, 0x7a); }
     inline wxColour selectedBorder() { return wxColour(0x37, 0x8a, 0xdd); }
-    inline wxColour transmitButton() { return wxColour(0x9b, 0x2c, 0x2c); }
+    inline wxColour transmitButton() { return wxColour(0xc6, 0x28, 0x28); }
+    inline wxColour startButton()    { return wxColour(0x1f, 0x7a, 0x46); }
 
     // The state bar's background.
     inline wxColour stopped()        { return wxColour(0x26, 0x2f, 0x3c); }

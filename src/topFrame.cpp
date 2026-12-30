@@ -217,6 +217,31 @@ bool TabFreeAuiNotebook::AcceptsFocus() const { return false; }
 bool TabFreeAuiNotebook::AcceptsFocusFromKeyboard() const { return false; }
 bool TabFreeAuiNotebook::AcceptsFocusRecursively() const { return false; }
 
+void TabFreeAuiNotebook::SplitAbove(size_t page)
+{
+    constexpr int HEIGHT_DIP = 170;
+    constexpr int SMALLEST_HEIGHT_DIP = 90;
+
+    Split(page, wxTOP);
+
+    // Split() goes by the notebook's size, which is next to nothing while the
+    // window's still being set up, and the pane keeps the height it got. A
+    // pane's never lower than its minimum, so that sets the height; then a
+    // lower one, for the user to make it smaller by dragging its edge.
+    for (int height : { HEIGHT_DIP, SMALLEST_HEIGHT_DIP })
+    {
+        auto& panes = m_mgr.GetAllPanes();
+        for (size_t index = 0; index < panes.GetCount(); index++)
+        {
+            if (panes[index].dock_direction == wxAUI_DOCK_TOP)
+            {
+                panes[index].MinSize(FromDIP(wxSize(1, height)));
+            }
+        }
+        m_mgr.Update();
+    }
+}
+
 #if !wxCHECK_VERSION(3, 3, 0)
 // SavePerspective and LoadPerspective below credit https://forums.kirix.com/viewtopicdafe.html?f=15&t=542
 // with minor modifications to make it compile on modern wxWidgets.
@@ -721,7 +746,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(m_btnTogPTT, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Start/Stop signal processing (rx and tx)
-    m_togBtnOnOff = new FlatToggleButton(m_panel, _("&Start Modem"), DarkTheme::button());
+    m_togBtnOnOff = new FlatToggleButton(m_panel, _("&Start Modem"), DarkTheme::startButton());
+    m_togBtnOnOff->SetFont(normalFont.Bold());
     m_togBtnOnOff->SetToolTip(_("Begin/End receiving data."));
     m_togBtnOnOff->SetMinSize(FromDIP(wxSize(-1, BUTTON_HEIGHT_DIP)));
     rightSizer->Add(m_togBtnOnOff, 0, expanded | static_cast<int>(wxBOTTOM), gap);
@@ -1148,7 +1174,7 @@ void TopFrame::showAboveOtherGraphs_(wxWindow* graph)
     int page = m_auiNbookCtrl->GetPageIndex(graph);
     if (page != wxNOT_FOUND)
     {
-        m_auiNbookCtrl->Split(page, wxTOP);
+        static_cast<TabFreeAuiNotebook*>(m_auiNbookCtrl)->SplitAbove(page);
     }
 }
 

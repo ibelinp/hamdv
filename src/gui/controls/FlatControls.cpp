@@ -39,6 +39,23 @@ namespace
         return (::SendMessage((HWND)window->GetHWND(), WM_QUERYUISTATE, 0, 0) & hiddenFlag) == 0;
     }
 
+    // How a button of the given colour looks while it can't be used: a
+    // coloured one is still told by its colour.
+    wxColour DisabledColour(wxColour const& colour)
+    {
+        constexpr double SHARE = 0.45;
+
+        wxColour card = DarkTheme::card();
+        if (colour == DarkTheme::button())
+        {
+            return card;
+        }
+        return wxColour(
+            wxColour::AlphaBlend(colour.Red(), card.Red(), SHARE),
+            wxColour::AlphaBlend(colour.Green(), card.Green(), SHARE),
+            wxColour::AlphaBlend(colour.Blue(), card.Blue(), SHARE));
+    }
+
     void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit)
     {
         constexpr int PRESSED_LIGHTNESS = 85;
@@ -56,7 +73,7 @@ namespace
         wxColour fill = button->GetBackgroundColour();
         if (!isEnabled)
         {
-            fill = DarkTheme::card();
+            fill = DisabledColour(fill);
         }
         else if (drawItem->itemState & ODS_SELECTED)
         {
@@ -93,7 +110,8 @@ namespace
             accelerator = wxNOT_FOUND;
         }
         dc.SetFont(button->GetFont());
-        dc.SetTextForeground(isEnabled ? button->GetForegroundColour() : DarkTheme::disabledText());
+        dc.SetTextForeground(isEnabled ? button->GetForegroundColour() :
+            button->GetBackgroundColour() == DarkTheme::button() ? DarkTheme::disabledText() : DarkTheme::mutedText());
         dc.DrawLabel(text, wxRect(size), wxALIGN_CENTRE, accelerator);
 
         wxDCTemp target((WXHDC)drawItem->hDC, size);

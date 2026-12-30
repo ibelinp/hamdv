@@ -281,6 +281,9 @@ public:
     bool AcceptsFocusFromKeyboard() const;
     bool AcceptsFocusRecursively() const;
 
+    // Moves a page into a pane of its own above the others.
+    void SplitAbove(size_t page);
+
 #if !wxCHECK_VERSION(3, 3, 0)
     // wxAuiNotebook::SaveLayout()/LoadLayout() are only available in
     // wxWidgets 3.3+. Older wxWidgets (e.g. as still packaged by some
