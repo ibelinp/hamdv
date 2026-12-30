@@ -12,7 +12,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 ![HamDV receiving NR6Q on 40 metres with RADE V2 N4IP](contrib/hamdv.png)
 
 > [!NOTE]
-> HamDV is new. Version 1.0 has been tried on the air, receiving RADE V2 stations.
+> HamDV is new. Version 3.1 adds PACE V1, so reports about it from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes
@@ -20,7 +20,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 | Mode | Audio range | Good for | Reported to |
 |---|---|---|---|
 | **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 1100 to 1900 Hz | weak signals, narrow space | HamDV map |
-| **[PACE V1](https://github.com/ibelinp/pace-vocoder)** | 1200 to 1800 Hz | the weakest signals, the narrowest space (from HamDV 3.1, coming soon) | HamDV map |
+| **[PACE V1](https://github.com/ibelinp/pace-vocoder)** | 1200 to 1800 Hz | the weakest signals, the narrowest space | HamDV map |
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
 | **RADE V2** | set by FreeDV | talking to FreeDV stations | FreeDV Reporter |
 | **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | set by FreeDV | the same, received with N4IP's neural receiver | FreeDV Reporter, as RADE V2 |

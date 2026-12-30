@@ -959,7 +959,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.1 TBD 2026
+## HamDV V3.1 December 2026
 
 Based on FreeDV V3.0.1, below.
 
@@ -970,7 +970,7 @@ Based on FreeDV V3.0.1, below.
 2. Bugfixes:
     * Fix the waterfall staying all white when the radio's audio starts, or gets much louder, after the modem was started.
 
-## HamDV V1.0 TBD 2027
+## HamDV V1.0 December 2026
 
 HamDV has version numbers of its own. This one is based on FreeDV V3.0.1, below.
 
