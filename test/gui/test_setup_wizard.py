@@ -1159,7 +1159,7 @@ def test_import():
                 import_status(app),
                 "No usable settings were found in JTDX. "
                 "Not imported: radio audio devices (not currently connected), "
-                "rig control (Ham Radio Deluxe is not supported by FreeDV). "
+                "rig control (Ham Radio Deluxe is not supported by HamDV). "
                 "Review each page before clicking Finish.",
                 "Import result")
             check_values(app, {"ckReceiveOnly": True, "ckHamlib": False, "ckSerialPTT": False,

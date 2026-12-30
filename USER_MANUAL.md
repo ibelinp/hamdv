@@ -959,6 +959,15 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.1.1 December 2026
+
+1. Enhancements:
+    * Larger, clearer radio frequency, with the radio's mode beside it.
+    * SNR shown from -15 dB up, on a bar in colors.
+2. Bugfixes:
+    * Fix the radio frequency being cut off in narrow windows. The window now opens wide enough for everything in it.
+    * Fix white lines around the radio frequency.
+
 ## HamDV V3.1 December 2026
 
 Based on FreeDV V3.0.1, below.

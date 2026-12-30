@@ -16,9 +16,17 @@
 
 #include <wx/sizer.h>
 
+#include <algorithm>
+
 #include "ModeButtons.h"
 #include "DarkTheme.h"
 #include "FlatControls.h"
+
+namespace {
+
+constexpr int GAP_DIP = 6;
+
+} // namespace
 
 ModeButtons::ModeButtons(wxWindow* parent)
     : wxPanel(parent)
@@ -26,12 +34,14 @@ ModeButtons::ModeButtons(wxWindow* parent)
 {
     DarkTheme::apply(this, DarkTheme::window(), DarkTheme::text());
     SetSizer(new wxBoxSizer(wxHORIZONTAL));
+    Bind(wxEVT_SIZE, [this](wxSizeEvent&) { fit_(); });
 }
 
 void ModeButtons::Clear()
 {
     GetSizer()->Clear(true); // and the buttons
     modes_.clear();
+    SetMinSize(wxDefaultSize);
     selection_ = wxNOT_FOUND;
     InvalidateBestSize();
 }
@@ -40,8 +50,6 @@ void ModeButtons::Append(const wxString& label, const wxString& summary, const w
 {
     constexpr int MIN_WIDTH_DIP = 96;
     constexpr int MIN_HEIGHT_DIP = 48;
-    constexpr int GAP_DIP = 6;
-
     int index = (int)modes_.size();
     auto button = new FlatToggleButton(this, wxControl::EscapeMnemonics(label), DarkTheme::button());
     button->SetName(wxString::Format("main.btnMode%d", index));
@@ -53,8 +61,41 @@ void ModeButtons::Append(const wxString& label, const wxString& summary, const w
     button->Bind(wxEVT_TOGGLEBUTTON, [this, index](wxCommandEvent&) { onClick_(index); });
 
     GetSizer()->Add(button, 0, static_cast<int>(wxRIGHT), FromDIP(GAP_DIP));
-    modes_.push_back({button, clientData});
-    InvalidateBestSize();
+    modes_.push_back({button, clientData, std::max(button->GetMinSize().x, button->GetBestSize().x)});
+
+    // What it needs at least, which is what the window's narrowest size goes by.
+    wxSize size(0, 0);
+    for (auto& mode : modes_)
+    {
+        size.x += mode.button->GetCompactWidth() + FromDIP(GAP_DIP);
+        size.y = std::max({size.y, mode.button->GetMinSize().y, mode.button->GetBestSize().y});
+    }
+    SetMinSize(size);
+    fit_();
+}
+
+void ModeButtons::fit_()
+{
+    int gap = FromDIP(GAP_DIP);
+    int fullWidth = 0;
+    int compactWidth = 0;
+    for (auto& mode : modes_)
+    {
+        fullWidth += mode.fullWidth + gap;
+        compactWidth += mode.button->GetCompactWidth() + gap;
+    }
+
+    int width = GetClientSize().x;
+    bool isFull = width >= fullWidth;
+    int spare = modes_.empty() ? 0 : std::max(0, width - compactWidth) / (int)modes_.size();
+    for (auto& mode : modes_)
+    {
+        mode.button->ShowSummary(isFull);
+        int buttonWidth = isFull ? mode.fullWidth : std::min(mode.fullWidth, mode.button->GetCompactWidth() + spare);
+        mode.button->SetMinSize(wxSize(buttonWidth, mode.button->GetMinSize().y));
+        GetSizer()->SetItemMinSize(mode.button, buttonWidth, mode.button->GetMinSize().y);
+    }
+    Layout();
 }
 
 void ModeButtons::SetSelection(int index)

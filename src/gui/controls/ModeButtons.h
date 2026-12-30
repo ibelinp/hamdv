@@ -24,7 +24,8 @@
 class FlatToggleButton;
 
 // Stands in for a wxChoice, with the same functions: sends
-// wxEVT_CHOICE when another mode's clicked.
+// wxEVT_CHOICE when another mode's clicked. Where there isn't room for the
+// summaries, it only shows the names.
 class ModeButtons : public wxPanel
 {
 public:
@@ -43,12 +44,14 @@ private:
     {
         FlatToggleButton* button;
         void* clientData;
+        int fullWidth;
     };
 
     std::vector<Mode> modes_;
     int selection_;
 
     void onClick_(int index);
+    void fit_();
 };
 
 #endif // MODE_BUTTONS_H

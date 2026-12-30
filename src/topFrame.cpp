@@ -23,6 +23,7 @@
 #include <map>
 #include <set>
 
+#include <wx/display.h>
 #include <wx/regex.h>
 #include <wx/aui/tabmdi.h>
 #include <wx/aui/dockart.h>
@@ -561,11 +562,13 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // order that Tab goes through them in.
     constexpr int GAP_DIP = 6;
     constexpr int RIGHT_COLUMN_DIP = 190;
+    constexpr int FREQUENCY_WIDTH_DIP = 204; // room for "10489.5400"
     constexpr int TRANSMIT_HEIGHT_DIP = 56;
     constexpr int BUTTON_HEIGHT_DIP = 38;
     constexpr int ACTION_WIDTH_DIP = 84;
     constexpr int LONG_ACTION_WIDTH_DIP = 124; // room for the labels these change to
     constexpr float LARGE_FONT_SCALE = 1.8f;
+    constexpr float FREQUENCY_FONT_SCALE = 2.6f;
     constexpr float MEDIUM_FONT_SCALE = 1.4f;
     const int gap = FromDIP(GAP_DIP);
     const int sides = static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT);
@@ -581,27 +584,30 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxBoxSizer* topSizer = new wxBoxSizer(wxHORIZONTAL);
 
     m_choiceMode = new ModeButtons(m_panel);
-    topSizer->Add(m_choiceMode, 0, centred);
-    topSizer->AddStretchSpacer(1);
-
-    // TRANSLATORS: "unk" = unknown.
-    m_txtModeStatus = new wxStaticText(m_panel, wxID_ANY, _("unk"), wxDefaultPosition, wxDefaultSize,
-                                       static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxST_NO_AUTORESIZE));
-    m_txtModeStatus->SetFont(normalFont.Bold());
-    m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
-    m_txtModeStatus->SetMinSize(FromDIP(wxSize(56, -1)));
-    topSizer->Add(m_txtModeStatus, 0, centred | sides, gap);
+    // (It's what gives way when the window's narrow, for the frequency to
+    // always be in full view.)
+    topSizer->Add(m_choiceMode, 1, centred);
 
     // Frequency text field (PSK Reporter)
     m_freqBox = new CardBox(m_panel, _("Radio Freq. (MHz)"));
     wxBoxSizer* reportFrequencySizer = new wxStaticBoxSizer(m_freqBox, wxHORIZONTAL);
+
+    // The radio's own mode, in front of its frequency.
+    // TRANSLATORS: "unk" = unknown.
+    m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, _("unk"), wxDefaultPosition, wxDefaultSize,
+                                       static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_txtModeStatus->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
+    m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
+    m_txtModeStatus->SetMinSize(wxSize(m_txtModeStatus->GetTextExtent("USB-D").x + gap, -1));
+    reportFrequencySizer->Add(m_txtModeStatus, 0, centred | static_cast<int>(wxLEFT), gap);
     
     // A wxComboCtrl with our own list (rather than a native wxComboBox), so
     // that a frequency can be deleted from the open list: with Del on the
     // highlighted one, or from its right-click menu. The list keeps the
     // configured (ascending) order, and only an item actually clicked
     // changes the frequency -- not one the pointer just passed over.
-    m_cboReportFrequency = new FlatComboCtrl(m_freqBox, wxTE_PROCESS_ENTER);
+    auto frequencyCombo = new FlatComboCtrl(m_freqBox, wxTE_PROCESS_ENTER);
+    m_cboReportFrequency = frequencyCombo;
     MsgListPopup::Options freqListOptions;
     freqListOptions.sorted = false;
     freqListOptions.openAbove = false;
@@ -611,8 +617,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_reportFrequencyList->SetDeleteKeyCallback([this](int item) { OnReportFrequencyItemDelete(item); });
     m_reportFrequencyList->SetItemToolTipCallback([this](int item) { return ReportFrequencyItemToolTip(item); });
     m_cboReportFrequency->SetPopupMaxHeight(300);
-    m_cboReportFrequency->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
-    m_cboReportFrequency->SetMinSize(wxSize(FromDIP(RIGHT_COLUMN_DIP), -1));
+    m_cboReportFrequency->SetFont(normalFont.Bold().Scaled(FREQUENCY_FONT_SCALE));
+    frequencyCombo->ShowAsText();
+    m_cboReportFrequency->SetMinSize(wxSize(FromDIP(FREQUENCY_WIDTH_DIP), -1));
     reportFrequencySizer->Add(m_cboReportFrequency, 1, centred | sides, gap);
 
     topSizer->Add(reportFrequencySizer, 0, centred);
@@ -674,7 +681,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     // S/N ratio: bar graph, number, and how it's smoothed
     wxBoxSizer* snrBarSizer = new wxBoxSizer(wxVERTICAL);
-    m_gaugeSNR = new FlatGauge(stationBox, 45, FromDIP(wxSize(90, 12)));
+    auto snrGauge = new FlatGauge(stationBox, SNR_BAR_MAX - SNR_BAR_MIN, FromDIP(wxSize(118, 14)));
+    snrGauge->SetBlocks(SNR_BAR_BLOCK, SNR_GOOD - SNR_BAR_MIN, SNR_STRONG - SNR_BAR_MIN);
+    m_gaugeSNR = snrGauge;
     m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio in dB."));
     snrBarSizer->Add(m_gaugeSNR, 0, static_cast<int>(wxBOTTOM), gap / 2);
     m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -699,7 +708,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
                                  static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_textSNR->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
     m_textSNR->SetForegroundColour(DarkTheme::text());
-    m_textSNR->SetMinSize(wxSize(m_textSNR->GetTextExtent("-10dB").x, -1));
+    m_textSNR->SetMinSize(wxSize(m_textSNR->GetTextExtent("-15dB").x, -1));
     stationSizer->Add(m_textSNR, 0, centred | static_cast<int>(wxRIGHT), gap);
 
     centerSizer->Add(stationSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
@@ -1236,6 +1245,23 @@ TopFrame::~TopFrame()
 wxString TopFrame::snrWord_(int step)
 {
     return step < 0 ? wxString() : step == 0 ? _("Weak") : step == 1 ? _("Good") : _("Strong");
+}
+
+void TopFrame::fitWindow_()
+{
+    int display = wxDisplay::GetFromWindow(this);
+    wxRect area = wxDisplay(display == wxNOT_FOUND ? 0 : display).GetClientArea();
+    int borders = GetSize().x - GetClientSize().x;
+    int width = std::min(m_panel->GetSizer()->CalcMin().x + borders, area.width);
+
+    SetMinSize(wxSize(width, -1));
+    if (GetSize().x < width && !IsMaximized() && !IsIconized())
+    {
+        // (Onto the display, if that takes it over the right edge.)
+        wxPoint position = GetPosition();
+        int left = std::max(area.x, std::min(position.x, area.GetRight() + 1 - width));
+        SetSize(left, position.y, width, GetSize().y);
+    }
 }
 
 void TopFrame::showSnrWord_(int step)

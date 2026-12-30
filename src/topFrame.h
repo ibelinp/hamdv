@@ -169,6 +169,18 @@ class TopFrame : public wxFrame
         // In words, by StickyStep's steps (StickyStep::NONE: nothing).
         static wxString snrWord_(int step);
         void showSnrWord_(int step);
+
+        // Keeps the window wide enough for everything in it, as far as the
+        // display allows.
+        void fitWindow_();
+
+        // What the SNR's bar shows, in dB, and where it turns from "Weak" to
+        // "Good" to "Strong".
+        static constexpr int SNR_BAR_MIN = -15;
+        static constexpr int SNR_BAR_MAX = 30;
+        static constexpr int SNR_BAR_BLOCK = 3;
+        static constexpr int SNR_GOOD = 3;
+        static constexpr int SNR_STRONG = 15;
         void showLevelWord_(int step);
     
         // Virtual event handlers, override them in your derived class

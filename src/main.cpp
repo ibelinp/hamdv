@@ -1304,6 +1304,7 @@ void MainFrame::loadConfiguration_()
     CallAfter([=, this]()
     {
         SetSize(w, h);
+        fitWindow_();
     });
     
     // Load AGC state
@@ -2439,14 +2440,14 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
             g_snr = m_snrBeta*g_snr + (1.0 - m_snrBeta)*snrEstimate;
         }
         snr_limited = g_snr;
-        if (snr_limited < -5.0) snr_limited = -5.0;
-        if (snr_limited > 40.0) snr_limited = 40.0;
+        // (While there's a signal, some of the bar always shows.)
+        snr_limited = std::clamp(snr_limited, SNR_BAR_MIN + 1.0f, (float)SNR_BAR_MAX);
         wxString snrString = wxString::Format(SNR_FORMAT_STR, (int)std::lround(g_snr));
 
         if (syncState)
         {
             m_textSNR->SetLabel(snrString);
-            m_gaugeSNR->SetValue((int)(snr_limited+5));
+            m_gaugeSNR->SetValue((int)std::lround(snr_limited - SNR_BAR_MIN));
             showSnrWord_(m_snrStep.update(g_snr));
         }
         else
@@ -2749,6 +2750,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
             CallAfter([=, this]()
             {
                 SetSize(w, h);
+                fitWindow_();
             });
             
             realigned_ = true;

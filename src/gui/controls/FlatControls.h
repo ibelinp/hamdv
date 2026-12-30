@@ -58,6 +58,11 @@ public:
     // Puts a smaller line below the label.
     void SetSummary(const wxString& summary);
 
+    // Without that line, the button only needs GetCompactWidth(), rather than
+    // GetMinSize().
+    void ShowSummary(bool show);
+    int GetCompactWidth() const;
+
 #if defined(__WXMSW__)
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override;
 #endif // defined(__WXMSW__)
@@ -68,6 +73,7 @@ protected:
 private:
     wxColour dotColour_;
     wxString summary_;
+    bool showsSummary_ = true;
     wxColour normalColour_;
     bool litWhenUp_;
     wxColour chosenBackground_;
@@ -86,12 +92,16 @@ public:
     // status" elsewhere. Empty: none.
     void SetStatus(const wxString& status, const wxColour& colour);
 
+    void SetLabel(const wxString& label) override;
+
 #if defined(__WXMSW__)
 protected:
     void PaintForeground(wxDC& dc, const struct tagRECT& rc) override;
 #endif // defined(__WXMSW__)
 
 private:
+    void showLabel_();
+
     wxString title_;
     wxString status_;
     wxColour statusColour_;
@@ -104,8 +114,18 @@ class FlatComboCtrl : public wxComboCtrl
 public:
     FlatComboCtrl(wxWindow* parent, long style);
 
+    // For one that's mostly there to be read: what's chosen looks like text on
+    // the card it's on, with a small arrow for the list, and only gets a box
+    // under the pointer or while it's typed in. Call after SetPopupControl().
+    void ShowAsText();
+
+    bool Enable(bool enable = true) override;
+
 private:
+    bool showsAsText_ = false;
+
     void onPaint_(wxPaintEvent& event);
+    void drawAsText_(wxDC& dc);
 };
 
 // Draws a combo box in the same way, all but what's chosen.
@@ -114,8 +134,12 @@ void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea);
 class FlatGauge : public wxGauge
 {
 public:
-    // (Its bar is in the foreground colour.)
     FlatGauge(wxWindow* parent, int range, const wxSize& size);
+
+    // Drawn as a row of blocks (on Windows), each perBlock wide: red to amber
+    // below lower, up to a brighter green from upper on. The ones not reached
+    // are dimmed, for the scale to be seen.
+    void SetBlocks(int perBlock, int lower, int upper);
 
 #if defined(__WXMSW__)
     void SetValue(int value) override;
@@ -123,6 +147,11 @@ public:
 private:
     void onPaint_(wxPaintEvent& event);
 #endif // defined(__WXMSW__)
+
+private:
+    int perBlock_ = 1;
+    int lower_ = 0;
+    int upper_ = 0;
 };
 
 #endif // FLAT_CONTROLS_H

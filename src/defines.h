@@ -74,7 +74,7 @@
 #define WAVEFORM_PLOT_BUF   ((int)(DT*WAVEFORM_PLOT_FS))   // number of new samples we plot per DT
 
 // SNR plot constants
-#define NO_SNR_VAL (-10)
+#define NO_SNR_VAL (-15)
 #define MAX_SNR_VAL (35)
 #define SNR_PLOT_SECONDS (180)
 #define SNR_PLOT_SECOND_SEGMENTS (6)

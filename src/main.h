@@ -674,7 +674,7 @@ class MainFrame : public TopFrame
 
         // SNR and level in words. (Speech has pauses, so its level is taken
         // to fall slowly.)
-        StickyStep  m_snrStep{ 3, 15, 1 };
+        StickyStep  m_snrStep{ SNR_GOOD, SNR_STRONG, 1 };
         StickyStep  m_levelStep{ -27, LEVEL_METER_RED_START_DBFS, 3, 3 };
 
         // flags to indicate when new EQ filters need to be designed

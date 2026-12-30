@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <memory>
 
+#include <wx/textctrl.h>
 #include <wx/dcbuffer.h>
 #include <wx/dcmemory.h>
 #include <wx/graphics.h>
@@ -287,6 +288,27 @@ void FlatToggleButton::SetSummary(const wxString& summary)
 #endif // defined(__WXMSW__)
 }
 
+void FlatToggleButton::ShowSummary(bool show)
+{
+    if (show != showsSummary_)
+    {
+        showsSummary_ = show;
+#if defined(__WXMSW__)
+        Refresh();
+#else
+        wxString name = GetLabel().BeforeFirst('\n');
+        SetLabel(show ? name + "\n" + wxControl::EscapeMnemonics(summary_) : name);
+#endif // defined(__WXMSW__)
+    }
+}
+
+int FlatToggleButton::GetCompactWidth() const
+{
+    constexpr int PADDING_DIP = 8;
+    int dot = dotColour_.IsOk() ? FromDIP(DOT_DIP + DOT_GAP_DIP) : 0;
+    return GetTextExtent(GetLabelText().BeforeFirst('\n')).x + dot + 2 * FromDIP(PADDING_DIP);
+}
+
 bool FlatToggleButton::TryBefore(wxEvent& event)
 {
     RefreshOnHover(this, event);
@@ -316,7 +338,7 @@ void FlatToggleButton::updateColours_()
 #if defined(__WXMSW__)
 bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, isLit_(), dotColour_, summary_);
+    DrawFlatButton(this, item, isLit_(), dotColour_, showsSummary_ ? summary_ : wxString());
     return true;
 }
 #endif // defined(__WXMSW__)
@@ -337,9 +359,34 @@ void CardBox::SetStatus(const wxString& status, const wxColour& colour)
     {
         status_ = status;
         statusColour_ = colour;
-        SetLabel(status.empty() ? title_ : title_ + ": " + status); // (also for screen readers)
-        Refresh();
+        showLabel_();
     }
+}
+
+void CardBox::SetLabel(const wxString& label)
+{
+    if (label != title_)
+    {
+        title_ = label;
+        showLabel_();
+    }
+}
+
+void CardBox::showLabel_()
+{
+#if defined(__WXMSW__)
+    // Windows draws its own frame and label right away otherwise, over what
+    // PaintForeground() drew. (Allowing it again shows a hidden window.)
+    bool shown = IsShown();
+    if (shown) ::SendMessage((HWND)GetHWND(), WM_SETREDRAW, FALSE, 0);
+#endif // defined(__WXMSW__)
+
+    wxStaticBox::SetLabel(status_.empty() ? title_ : title_ + ": " + status_); // (also for screen readers)
+
+#if defined(__WXMSW__)
+    if (shown) ::SendMessage((HWND)GetHWND(), WM_SETREDRAW, TRUE, 0);
+#endif // defined(__WXMSW__)
+    Refresh();
 }
 
 #if defined(__WXMSW__)
@@ -388,18 +435,82 @@ void FlatComboCtrl::onPaint_(wxPaintEvent&)
     constexpr int TEXT_LEFT_DIP = 6;
 
     wxAutoBufferedPaintDC dc(this);
-    DrawFlatCombo(dc, this, m_btnArea);
+    if (showsAsText_)
+    {
+        drawAsText_(dc);
+    }
+    else
+    {
+        DrawFlatCombo(dc, this, m_btnArea);
+    }
 
-    if (GetTextCtrl() == nullptr) // (which draws its own)
+    if (GetTextCtrl() == nullptr || !GetTextCtrl()->IsShown()) // (it draws its own)
     {
         wxRect textRect = m_tcArea;
         textRect.x += FromDIP(TEXT_LEFT_DIP);
         textRect.width -= FromDIP(TEXT_LEFT_DIP);
         wxDCClipper clip(dc, textRect);
         dc.SetFont(GetFont());
-        dc.SetTextForeground(IsEnabled() ? GetForegroundColour() : DarkTheme::disabledText());
+        dc.SetTextForeground(IsEnabled() || showsAsText_ ? GetForegroundColour() : DarkTheme::disabledText());
         dc.DrawLabel(GetValue(), textRect, static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxALIGN_CENTER_VERTICAL));
     }
+}
+
+void FlatComboCtrl::ShowAsText()
+{
+    showsAsText_ = true;
+    DarkTheme::apply(this, DarkTheme::card(), DarkTheme::text());
+
+    // (Whichever of the two the pointer or the focus is on.)
+    auto redraw = [this](wxEvent& event) {
+        Refresh();
+        event.Skip();
+    };
+    for (wxWindow* window : { static_cast<wxWindow*>(this), static_cast<wxWindow*>(GetTextCtrl()) })
+    {
+        if (window != nullptr)
+        {
+            window->Bind(wxEVT_ENTER_WINDOW, redraw);
+            window->Bind(wxEVT_LEAVE_WINDOW, redraw);
+            window->Bind(wxEVT_SET_FOCUS, redraw);
+            window->Bind(wxEVT_KILL_FOCUS, redraw);
+        }
+    }
+}
+
+bool FlatComboCtrl::Enable(bool enable)
+{
+    bool changed = wxComboCtrl::Enable(enable);
+    if (showsAsText_ && GetTextCtrl() != nullptr)
+    {
+        // Still there to be read when it can't be changed, which Windows
+        // would show in grey on grey.
+        GetTextCtrl()->Show(enable);
+        Refresh();
+    }
+    return changed;
+}
+
+void FlatComboCtrl::drawAsText_(wxDC& dc)
+{
+    constexpr int ARROW_DIP = 4;
+    constexpr int ARROW_WIDTH_DIP = 2;
+
+    wxWindow* focus = FindFocus();
+    bool isTypedIn = focus != nullptr && (focus == this || focus == GetTextCtrl());
+    bool isUnderPointer = IsEnabled() && GetClientRect().Contains(ScreenToClient(wxGetMousePosition()));
+
+    dc.SetPen(wxPen(isTypedIn ? DarkTheme::selectedBorder() : isUnderPointer ? DarkTheme::border() : DarkTheme::card()));
+    dc.SetBrush(wxBrush(DarkTheme::card()));
+    dc.DrawRectangle(GetClientSize());
+
+    int arrow = FromDIP(ARROW_DIP);
+    int middleX = m_btnArea.x + m_btnArea.width / 2;
+    int middleY = m_btnArea.y + m_btnArea.height / 2;
+    wxPoint points[] = { { middleX - arrow, middleY - arrow / 2 }, { middleX, middleY + arrow / 2 }, { middleX + arrow, middleY - arrow / 2 } };
+    dc.SetPen(wxPen(!IsEnabled() ? DarkTheme::disabledText() : isUnderPointer ? DarkTheme::text() : DarkTheme::mutedText(),
+                    FromDIP(ARROW_WIDTH_DIP)));
+    dc.DrawLines(WXSIZEOF(points), points);
 }
 
 void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea)
@@ -432,7 +543,26 @@ FlatGauge::FlatGauge(wxWindow* parent, int range, const wxSize& size)
     SetForegroundColour(DarkTheme::selectedBorder());
 }
 
+void FlatGauge::SetBlocks(int perBlock, int lower, int upper)
+{
+    perBlock_ = std::max(1, perBlock);
+    lower_ = lower;
+    upper_ = upper;
+    Refresh(false);
+}
+
 #if defined(__WXMSW__)
+namespace {
+
+// From one colour (0) to the other (1).
+wxColour blend(wxColour const& from, wxColour const& to, double amount)
+{
+    auto mix = [amount](unsigned char a, unsigned char b) { return static_cast<unsigned char>(a + (b - a) * amount); };
+    return wxColour(mix(from.Red(), to.Red()), mix(from.Green(), to.Green()), mix(from.Blue(), to.Blue()));
+}
+
+} // namespace
+
 void FlatGauge::SetValue(int value)
 {
     if (value != GetValue())
@@ -444,15 +574,31 @@ void FlatGauge::SetValue(int value)
 
 void FlatGauge::onPaint_(wxPaintEvent&)
 {
+    const wxColour weakest(0xe0, 0x4f, 0x3f);
+    const wxColour strongest(0x7d, 0xf5, 0x9f);
+    constexpr double NOT_REACHED = 0.2;
+
     wxAutoBufferedPaintDC dc(this);
     wxSize size = GetClientSize();
-    dc.SetPen(wxPen(DarkTheme::border()));
-    dc.SetBrush(wxBrush(DarkTheme::field()));
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(DarkTheme::card()));
     dc.DrawRectangle(size);
 
-    int inside = size.x - 2;
-    dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(wxBrush(GetForegroundColour()));
-    dc.DrawRectangle(1, 1, inside * GetValue() / std::max(1, GetRange()), size.y - 2);
+    int numBlocks = std::max(1, GetRange() / perBlock_);
+    int gap = FromDIP(2);
+    for (int block = 0; block < numBlocks; block++)
+    {
+        int from = block * perBlock_;
+        wxColour colour = from < lower_ ? blend(weakest, DarkTheme::warningText(), (double)from / lower_)
+            : from < upper_ ? DarkTheme::goodText() : strongest;
+        int left = block * (size.x + gap) / numBlocks;
+        int right = (block + 1) * (size.x + gap) / numBlocks - gap;
+        int lit = (right - left) * std::clamp(GetValue() - from, 0, perBlock_) / perBlock_;
+
+        dc.SetBrush(wxBrush(blend(DarkTheme::field(), colour, NOT_REACHED)));
+        dc.DrawRectangle(left, 0, right - left, size.y);
+        dc.SetBrush(wxBrush(colour));
+        dc.DrawRectangle(left, 0, lit, size.y);
+    }
 }
 #endif // defined(__WXMSW__)

@@ -262,6 +262,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
         CallAfter([=, this]()
         {
             SetSize(w, h);
+            fitWindow_();
         });
 
         // Show/hide callsign combo box based on reporting Status
