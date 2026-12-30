@@ -17,7 +17,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment ver
 set(PROJECT_NAME FreeDV)
 # HamDV's own version. (FreeDV GUI's, which it's based on, is in OnHelpAbout()
 # in src/ongui.cpp.)
-set(PROJECT_VERSION 3.1.3)
+set(PROJECT_VERSION 3.1.4)
 set(PROJECT_DESCRIPTION "HF Digital Voice for Radio Amateurs")
 set(PROJECT_HOMEPAGE_URL "https://freedv.org")
 

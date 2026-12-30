@@ -959,6 +959,13 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.1.4 December 2026
+
+1. Enhancements:
+    * "Auto level", "Level", "Range" and "Average" now work on the waterfall as well as the spectrum. With "Auto level" off, the waterfall's colors stay as they are, including after transmitting, and "Level" makes them brighter or darker.
+2. Bugfixes:
+    * Fix the waterfall turning white around gaps in the audio, e.g. from squelch.
+
 ## HamDV V3.1.3 December 2026
 
 1. Bugfixes:
