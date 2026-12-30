@@ -22,8 +22,8 @@ on:
       tier:
         description: 'Which jobs to run (see "scope")'
         type: choice
-        options: [full, pr]
-        default: full
+        options: [pr, full]
+        default: pr
       release:
         description: 'A version to share: no "dev", date or code in its name, and it doesn''t expire'
         type: boolean
