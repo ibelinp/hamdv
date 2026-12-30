@@ -555,7 +555,14 @@ class MainFrame : public TopFrame
 
         // The demodulator's tuning verdict for the spectrum and waterfall.
         MistuneState plotMistuneState_();
+
+        // Shows the waterfall as "Auto level" and "Level" are set.
+        void updateWaterfallLevel_();
 #endif
+
+        // Turns "Auto level" off, with the spectrum and waterfall staying as
+        // they are.
+        void holdPlotLevels_();
 
         int VoiceKeyerStartTx(void);
         

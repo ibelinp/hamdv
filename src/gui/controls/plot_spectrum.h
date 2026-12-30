@@ -51,6 +51,9 @@ class PlotSpectrum : public PlotPanel
         // spectrum every secs seconds: shiftDb is where autoScale is off.
         void setScale(bool autoScale, int shiftDb, int rangeDb, float secs);
 
+        // The shift that setScale() chooses by itself, or shiftDb if it hasn't yet.
+        int autoShiftDbOr(int shiftDb) const { return m_scale.shiftDbOr(shiftDb); }
+
         void setNumAveraging(int n) { m_numSampleAveraging = n; }
 
         // Label frequencies from the centre of the passband (-1.5k..+1.5k)

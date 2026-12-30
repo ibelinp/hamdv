@@ -701,11 +701,13 @@ void PlotWaterfall::advance(float secs)
 
     wxImage block(widthPx, numRows, true); // (black)
     unsigned char* out = block.GetData();
+    float rangeDb = rangeDb_();
+    float darkestDb = m_darkestDb.value_or(m_levels.darkestDb(rangeDb));
     for (auto row = m_rows.rbegin(); row != m_rows.rend(); ++row) // (The newest goes on top.)
     {
         for (float level : *row)
         {
-            auto const& color = m_colors[m_levels.intensity(level, m_contrast)];
+            auto const& color = m_colors[waterfallIntensity(level, darkestDb, rangeDb)];
             out = std::copy(color.begin(), color.end(), out);
         }
     }

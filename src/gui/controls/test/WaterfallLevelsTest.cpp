@@ -175,6 +175,30 @@ bool startsAfreshAfterTransmitting()
     return levels.noiseDb() > -35;
 }
 
+// With "Auto level" off, the darkest colour's level is held: that looks the
+// same at first, and then stays whatever the noise does.
+bool heldLevelLooksTheSame()
+{
+    WaterfallLevels levels;
+    float range = waterfallRangeDb(CONTRAST);
+    bool result = !levels.hasLevels() && !levels.hasLearned();
+    run(levels, -60, 0, 0, 0, 1);
+    result &= levels.hasLevels() && !levels.hasLearned();
+    run(levels, -60, 0, 0, 0, 9);
+    result &= levels.hasLearned();
+    float heldDb = levels.darkestDb(range);
+    for (float db = -80; db < 0; db += 1)
+    {
+        result &= waterfallIntensity(db, heldDb, range) == levels.intensity(db, CONTRAST);
+    }
+    int before = waterfallIntensity(-50, heldDb, range);
+    run(levels, -40, 0, 0, 0, 10);
+    result &= levels.intensity(-50, CONTRAST) < before && waterfallIntensity(-50, heldDb, range) == before;
+    result &= waterfallIntensity(-50, heldDb - 5, range) > before; // "Level" further right
+    result &= waterfallIntensity(-50, heldDb, range / 2) > before;    // "Range" further left
+    return result;
+}
+
 bool moreContrastIsBrighter()
 {
     WaterfallLevels levels;
@@ -216,6 +240,7 @@ int main()
     executeTestCase("noiseInANarrowFilterIsNotWhite", noiseInANarrowFilterIsNotWhite);
     executeTestCase("strongWideSignalIsNotWhite", strongWideSignalIsNotWhite);
     executeTestCase("startsAfreshAfterTransmitting", startsAfreshAfterTransmitting);
+    executeTestCase("heldLevelLooksTheSame", heldLevelLooksTheSame);
     executeTestCase("moreContrastIsBrighter", moreContrastIsBrighter);
     executeTestCase("oddInputStaysInRange", oddInputStaysInRange);
     return testResult();

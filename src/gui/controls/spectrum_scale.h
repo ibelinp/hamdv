@@ -96,6 +96,12 @@ public:
 
     float topDb() const { return topDb_; }
 
+    // The shift that shows the same, or shiftDb if there's been no audio.
+    int shiftDbOr(int shiftDb) const
+    {
+        return started_ ? std::clamp(-(int)std::lround(topDb_), SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT) : shiftDb;
+    }
+
 private:
     static constexpr float SILENCE_DB = -200.0f;
     static constexpr float BELOW_NOISE_DB = 10.0f;

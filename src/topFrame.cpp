@@ -884,9 +884,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
         return slider;
     };
     m_sliderSpectrumLevel = addSpectrumSlider(_("Level"), 0, SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT,
-        _("Moves the spectrum up or down. Turns Auto off."));
+        _("Moves the spectrum up or down, and makes the waterfall brighter or darker. Turns Auto off."));
     m_sliderSpectrumRange = addSpectrumSlider(_("Range"), SPECTRUM_DEFAULT_RANGE, SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE,
-        _("How many dB the spectrum shows. Further left makes weak signals stand out more."));
+        _("How many dB the spectrum and the waterfall's colors show. Further left makes weak signals stand out more."));
     wxStaticText* averageLabel = new wxStaticText(spectrumBox, wxID_ANY, _("Average"));
     averageLabel->SetForegroundColour(DarkTheme::text());
     spectrumGrid->Add(averageLabel, 0, centred);
@@ -895,7 +895,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     {
         wxString number = wxString::Format("%d", SPECTRUM_AVERAGES[index]);
         wxToggleButton* button = new FlatToggleButton(spectrumBox, number, DarkTheme::button());
-        button->SetToolTip(_("How many spectrums in a row to average. More makes a calmer line."));
+        button->SetToolTip(_("How many spectrums in a row to average. More makes a calmer line and a smoother waterfall."));
         button->SetMinSize(FromDIP(wxSize(24, -1)));
         button->SetName("main.btnSpectrumAverage" + number);
         averageSizer->Add(button, 1, index > 0 ? static_cast<int>(wxLEFT) : 0, gap / 2);
@@ -911,7 +911,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     spectrumGrid->Add(m_cboSpectrumColors, 1, expanded | static_cast<int>(wxBOTTOM), gap / 2);
     spectrumSizer->Add(spectrumGrid, 0, expanded | sides, gap);
     m_ckboxSpectrumAuto = new wxCheckBox(spectrumBox, wxID_ANY, _("Auto level"));
-    m_ckboxSpectrumAuto->SetToolTip(_("Keeps the noise near the bottom of the spectrum"));
+    m_ckboxSpectrumAuto->SetToolTip(_("Adjusts the spectrum and the waterfall's colors to the noise. Turned off, they stay as they are, and Level changes them."));
     DarkTheme::apply(m_ckboxSpectrumAuto, DarkTheme::card(), DarkTheme::text());
     spectrumSizer->Add(m_ckboxSpectrumAuto, 0, sides | static_cast<int>(wxBOTTOM), gap);
     rightSizer->Add(spectrumSizer, 0, expanded);

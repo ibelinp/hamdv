@@ -41,6 +41,15 @@ inline float waterfallRangeDb(int contrast)
     return WIDEST_DB + (NARROWEST_DB - WIDEST_DB) * amount;
 }
 
+// How bright to show a level, from 0 to 255, given the one that the darkest
+// colour stands for and how much further up the brightest one is.
+inline int waterfallIntensity(float db, float darkestDb, float rangeDb)
+{
+    float amount = (db - darkestDb) / rangeDb;
+    if (!(amount > 0.0f)) return 0; // (or not a number)
+    return (int)(std::min(amount, 1.0f) * 255.0f);
+}
+
 // Follows the level of the noise, for the colours to start from. (Starting
 // from the strongest signal instead turned everything else black whenever
 // there was a strong one.)
@@ -108,12 +117,23 @@ public:
         if (settlingSecs_ <= 0) learned_ = true;
     }
 
+    // Whether there's been any audio, and whether for long enough to tell the
+    // noise.
+    bool hasLevels() const { return quartileDb_ > SILENCE_DB; }
+    bool hasLearned() const { return hasLevels() && learned_; }
+
     // How bright to show a level, from 0 to 255.
     int intensity(float db, int contrast) const
     {
+        float range = waterfallRangeDb(contrast);
+        return waterfallIntensity(db, darkestDb(range), range);
+    }
+
+    // The level that the darkest colour stands for.
+    float darkestDb(float range) const
+    {
         // Whatever the noise was taken for, most of the band is never shown in
         // the very brightest colours, where nothing in it could be told apart.
-        float range = waterfallRangeDb(contrast);
         float darkest = std::max(noiseDb() - BELOW_NOISE_DB, quartileDb_ - MOST_OF_BAND_AMOUNT * range);
         if (narrowFilter_)
         {
@@ -121,10 +141,7 @@ public:
             darkest = std::min(darkest, quartileDb_ - NARROW_FILTER_AMOUNT * range);
         }
         // Nor is a strong signal, unless it's a narrow one.
-        darkest = std::max(darkest, mostOfLoudestDb_ - STRONG_SIGNAL_AMOUNT * range);
-        float amount = (db - darkest) / range;
-        if (!(amount > 0.0f)) return 0; // (or not a number)
-        return (int)(std::min(amount, 1.0f) * 255.0f);
+        return std::max(darkest, mostOfLoudestDb_ - STRONG_SIGNAL_AMOUNT * range);
     }
 
     float noiseDb() const { return quietestDb_ + aboveQuietestDb_; }

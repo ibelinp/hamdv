@@ -92,6 +92,19 @@ bool widerRangeShowsMoreAbove()
     return scale.topDb() >= before + 25;
 }
 
+// Turning "Auto level" off goes on from what it showed.
+bool shiftShowsTheSame()
+{
+    SpectrumScale scale;
+    bool result = scale.shiftDbOr(7) == 7; // (no audio yet)
+    run(scale, spectrum(-50), 10);
+    result &= -(float)scale.shiftDbOr(7) == scale.topDb();
+    SpectrumScale quiet;
+    run(quiet, spectrum(-150), 10);
+    result &= quiet.shiftDbOr(7) == SPECTRUM_MAX_SHIFT;
+    return result;
+}
+
 bool averagesTheLatest()
 {
     SpectrumAverage average;
@@ -123,6 +136,7 @@ int main()
     executeTestCase("steadyNoiseKeepsItStill", steadyNoiseKeepsItStill);
     executeTestCase("silenceChangesNothing", silenceChangesNothing);
     executeTestCase("widerRangeShowsMoreAbove", widerRangeShowsMoreAbove);
+    executeTestCase("shiftShowsTheSame", shiftShowsTheSame);
     executeTestCase("averagesTheLatest", averagesTheLatest);
     return testResult();
 }

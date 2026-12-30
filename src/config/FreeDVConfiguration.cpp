@@ -91,6 +91,7 @@ FreeDVConfiguration::FreeDVConfiguration()
         
     , waterfallColor("/Waterfall/Color", 3)
     , waterfallContrast("/Waterfall/Contrast", 50)
+    , waterfallDarkestDb("/Waterfall/DarkestDb", WATERFALL_DARKEST_NOT_SET)
     , statsResetTimeSecs("/Stats/ResetTime", 10)
         
     , currentSpectrumAveraging("/Plot/Spectrum/CurrentAveraging", 0)
@@ -122,6 +123,7 @@ FreeDVConfiguration::FreeDVConfiguration()
     voiceKeyerRepeats.setLimits(0, 100);
     statsResetTimeSecs.setLimits(0, 86400);
     txRxDelayMilliseconds.setLimits(0, 10000);
+    waterfallDarkestDb.setLimits(WATERFALL_DARKEST_NOT_SET, 200);
     spectrumShiftDb.setLimits(SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT);
     spectrumRangeDb.setLimits(SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE);
 }
@@ -225,6 +227,7 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     
     load_(config, waterfallColor);
     load_(config, waterfallContrast);
+    load_(config, waterfallDarkestDb);
     
     load_(config, statsResetTimeSecs);
     
@@ -317,6 +320,7 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     
     save_(config, waterfallColor);
     save_(config, waterfallContrast);
+    save_(config, waterfallDarkestDb);
     
     save_(config, statsResetTimeSecs);
     

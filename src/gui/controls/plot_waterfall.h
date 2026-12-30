@@ -23,11 +23,13 @@
 
 #include <chrono>
 #include <deque>
+#include <optional>
 #include <vector>
 #include <wx/graphics.h>
 
 #include "plot.h"
 #include "../../defines.h"
+#include "spectrum_scale.h"
 #include "waterfall_colors.h"
 #include "waterfall_levels.h"
 #include "waterfall_pacer.h"
@@ -80,6 +82,26 @@ class PlotWaterfall : public PlotPanel
         // From 0 to 100 (see waterfallRangeDb()).
         void setContrast(int contrast) { m_contrast = contrast; }
 
+        // The spectrum's range in dB, which makes the colours' range wider or
+        // narrower along with it.
+        void setSpectrumRange(int rangeDb) { m_spectrumRangeDb = rangeDb; }
+
+        // How many spectrums the spectrum averages (see SPECTRUM_AVERAGES).
+        void setNumAveraging(int numSpectrums) { m_spectrum.setNumAveraging(numSpectrums); }
+
+        // The level in dB that the darkest colour stands for, or none to choose
+        // it by the noise.
+        void setDarkestDb(std::optional<float> darkestDb) { m_darkestDb = darkestDb; }
+
+        // The one chosen by the noise, if there's been any audio.
+        std::optional<float> autoDarkestDb() const
+        {
+            return m_levels.hasLevels() ? std::optional<float>(m_levels.darkestDb(rangeDb_())) : std::nullopt;
+        }
+
+        // Whether that has had the time to settle.
+        bool autoDarkestSettled() const { return m_levels.hasLearned(); }
+
         // Label frequencies from the centre of the passband (-1.5k..+1.5k)
         // rather than across it (0..3k): with centre frequencies shown.
         void setCentredLabels(bool centred);
@@ -100,13 +122,17 @@ class PlotWaterfall : public PlotPanel
         virtual bool repaintAll_(wxPaintEvent& evt) override;
 
     private:
+        float rangeDb_() const { return waterfallRangeDb(m_contrast) * (float)m_spectrumRangeDb / (float)SPECTRUM_DEFAULT_RANGE; }
+
         float*      m_magDb;
         std::chrono::steady_clock::time_point m_lastAdvance;
         WaterfallPacer m_pacer;
         float       m_rxFreq;
         bool        m_graticule;
         WaterfallLevels m_levels;
+        std::optional<float> m_darkestDb;
         int         m_contrast;
+        int         m_spectrumRangeDb = SPECTRUM_DEFAULT_RANGE;
         int         m_colour;
         WaterfallColors m_colors;
         int         m_modem_stats_max_f_hz;

@@ -20,6 +20,7 @@
 #ifndef WATERFALL_SPECTRUM_H
 #define WATERFALL_SPECTRUM_H
 
+#include <algorithm>
 #include <cstddef>
 #include <vector>
 
@@ -71,6 +72,10 @@ public:
     // strong as there, and noise is 3 dB weaker.
     void takeRows(int numRows, float rowsPerSec, int numPixels, float maxFHertz, std::vector<std::vector<float>>& rows);
 
+    // How many spectrums the spectrum above the waterfall averages (at least 1).
+    // More makes for smoother rows here too.
+    void setNumAveraging(int numSpectrums) { averagingSecs_ = AVERAGING_SECS * 0.5f * (float)(std::max(numSpectrums, 1) + 1); }
+
     // The spectrum up to the last row, averaged for longer, for the colours to
     // follow (see WaterfallLevels): NUM_BINS levels in dB, from 0 Hz to half
     // of SAMPLES_PER_SEC. It rises about as quickly as the rows do and falls
@@ -95,6 +100,8 @@ private:
     std::size_t numSinceSilence_ = 0; // samples (at most WINDOW_SAMPLES)
     std::size_t numAveraged_ = 0;     // samples in slowPower_
     std::vector<float> slowLevels_;
+
+    float averagingSecs_ = AVERAGING_SECS;
 
     // The last WINDOW_SAMPLES already shown, then the ones still to be.
     std::vector<float> audio_;

@@ -1689,11 +1689,14 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_panelSpectrum->SetName("main.plotSpectrum");
 
     m_ckboxSpectrumAuto->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
-        wxGetApp().appConfiguration.spectrumAutoScale = m_ckboxSpectrumAuto->GetValue();
+        if (m_ckboxSpectrumAuto->GetValue()) wxGetApp().appConfiguration.spectrumAutoScale = true;
+        else holdPlotLevels_();
     });
     m_sliderSpectrumLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
-        wxGetApp().appConfiguration.spectrumShiftDb = m_sliderSpectrumLevel->GetValue();
-        wxGetApp().appConfiguration.spectrumAutoScale = false;
+        int shiftDb = m_sliderSpectrumLevel->GetValue();
+        holdPlotLevels_();
+        wxGetApp().appConfiguration.spectrumShiftDb = shiftDb;
+        m_sliderSpectrumLevel->SetValue(shiftDb);
         m_ckboxSpectrumAuto->SetValue(false);
     });
     m_sliderSpectrumRange->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
@@ -2225,6 +2228,20 @@ int MainFrame::getIdealStationsHeardColumnLength_(int col)
     return curColWidth;
 }
 
+void MainFrame::holdPlotLevels_()
+{
+    auto& config = wxGetApp().appConfiguration;
+    if (!config.spectrumAutoScale) return;
+
+    int shiftDb = m_panelSpectrum->autoShiftDbOr(config.spectrumShiftDb);
+    config.spectrumShiftDb = shiftDb;
+    config.waterfallDarkestDb = m_panelWaterfall->autoDarkestSettled()
+        ? (int)std::lround(*m_panelWaterfall->autoDarkestDb()) + shiftDb
+        : FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET;
+    config.spectrumAutoScale = false;
+    m_sliderSpectrumLevel->SetValue(shiftDb);
+}
+
 #ifdef _USE_TIMER
 
 // The demodulator only reports how far off the signal is while its RX chain
@@ -2249,6 +2266,29 @@ MistuneState MainFrame::plotMistuneState_()
     }
     return freedvInterface.getMistuneState();
 }
+
+void MainFrame::updateWaterfallLevel_()
+{
+    auto& config = wxGetApp().appConfiguration;
+    if (config.spectrumAutoScale)
+    {
+        m_panelWaterfall->setDarkestDb(std::nullopt);
+        return;
+    }
+
+    // Turned off before there was any audio to go by (or by an earlier version,
+    // where it was for the spectrum only): once the noise is known, that's it.
+    int shiftDb = config.spectrumShiftDb;
+    if (config.waterfallDarkestDb == FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET && m_panelWaterfall->autoDarkestSettled())
+    {
+        config.waterfallDarkestDb = (int)std::lround(*m_panelWaterfall->autoDarkestDb()) + shiftDb;
+    }
+
+    int darkestDb = config.waterfallDarkestDb;
+    if (darkestDb == FreeDVConfiguration::WATERFALL_DARKEST_NOT_SET) m_panelWaterfall->setDarkestDb(std::nullopt);
+    else m_panelWaterfall->setDarkestDb((float)(darkestDb - shiftDb));
+}
+
 //----------------------------------------------------------------
 // OnTimer()
 //
@@ -2321,6 +2361,10 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
           m_panelWaterfall->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
           m_panelWaterfall->setColor(wxGetApp().appConfiguration.waterfallColor);
           m_panelWaterfall->setContrast(wxGetApp().appConfiguration.waterfallContrast);
+          m_panelWaterfall->setSpectrumRange(wxGetApp().appConfiguration.spectrumRangeDb);
+          m_panelWaterfall->setNumAveraging(SPECTRUM_AVERAGES[(std::size_t)std::clamp(
+              wxGetApp().appConfiguration.currentSpectrumAveraging.get(), 0, (int)SPECTRUM_AVERAGES.size() - 1)]);
+          updateWaterfallLevel_();
           m_panelWaterfall->setMistuneState(plotMistuneState_());
           m_panelWaterfall->setSync(syncState ? true : false);
           m_panelWaterfall->advance();
@@ -2333,6 +2377,12 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
           m_panelSpectrum->setScale(
               wxGetApp().appConfiguration.spectrumAutoScale, wxGetApp().appConfiguration.spectrumShiftDb,
               wxGetApp().appConfiguration.spectrumRangeDb, DT);
+          if (wxGetApp().appConfiguration.spectrumAutoScale)
+          {
+              // For it to be moved from what's shown.
+              int shiftDb = m_panelSpectrum->autoShiftDbOr(m_sliderSpectrumLevel->GetValue());
+              if (shiftDb != m_sliderSpectrumLevel->GetValue()) m_sliderSpectrumLevel->SetValue(shiftDb);
+          }
           m_panelSpectrum->setNumAveraging(SPECTRUM_AVERAGES[(std::size_t)std::clamp(
               wxGetApp().appConfiguration.currentSpectrumAveraging.get(), 0, (int)SPECTRUM_AVERAGES.size() - 1)]);
           m_panelSpectrum->addOffset(freedvInterface.getCurrentRxModemOffset());

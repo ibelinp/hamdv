@@ -135,7 +135,9 @@ float WaterfallSpectrum::slowAveragingAmount_(const float* audio, std::size_t nu
     // Nor does audio that starts all of a sudden, which is a click at every
     // frequency, until that's no longer part of it. It's better than nothing
     // for the very first rows, though.
-    float amount = averagingAmount(numNew, SLOW_AVERAGING_SECS);
+    // (Always slower than the rows, but no more than needed: until it has
+    // followed audio that got quieter, that's black.)
+    float amount = averagingAmount(numNew, averagingSecs_ + SLOW_AVERAGING_SECS - AVERAGING_SECS);
     numSinceSilence_ = std::min(numSinceSilence_ + numNew, (std::size_t)WINDOW_SAMPLES);
     if (numSinceSilence_ < WINDOW_SAMPLES) return numAveraged_ == 0 ? amount : 0.0f;
 
@@ -153,7 +155,7 @@ void WaterfallSpectrum::computeRow_(std::size_t end, std::size_t numNew, int num
     }
     kiss_fftr(fft_, fftIn_.data(), fftOut_.data());
 
-    float amount = averagingAmount(numNew, AVERAGING_SECS);
+    float amount = averagingAmount(numNew, averagingSecs_);
     float slowAmount = slowAveragingAmount_(audio, numNew);
     for (int bin = 0; bin < NUM_BINS; bin++)
     {

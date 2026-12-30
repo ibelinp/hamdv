@@ -14,7 +14,9 @@ needs.
 """
 
 import array
+import contextlib
 import os
+import random
 import sys
 import tempfile
 import time
@@ -323,6 +325,85 @@ def test_spectrum_averaging():
                             averaging, "Averaging saved")
 
 
+def write_noise(path, amplitude, seconds=30, rate=8000):
+    """Creates a 16 bit WAV file of noise, as from a radio."""
+    source = random.Random(1)
+    samples = array.array("h", (source.randint(-amplitude, amplitude) for _ in range(rate * seconds)))
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes(samples.tobytes())
+
+
+@contextlib.contextmanager
+def noise(app, amplitude):
+    """Has FreeDV hear noise in place of the radio for the duration of a
+    "with" block. (From a file, for how loud it is not to depend on the audio
+    devices' own volume.)"""
+    with tempfile.TemporaryDirectory(prefix="freedvtest-audio-") as folder:
+        path = os.path.join(folder, "noise.wav")
+        write_noise(path, amplitude)
+        app.choose_next_path(path, loop=True)
+        app.menu("Tools/Start Play File - From Radio...")
+        try:
+            yield
+        finally:
+            app.menu("Tools/Stop Play File - From Radio...")
+            app.path_dialogs(clear=True)
+
+
+def test_auto_level():
+    """"Auto level" and "Level", which the spectrum and waterfall share: Level
+    follows along while it's on, and nothing moves by itself once it's off."""
+    auto, level = "main.ckboxSpectrumAuto", "main.sliderSpectrumLevel"
+    not_set = -1000
+    with audio_devices():
+        with freedvtest.start(settings=settings()) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            show(app, "Waterfall")
+            check_equal(app.get(auto)["value"], True, "Auto level to begin with")
+            with noise(app, 1000):
+                time.sleep(8)
+                quiet = app.get(level)["value"]
+                app.set_value(auto, False)
+                check_equal(app.get(level)["value"], quiet, "Level after turning Auto level off")
+            with noise(app, 20000):
+                time.sleep(8)
+                check_equal(app.get(level)["value"], quiet, "Level held while the noise got louder")
+
+                # Back on, it follows the noise again, until Level is moved.
+                app.set_value(auto, True)
+                app.wait_until(lambda: app.get(level)["value"] < quiet - 10, description="Level to follow the noise")
+                loud = app.get(level)["value"]
+                app.set_value(level, loud + 7)
+                check_equal(app.get(auto)["value"], False, "Auto level after moving Level")
+                time.sleep(1)
+                check_equal(app.get(level)["value"], loud + 7, "Level chosen")
+            stop_modem(app)
+            quit_and_check_log(app)
+            saved = freedvtest.read_config(app.config_path)
+            check_equal(int(saved["/Plot/Spectrum/AutoScale"]), 0, "Auto level saved")
+            check_equal(int(saved["/Plot/Spectrum/ShiftDb"]), loud + 7, "Level saved")
+            darkest = int(saved["/Waterfall/DarkestDb"])
+            check(darkest != not_set, "The waterfall's level wasn't saved")
+
+        # Turned off by an earlier version, which had nothing to save for the
+        # waterfall: that's as it is once there's noise to go by.
+        with freedvtest.start(settings=settings(Plot__Spectrum__AutoScale=False, Plot__Spectrum__ShiftDb=5)) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            show(app, "Waterfall")
+            with noise(app, 1000):
+                time.sleep(8)
+            check_equal(app.get(level)["value"], 5, "Level as it was saved")
+            stop_modem(app)
+            quit_and_check_log(app)
+            check(int(freedvtest.read_config(app.config_path)["/Waterfall/DarkestDb"]) != not_set,
+                  "The waterfall's level wasn't saved")
+
+
 def test_sized_plots():
     """The plots at window sizes where they have to fit fewer pixels' worth
     into the space they're given: shorter waterfall columns, and a narrow
@@ -480,6 +561,7 @@ SCENARIOS = {
     "waterfall_colours": test_waterfall_colours,
     "tuned_away": test_tuned_away,
     "spectrum_averaging": test_spectrum_averaging,
+    "auto_level": test_auto_level,
     "translated_layout": test_translated_layout,
     "sized_plots": test_sized_plots,
     "drawing": test_drawing,

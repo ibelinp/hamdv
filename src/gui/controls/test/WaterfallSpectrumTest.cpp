@@ -260,6 +260,38 @@ std::vector<short> wideSignal(float secs)
     return std::vector<short>(sum.begin(), sum.end());
 }
 
+// "Average": more of it makes noise smoother, and just as bright.
+bool averagingMakesNoiseSmoother()
+{
+    bool result = true;
+    float lastSpread = 1000;
+    for (int numSpectrums : { 1, 2, 4, 8 })
+    {
+        WaterfallSpectrum spectrum;
+        spectrum.setNumAveraging(numSpectrums);
+        Rows rows;
+        float sum = 0;
+        float squares = 0;
+        int count = 0;
+        for (int second = 0; second < 20; second++)
+        {
+            show(spectrum, noise(200, 1), 40, WIDTH, rows);
+            if (second < 5) continue; // (for the average to fill up)
+            for (int i = 200; i < 1000; i++, count++)
+            {
+                float level = rows.back()[i];
+                sum += level;
+                squares += level * level;
+            }
+        }
+        float mean = sum / (float)count;
+        float spread = std::sqrt(squares / (float)count - mean * mean);
+        result &= spread < 0.9f * lastSpread;
+        lastSpread = spread;
+    }
+    return result;
+}
+
 // Another station, nearly as wide as the band, may answer as soon as we stop
 // transmitting. That isn't to be taken for the noise.
 bool transmittingChangesNoColours()
@@ -311,6 +343,7 @@ int main()
     executeTestCase("oddSizesAreHarmless", oddSizesAreHarmless);
     executeTestCase("gapsAreNotWhite", gapsAreNotWhite);
     executeTestCase("completeSilenceKeepsTheLevels", completeSilenceKeepsTheLevels);
+    executeTestCase("averagingMakesNoiseSmoother", averagingMakesNoiseSmoother);
     executeTestCase("transmittingChangesNoColours", transmittingChangesNoColours);
     return testResult();
 }
