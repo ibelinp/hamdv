@@ -959,6 +959,15 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.1.2 December 2026
+
+1. Enhancements:
+    * The spectrum has your chosen colors before the modem is started, too.
+    * macOS: Buttons and SNR bar drawn as on Windows, with the mode buttons as tall as the radio frequency.
+2. Bugfixes:
+    * Fix the waterfall turning white when the radio's filter is set narrow, or with strong wide signals.
+    * macOS: Fix the radio frequency and mode names being cut off, and controls overlapping in a new window.
+
 ## HamDV V3.1.1 December 2026
 
 1. Enhancements:
