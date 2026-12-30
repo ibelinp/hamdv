@@ -31,7 +31,8 @@ public:
     explicit ModeButtons(wxWindow* parent);
 
     void Clear();
-    void Append(const wxString& label, void* clientData);
+    // color is of the dot in front of the name, and summary goes below it.
+    void Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color);
     unsigned int GetCount() const { return modes_.size(); }
     void* GetClientData(unsigned int index) const { return modes_.at(index).clientData; }
     int GetSelection() const { return selection_; }

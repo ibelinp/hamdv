@@ -29,6 +29,8 @@ namespace DarkTheme
     inline wxColour text()           { return wxColour(0xe6, 0xeb, 0xf2); }
     inline wxColour mutedText()      { return wxColour(0x94, 0xa1, 0xb3); }
     inline wxColour disabledText()   { return wxColour(0x66, 0x71, 0x80); }
+    inline wxColour goodText()       { return wxColour(0x3d, 0xd6, 0x7a); }
+    inline wxColour warningText()    { return wxColour(0xf0, 0xb4, 0x3c); }
     inline wxColour errorText()      { return wxColour(0xff, 0x6b, 0x6b); }
 
     inline wxColour button()         { return wxColour(0x26, 0x2f, 0x3c); }

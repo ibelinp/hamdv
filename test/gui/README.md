@@ -33,6 +33,7 @@ folder to run CTest in (Windows, where FreeDV is cross-compiled elsewhere):
 ```sh
 python run_tests.py --retries 1 --exclude reporter:live_view --logs logs
 python run_tests.py settings main_window:transmit
+python run_tests.py --share 1/4   # a quarter of them; 2/4 and so on run the rest
 ```
 
 It runs each scenario in a process of its own, says which passed, were
@@ -224,7 +225,8 @@ of a scenario can't be done, that part is left out and the rest still runs.
 - **Windows** (`cmake-windows.yml`): `build-unit-tests` also builds FreeDV for
   testing (x86_64) and stashes it with `rigctld.exe`. The `gui-tests` job
   installs VAC Lite and VB-Cable (`setup-windows-audio-drivers`) and runs
-  `run_tests.py` with one retry.
+  `run_tests.py` with one retry, a quarter of the scenarios on each of four
+  machines.
 
 Pull requests get one configuration per platform: on Linux, ubuntu-26.04
 without sanitizers; on macOS, without sanitizers; on Windows, x86_64. The rest

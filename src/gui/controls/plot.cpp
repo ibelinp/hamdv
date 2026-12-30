@@ -29,8 +29,12 @@
 #include <wx/msw/wrapwin.h>
 #endif // defined(_WIN32)
 
+#include <algorithm>
+#include <cmath>
+
 #include "defines.h"
 
+#include "DarkTheme.h"
 #include "plot.h"
 
 #if defined(__APPLE__)
@@ -73,11 +77,22 @@ PlotPanel::PlotPanel(wxWindow* parent, const char* plotName) : wxPanel(parent, w
     mistuneState_       = MistuneState::UNKNOWN;
     passbandLowHz_      = 0;
     passbandHighHz_     = 0;
+    hasReadout_         = false;
+    pointer_            = wxDefaultPosition;
     m_penShortDash      = wxPen(wxColor(0xA0, 0xA0, 0xA0), 1, wxPENSTYLE_SHORT_DASH);
     m_penDotDash        = wxPen(wxColor(0xD0, 0xD0, 0xD0), 1, wxPENSTYLE_DOT_DASH);
     m_penSolid          = wxPen(wxColor(0x00, 0x00, 0x00), 1, wxPENSTYLE_SOLID);
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     m_label_size = 10.0;
+
+    Bind(wxEVT_LEAVE_WINDOW, [this](wxMouseEvent& event) {
+        if (hasReadout_)
+        {
+            pointer_ = wxDefaultPosition;
+            refreshData();
+        }
+        event.Skip();
+    });
 
 #if defined(__APPLE__)
     GivePlotOwnLayer(this);
@@ -89,7 +104,12 @@ PlotPanel::PlotPanel(wxWindow* parent, const char* plotName) : wxPanel(parent, w
 //-------------------------------------------------------------------------
 void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0)
 {
-    float verticalBarLength = PLOT_BORDER + YBOTTOM_TEXT_OFFSET + 5;
+    constexpr int LINE_WIDTH = 5;
+    constexpr int SYMBOL_DISTANCE = 22; // clear of the frequency above the line
+
+    // Below the frequencies, down to the plot itself.
+    float top = PLOT_BORDER + YBOTTOM_OFFSET - 2 * YBOTTOM_TEXT_OFFSET;
+    float bottom = PLOT_BORDER + YBOTTOM_OFFSET;
 
     float sum = 0.0;
     for (auto& f : rxOffsets_)
@@ -99,10 +119,10 @@ void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, flo
     float averageOffset = rxOffsets_.size() == 0 ? 0 : sum / rxOffsets_.size();
 
     // get average offset and draw sync tuning line
-    ctx->SetPen(wxPen(sync_ ? GREEN_COLOR : ORANGE_COLOR, 3));
+    ctx->SetPen(wxPen(sync_ ? GREEN_COLOR : ORANGE_COLOR, LINE_WIDTH));
     int x = (rxFreqHz + averageOffset) * freqHzToPx;
     x += dataX0;
-    ctx->StrokeLine(x, 0, x, verticalBarLength);
+    ctx->StrokeLine(x, top, x, bottom);
 
     // If too high/low, draw the respective symbol next to the tuning line.
     wxString tuneSymbol;
@@ -116,7 +136,7 @@ void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, flo
             break;
         case MistuneState::TOO_LOW:
             tuneSymbol = "<<<";
-            x += 10;
+            x += SYMBOL_DISTANCE;
             break;
         default:
             break;
@@ -135,36 +155,85 @@ void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, flo
             wxDouble descent = 0;
             wxDouble externalLeading = 0;
             ctx->GetTextExtent(tuneSymbol, &width, &height, &descent, &externalLeading);
-            x -= 10 + width;
+            x -= SYMBOL_DISTANCE + width;
         }
 
         ctx->DrawText(tuneSymbol, x, 0);
     }
 
     // red rx tuning line
-    ctx->SetPen(wxPen(RED_COLOR, 3));
+    ctx->SetPen(wxPen(RED_COLOR, LINE_WIDTH));
     x = rxFreqHz * freqHzToPx;
     x += dataX0;
-    ctx->StrokeLine(x, 0, x, 2 * verticalBarLength / 3);
+    ctx->StrokeLine(x, top, x, top + (bottom - top) / 2);
 }
 
 //-------------------------------------------------------------------------
 // drawPassband_()
 //-------------------------------------------------------------------------
-void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0, int y0, int y1)
+void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data)
 {
+    constexpr int DIMMED_ALPHA = 110;
+    constexpr int LINE_WIDTH = 2;
+
     if (passbandHighHz_ <= passbandLowHz_) return;
 
     float shift = rxFreqHz == 0 ? 0 : rxFreqHz - FDMDV_FCENTRE;
-    ctx->SetPen(wxPen(LIGHT_BLUE_COLOR, 2, wxPENSTYLE_SHORT_DASH));
-    for (float edge : { passbandLowHz_ + shift, passbandHighHz_ + shift })
+    auto toX = [&](float freqHz) { return std::clamp((int)(freqHz * freqHzToPx), 0, data.width); };
+    int low = toX(passbandLowHz_ + shift);
+    int high = toX(passbandHighHz_ + shift);
+
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    ctx->SetBrush(wxBrush(wxColour(0, 0, 0, DIMMED_ALPHA)));
+    if (low > 0) ctx->DrawRectangle(data.x, data.y, low, data.height);
+    if (high < data.width) ctx->DrawRectangle(data.x + high, data.y, data.width - high, data.height);
+
+    ctx->SetPen(wxPen(passbandColour_, LINE_WIDTH));
+    for (int edge : { low, high })
     {
-        if (edge > MIN_F_HZ && edge < MAX_F_HZ)
+        if (edge > 0 && edge < data.width)
         {
-            int x = edge * freqHzToPx + dataX0;
-            ctx->StrokeLine(x, y0, x, y1);
+            ctx->StrokeLine(data.x + edge, data.y, data.x + edge, data.y + data.height);
         }
     }
+}
+
+//-------------------------------------------------------------------------
+// drawReadout_()
+//-------------------------------------------------------------------------
+void PlotPanel::drawReadout_(wxGraphicsContext* ctx, float freqHzToPx, wxRect const& data, float zeroHz, wxString const& details)
+{
+    constexpr int ROUNDED_TO_HZ = 10;
+    constexpr int DISTANCE_DIP = 14;
+    constexpr int PADDING_DIP = 6;
+    constexpr int CORNER_DIP = 4;
+
+    if (!data.Contains(pointer_)) return;
+
+    int freqHz = (int)std::lround(((pointer_.x - data.x) / freqHzToPx - zeroHz) / ROUNDED_TO_HZ) * ROUNDED_TO_HZ;
+    wxString text = wxString::Format("%d Hz, ", freqHz) + details;
+
+    ctx->SetPen(wxPen(wxColour(255, 255, 255, 120), 1));
+    ctx->StrokeLine(pointer_.x, data.y, pointer_.x, data.y + data.height);
+
+    ctx->SetFont(ctx->CreateFont(GetFont(), DarkTheme::text()));
+    double textWidth = 0, textHeight = 0;
+    ctx->GetTextExtent(text, &textWidth, &textHeight);
+    double width = textWidth + 2 * FromDIP(PADDING_DIP);
+    double height = textHeight + FromDIP(PADDING_DIP);
+
+    // On the other side of the pointer where there's no room.
+    double left = pointer_.x + FromDIP(DISTANCE_DIP);
+    double top = pointer_.y + FromDIP(DISTANCE_DIP);
+    if (left + width > data.x + data.width) left = pointer_.x - FromDIP(DISTANCE_DIP) - width;
+    if (top + height > data.y + data.height) top = pointer_.y - FromDIP(DISTANCE_DIP) - height;
+    left = std::max(left, (double)data.x);
+    top = std::max(top, (double)data.y);
+
+    ctx->SetPen(wxPen(DarkTheme::border(), 1));
+    ctx->SetBrush(wxBrush(DarkTheme::card()));
+    ctx->DrawRoundedRectangle(left, top, width, height, FromDIP(CORNER_DIP));
+    ctx->DrawText(text, left + FromDIP(PADDING_DIP), top + (height - textHeight) / 2);
 }
 
 //-------------------------------------------------------------------------
@@ -193,9 +262,13 @@ void PlotPanel::OnShow(wxShowEvent&)
 //-------------------------------------------------------------------------
 // OnMouseMove()
 //-------------------------------------------------------------------------
-void PlotPanel::OnMouseMove(wxMouseEvent&)
+void PlotPanel::OnMouseMove(wxMouseEvent& event)
 {
-    // Default implementation is empty.
+    if (hasReadout_)
+    {
+        pointer_ = event.GetPosition();
+        refreshData();
+    }
 }
 
 //-------------------------------------------------------------------------

@@ -31,6 +31,17 @@
 
 namespace
 {
+    constexpr int DOT_DIP = 9;
+    constexpr int DOT_GAP_DIP = 7;
+    constexpr double SUMMARY_SCALE = 0.92;
+
+    void DrawDot(wxGraphicsContext& context, wxColour const& colour, double x, double y, double size)
+    {
+        context.SetPen(*wxTRANSPARENT_PEN);
+        context.SetBrush(wxBrush(colour));
+        context.DrawEllipse(x, y, size, size);
+    }
+
 #if defined(__WXMSW__)
     // Whether Windows is showing keyboard cues (focus, underlined letters):
     // it doesn't until the keyboard's used.
@@ -56,7 +67,8 @@ namespace
             wxColour::AlphaBlend(colour.Blue(), card.Blue(), SHARE));
     }
 
-    void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit)
+    void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit,
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString())
     {
         constexpr int PRESSED_LIGHTNESS = 85;
         constexpr int HOVER_LIGHTNESS = 112;
@@ -88,6 +100,39 @@ namespace
         wxColour outline = showsFocus ? DarkTheme::text() :
             isEnabled && isLit ? DarkTheme::selectedBorder() : DarkTheme::border();
 
+        wxString text;
+        int accelerator = wxControl::FindAccelIndex(button->GetLabel(), &text);
+        if (!ShowsCue(button, UISF_HIDEACCEL))
+        {
+            accelerator = wxNOT_FOUND;
+        }
+
+        // With a second line, the two are centred together.
+        wxRect textRect(size);
+        wxRect summaryRect(size);
+        wxFont summaryFont = button->GetFont().GetBaseFont().Scaled(SUMMARY_SCALE);
+        if (!summary.empty())
+        {
+            int summaryHeight = 0;
+            button->GetTextExtent(summary, nullptr, &summaryHeight, nullptr, nullptr, &summaryFont);
+            int labelHeight = button->GetTextExtent(text).y;
+            textRect.y = (size.y - labelHeight - summaryHeight) / 2;
+            textRect.height = labelHeight;
+            summaryRect.y = textRect.y + labelHeight;
+            summaryRect.height = summaryHeight;
+        }
+
+        // So are the dot and the label.
+        double dotLeft = 0;
+        double dotSize = button->FromDIP(DOT_DIP);
+        if (dotColour.IsOk())
+        {
+            int dotSpace = button->FromDIP(DOT_DIP + DOT_GAP_DIP);
+            dotLeft = std::max(0.0, (size.x - dotSpace - button->GetTextExtent(text).x) / 2.0);
+            textRect.x += dotSpace;
+            textRect.width -= dotSpace;
+        }
+
         // Drawn off screen first, so it doesn't flicker.
         wxBitmap bitmap(size);
         wxMemoryDC dc(bitmap);
@@ -100,19 +145,23 @@ namespace
                 context->SetPen(wxPen(outline));
                 context->SetBrush(wxBrush(fill));
                 context->DrawRoundedRectangle(0.5, 0.5, size.x - 2, size.y - 2, button->FromDIP((int)CORNER_DIP));
+                if (dotColour.IsOk())
+                {
+                    DrawDot(*context, isEnabled ? dotColour : DisabledColour(dotColour), dotLeft, textRect.y + (textRect.height - dotSize) / 2, dotSize);
+                }
             }
         }
 
-        wxString text;
-        int accelerator = wxControl::FindAccelIndex(button->GetLabel(), &text);
-        if (!ShowsCue(button, UISF_HIDEACCEL))
-        {
-            accelerator = wxNOT_FOUND;
-        }
         dc.SetFont(button->GetFont());
         dc.SetTextForeground(isEnabled ? button->GetForegroundColour() :
             button->GetBackgroundColour() == DarkTheme::button() ? DarkTheme::disabledText() : DarkTheme::mutedText());
-        dc.DrawLabel(text, wxRect(size), wxALIGN_CENTRE, accelerator);
+        dc.DrawLabel(text, textRect, wxALIGN_CENTRE, accelerator);
+        if (!summary.empty())
+        {
+            dc.SetFont(summaryFont);
+            dc.SetTextForeground(!isEnabled ? DarkTheme::disabledText() : isLit ? DarkTheme::text() : DarkTheme::mutedText());
+            dc.DrawLabel(summary, summaryRect, wxALIGN_CENTRE);
+        }
 
         wxDCTemp target((WXHDC)drawItem->hDC, size);
         target.Blit(0, 0, size.x, size.y, &dc, 0, 0);
@@ -145,8 +194,8 @@ namespace
 //-------------------------------------------------------------------------
 // FlatButton
 //-------------------------------------------------------------------------
-FlatButton::FlatButton(wxWindow* parent, const wxString& label, long style)
-    : wxButton(parent, wxID_ANY, label, wxDefaultPosition, wxDefaultSize, style)
+FlatButton::FlatButton(wxWindow* parent, const wxString& label, long style, wxWindowID id)
+    : wxButton(parent, id, label, wxDefaultPosition, wxDefaultSize, style)
 {
     wxButton::SetBackgroundColour(DarkTheme::button());
     SetTextColour<wxButton>(this, DarkTheme::text());
@@ -161,7 +210,7 @@ bool FlatButton::TryBefore(wxEvent& event)
 #if defined(__WXMSW__)
 bool FlatButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, false);
+    DrawFlatButton(this, item, GetBackgroundColour() == DarkTheme::selected());
     return true;
 }
 #endif // defined(__WXMSW__)
@@ -197,6 +246,47 @@ void FlatToggleButton::SetValue(bool value)
     updateColours_();
 }
 
+void FlatToggleButton::SetDot(const wxColour& colour)
+{
+    dotColour_ = colour;
+#if defined(__WXMSW__)
+    // (Room for it, which the button itself doesn't know about.)
+    wxSize size = GetMinSize();
+    size.x = std::max(size.x, GetBestSize().x + FromDIP(DOT_DIP + DOT_GAP_DIP));
+    SetMinSize(size);
+    Refresh();
+#else
+    int size = FromDIP(DOT_DIP);
+    wxImage image(size, size);
+    image.InitAlpha();
+    std::fill_n(image.GetAlpha(), size * size, (unsigned char)wxIMAGE_ALPHA_TRANSPARENT);
+    {
+        std::unique_ptr<wxGraphicsContext> context(wxGraphicsContext::Create(image));
+        if (context) DrawDot(*context, colour, 0, 0, size);
+    }
+    SetBitmap(wxBitmap(image));
+    SetBitmapMargins(FromDIP(DOT_GAP_DIP) / 2, 0);
+#endif // defined(__WXMSW__)
+}
+
+void FlatToggleButton::SetSummary(const wxString& summary)
+{
+    summary_ = summary;
+#if defined(__WXMSW__)
+    constexpr int PADDING_DIP = 10;
+
+    wxFont font = GetFont().GetBaseFont().Scaled(SUMMARY_SCALE);
+    wxSize size = GetMinSize();
+    int width = 0;
+    GetTextExtent(summary, &width, nullptr, nullptr, nullptr, &font);
+    size.x = std::max(size.x, width + 2 * FromDIP(PADDING_DIP));
+    SetMinSize(size);
+    Refresh();
+#else
+    SetLabel(GetLabel() + "\n" + wxControl::EscapeMnemonics(summary));
+#endif // defined(__WXMSW__)
+}
+
 bool FlatToggleButton::TryBefore(wxEvent& event)
 {
     RefreshOnHover(this, event);
@@ -226,7 +316,7 @@ void FlatToggleButton::updateColours_()
 #if defined(__WXMSW__)
 bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, isLit_());
+    DrawFlatButton(this, item, isLit_(), dotColour_, summary_);
     return true;
 }
 #endif // defined(__WXMSW__)
@@ -236,8 +326,20 @@ bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 //-------------------------------------------------------------------------
 CardBox::CardBox(wxWindow* parent, const wxString& label)
     : wxStaticBox(parent, wxID_ANY, label)
+    , title_(label)
 {
     DarkTheme::apply(this, DarkTheme::card(), DarkTheme::mutedText());
+}
+
+void CardBox::SetStatus(const wxString& status, const wxColour& colour)
+{
+    if (status != status_ || colour != statusColour_)
+    {
+        status_ = status;
+        statusColour_ = colour;
+        SetLabel(status.empty() ? title_ : title_ + ": " + status); // (also for screen readers)
+        Refresh();
+    }
 }
 
 #if defined(__WXMSW__)
@@ -251,7 +353,7 @@ void CardBox::PaintForeground(wxDC& dc, const struct tagRECT& rc)
     dc.DrawRectangle(0, 0, rc.right, rc.bottom);
 
     wxString text;
-    int accelerator = wxControl::FindAccelIndex(GetLabel(), &text);
+    int accelerator = wxControl::FindAccelIndex(title_, &text);
     if (!ShowsCue(this, UISF_HIDEACCEL))
     {
         accelerator = wxNOT_FOUND;
@@ -260,6 +362,13 @@ void CardBox::PaintForeground(wxDC& dc, const struct tagRECT& rc)
     dc.SetTextForeground(GetForegroundColour());
     dc.DrawLabel(text, wxRect(FromDIP(LABEL_LEFT_DIP), FromDIP(LABEL_TOP_DIP), rc.right, rc.bottom),
                  static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxALIGN_TOP), accelerator);
+    if (!status_.empty())
+    {
+        dc.SetFont(GetFont().Bold());
+        dc.SetTextForeground(statusColour_);
+        dc.DrawLabel(status_, wxRect(0, FromDIP(LABEL_TOP_DIP), rc.right - FromDIP(LABEL_LEFT_DIP), rc.bottom),
+                     static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxALIGN_TOP));
+    }
 }
 #endif // defined(__WXMSW__)
 
@@ -277,14 +386,10 @@ FlatComboCtrl::FlatComboCtrl(wxWindow* parent, long style)
 void FlatComboCtrl::onPaint_(wxPaintEvent&)
 {
     constexpr int TEXT_LEFT_DIP = 6;
-    constexpr int ARROW_DIP = 4;
 
     wxAutoBufferedPaintDC dc(this);
-    dc.SetPen(wxPen(HasFocus() ? DarkTheme::selectedBorder() : DarkTheme::border()));
-    dc.SetBrush(wxBrush(DarkTheme::field()));
-    dc.DrawRectangle(GetClientSize());
+    DrawFlatCombo(dc, this, m_btnArea);
 
-    wxColour textColour = IsEnabled() ? GetForegroundColour() : DarkTheme::disabledText();
     if (GetTextCtrl() == nullptr) // (which draws its own)
     {
         wxRect textRect = m_tcArea;
@@ -292,16 +397,25 @@ void FlatComboCtrl::onPaint_(wxPaintEvent&)
         textRect.width -= FromDIP(TEXT_LEFT_DIP);
         wxDCClipper clip(dc, textRect);
         dc.SetFont(GetFont());
-        dc.SetTextForeground(textColour);
+        dc.SetTextForeground(IsEnabled() ? GetForegroundColour() : DarkTheme::disabledText());
         dc.DrawLabel(GetValue(), textRect, static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxALIGN_CENTER_VERTICAL));
     }
+}
 
-    int arrow = FromDIP(ARROW_DIP);
-    int middleX = m_btnArea.x + m_btnArea.width / 2;
-    int middleY = m_btnArea.y + m_btnArea.height / 2;
+void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea)
+{
+    constexpr int ARROW_DIP = 4;
+
+    dc.SetPen(wxPen(combo->HasFocus() ? DarkTheme::selectedBorder() : DarkTheme::border()));
+    dc.SetBrush(wxBrush(DarkTheme::field()));
+    dc.DrawRectangle(combo->GetClientSize());
+
+    int arrow = combo->FromDIP(ARROW_DIP);
+    int middleX = arrowArea.x + arrowArea.width / 2;
+    int middleY = arrowArea.y + arrowArea.height / 2;
     wxPoint points[] = { { middleX - arrow, middleY - arrow / 2 }, { middleX + arrow, middleY - arrow / 2 }, { middleX, middleY + arrow / 2 } };
     dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(wxBrush(IsEnabled() ? DarkTheme::mutedText() : DarkTheme::disabledText()));
+    dc.SetBrush(wxBrush(combo->IsEnabled() ? DarkTheme::mutedText() : DarkTheme::disabledText()));
     dc.DrawPolygon(WXSIZEOF(points), points);
 }
 
@@ -315,6 +429,7 @@ FlatGauge::FlatGauge(wxWindow* parent, int range, const wxSize& size)
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     Bind(wxEVT_PAINT, &FlatGauge::onPaint_, this);
 #endif // defined(__WXMSW__)
+    SetForegroundColour(DarkTheme::selectedBorder());
 }
 
 #if defined(__WXMSW__)
@@ -337,7 +452,7 @@ void FlatGauge::onPaint_(wxPaintEvent&)
 
     int inside = size.x - 2;
     dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(wxBrush(DarkTheme::selectedBorder()));
+    dc.SetBrush(wxBrush(GetForegroundColour()));
     dc.DrawRectangle(1, 1, inside * GetValue() / std::max(1, GetRange()), size.y - 2);
 }
 #endif // defined(__WXMSW__)

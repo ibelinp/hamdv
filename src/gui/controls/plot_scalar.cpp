@@ -51,7 +51,7 @@ constexpr int STR_LENGTH = 15;
 
 #if defined(__APPLE__) || defined(_WIN32)
 // On macOS and Windows the plot is drawn straight into the window as vectors instead of
-// through the plotArea_/plotLines_ bitmaps. The Frm Mic plot repaints ten times a second
+// through the plotArea_/plotLines_ bitmaps. The From Mic plot repaints ten times a second
 // while transmitting, and scrolling, converting and compositing those bitmaps on every
 // frame was the largest single cost on the GUI thread:
 //

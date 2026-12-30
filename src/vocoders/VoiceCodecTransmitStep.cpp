@@ -25,7 +25,7 @@ VoiceCodecTransmitStep::VoiceCodecTransmitStep(IVoiceCodec& codec, GenericFIFO<S
     , speech_(std::make_unique<float[]>(SPEECH_BLOCK))
     , modem_(std::make_unique<float[]>(std::max(codec.txMaxOut(SPEECH_BLOCK), codec.txEndMaxOut() + SILENCE_SAMPLES)))
     , modemShort_(std::make_unique<short[]>(std::max(codec.txMaxOut(SPEECH_BLOCK), codec.txEndMaxOut() + SILENCE_SAMPLES)))
-    , outputSamples_(std::make_unique<short[]>(IVoiceCodec::MODEM_SAMPLE_RATE))
+    , outputSamples_(std::make_unique<short[]>(MAX_OUTPUT_SAMPLES))
     // Everything at the end of an over, besides up to a second not fetched yet.
     , outputFifo_(codec.txEndMaxOut() + SILENCE_SAMPLES + 2 * IVoiceCodec::MODEM_SAMPLE_RATE)
 {
@@ -55,7 +55,7 @@ short* VoiceCodecTransmitStep::execute(short* inputSamples, int numInputSamples,
         queue_(codec_.tx(speech_.get(), block, modem_.get()));
     }
 
-    *numOutputSamples = std::min(outputFifo_.numUsed(), (int)IVoiceCodec::MODEM_SAMPLE_RATE);
+    *numOutputSamples = std::min(outputFifo_.numUsed(), (int)MAX_OUTPUT_SAMPLES);
     if (*numOutputSamples > 0)
     {
         outputFifo_.read(outputSamples_.get(), *numOutputSamples);

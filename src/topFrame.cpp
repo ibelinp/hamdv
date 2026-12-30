@@ -40,6 +40,8 @@
 #include "gui/controls/FlatControls.h"
 #include "gui/controls/ModeButtons.h"
 #include "gui/controls/StateBar.h"
+#include "gui/controls/ColorsCombo.h"
+#include "gui/controls/spectrum_scale.h"
 #include "gui/util/NameOverrideAccessible.h"
 #include "gui/util/LabelOverrideAccessible.h"
 #include "gui/util/AppIcon.h"
@@ -609,8 +611,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_reportFrequencyList->SetDeleteKeyCallback([this](int item) { OnReportFrequencyItemDelete(item); });
     m_reportFrequencyList->SetItemToolTipCallback([this](int item) { return ReportFrequencyItemToolTip(item); });
     m_cboReportFrequency->SetPopupMaxHeight(300);
-    m_cboReportFrequency->SetFont(wxFont(wxFontInfo(normalFont.Scaled(LARGE_FONT_SCALE).GetFractionalPointSize())
-                                             .Family(wxFONTFAMILY_TELETYPE).Bold()));
+    m_cboReportFrequency->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
     m_cboReportFrequency->SetMinSize(wxSize(FromDIP(RIGHT_COLUMN_DIP), -1));
     reportFrequencySizer->Add(m_cboReportFrequency, 1, centred | sides, gap);
 
@@ -673,7 +674,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     // S/N ratio: bar graph, number, and how it's smoothed
     wxBoxSizer* snrBarSizer = new wxBoxSizer(wxVERTICAL);
-    m_gaugeSNR = new FlatGauge(stationBox, 45, FromDIP(wxSize(120, 12)));
+    m_gaugeSNR = new FlatGauge(stationBox, 45, FromDIP(wxSize(90, 12)));
     m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio in dB."));
     snrBarSizer->Add(m_gaugeSNR, 0, static_cast<int>(wxBOTTOM), gap / 2);
     m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -681,14 +682,24 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     DarkTheme::apply(m_ckboxSNR, DarkTheme::card(), DarkTheme::text());
     snrBarSizer->Add(m_ckboxSNR, 0);
 
-    wxStaticText* snrLabel = new wxStaticText(stationBox, wxID_ANY, _("SNR"));
-    stationSizer->Add(snrLabel, 0, centred | static_cast<int>(wxRIGHT), gap);
+    wxBoxSizer* snrWordSizer = new wxBoxSizer(wxVERTICAL);
+    snrWordSizer->Add(new wxStaticText(stationBox, wxID_ANY, _("SNR")), 0);
+    m_textSNRWord = new wxStaticText(stationBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+    m_textSNRWord->SetFont(normalFont.Bold());
+    int wordWidth = 0;
+    for (int step = 0; step < 3; step++)
+    {
+        wordWidth = std::max(wordWidth, m_textSNRWord->GetTextExtent(snrWord_(step)).x);
+    }
+    m_textSNRWord->SetMinSize(wxSize(wordWidth + gap / 2, -1));
+    snrWordSizer->Add(m_textSNRWord, 0);
+    stationSizer->Add(snrWordSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
     stationSizer->Add(snrBarSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
     m_textSNR = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
                                  static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
-    m_textSNR->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
+    m_textSNR->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
     m_textSNR->SetForegroundColour(DarkTheme::text());
-    m_textSNR->SetMinSize(FromDIP(wxSize(70, -1)));
+    m_textSNR->SetMinSize(wxSize(m_textSNR->GetTextExtent("-10dB").x, -1));
     stationSizer->Add(m_textSNR, 0, centred | static_cast<int>(wxRIGHT), gap);
 
     centerSizer->Add(stationSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
@@ -753,12 +764,12 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(m_togBtnOnOff, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Signal level
-    wxStaticBox* levelBox = new CardBox(m_panel, _("Level"));
-    wxStaticBoxSizer* levelSizer = new wxStaticBoxSizer(levelBox, wxVERTICAL);
+    m_levelBox = new CardBox(m_panel, _("Level"));
+    wxStaticBoxSizer* levelSizer = new wxStaticBoxSizer(m_levelBox, wxVERTICAL);
 
     // LED-style meter, 13x12px segments (see LEVEL_METER_* in defines.h).
     m_gaugeLevel = new LevelMeterLed(
-        levelBox, wxID_ANY, -LEVEL_GAUGE_MIN_DB, 0.0f, LEVEL_METER_SEGMENT_DB,
+        m_levelBox, wxID_ANY, -LEVEL_GAUGE_MIN_DB, 0.0f, LEVEL_METER_SEGMENT_DB,
         LEVEL_METER_AMBER_START_DBFS, LEVEL_METER_RED_START_DBFS, 13, 12);
     m_gaugeLevel->SetToolTip(_("RX: Peak level of radio's audio output, TX: Peak level of microphone audio from the sound card (before noise reduction/AGC/level settings)."));
     levelSizer->Add(m_gaugeLevel, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL) | static_cast<int>(wxALL), gap);
@@ -832,8 +843,57 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
         return button;
     };
     m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
-    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."));
-    rightSizer->Add(reportingSizer, 0, expanded);
+    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA, PACE or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."));
+    rightSizer->Add(reportingSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
+
+    // What the spectrum shows
+    wxStaticBox* spectrumBox = new CardBox(m_panel, _("Spectrum"));
+    wxStaticBoxSizer* spectrumSizer = new wxStaticBoxSizer(spectrumBox, wxVERTICAL);
+    wxFlexGridSizer* spectrumGrid = new wxFlexGridSizer(2, 0, gap);
+    spectrumGrid->AddGrowableCol(1);
+    auto addSpectrumSlider = [&](wxString const& label, int value, int lowest, int highest, wxString const& toolTip) {
+        wxStaticText* name = new wxStaticText(spectrumBox, wxID_ANY, label);
+        name->SetForegroundColour(DarkTheme::text());
+        spectrumGrid->Add(name, 0, centred);
+        wxSlider* slider = new wxSlider(spectrumBox, wxID_ANY, value, lowest, highest);
+        slider->SetToolTip(toolTip);
+        slider->SetMinSize(FromDIP(wxSize(100, -1)));
+        DarkTheme::apply(slider, DarkTheme::card(), DarkTheme::text());
+        spectrumGrid->Add(slider, 1, expanded);
+        return slider;
+    };
+    m_sliderSpectrumLevel = addSpectrumSlider(_("Level"), 0, SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT,
+        _("Moves the spectrum up or down. Turns Auto off."));
+    m_sliderSpectrumRange = addSpectrumSlider(_("Range"), SPECTRUM_DEFAULT_RANGE, SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE,
+        _("How many dB the spectrum shows. Further left makes weak signals stand out more."));
+    wxStaticText* averageLabel = new wxStaticText(spectrumBox, wxID_ANY, _("Average"));
+    averageLabel->SetForegroundColour(DarkTheme::text());
+    spectrumGrid->Add(averageLabel, 0, centred);
+    wxBoxSizer* averageSizer = new wxBoxSizer(wxHORIZONTAL);
+    for (std::size_t index = 0; index < m_btnSpectrumAverage.size(); index++)
+    {
+        wxString number = wxString::Format("%d", SPECTRUM_AVERAGES[index]);
+        wxToggleButton* button = new FlatToggleButton(spectrumBox, number, DarkTheme::button());
+        button->SetToolTip(_("How many spectrums in a row to average. More makes a calmer line."));
+        button->SetMinSize(FromDIP(wxSize(24, -1)));
+        button->SetName("main.btnSpectrumAverage" + number);
+        averageSizer->Add(button, 1, index > 0 ? static_cast<int>(wxLEFT) : 0, gap / 2);
+        m_btnSpectrumAverage[index] = button;
+    }
+    spectrumGrid->Add(averageSizer, 1, expanded | static_cast<int>(wxTOP) | static_cast<int>(wxBOTTOM), gap / 2);
+    wxStaticText* colorsLabel = new wxStaticText(spectrumBox, wxID_ANY, _("Colors"));
+    colorsLabel->SetForegroundColour(DarkTheme::text());
+    spectrumGrid->Add(colorsLabel, 0, centred);
+    m_cboSpectrumColors = new ColorsCombo(spectrumBox);
+    m_cboSpectrumColors->SetToolTip(_("The colors of the waterfall and spectrum"));
+    m_cboSpectrumColors->SetMinSize(FromDIP(wxSize(100, 26)));
+    spectrumGrid->Add(m_cboSpectrumColors, 1, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    spectrumSizer->Add(spectrumGrid, 0, expanded | sides, gap);
+    m_ckboxSpectrumAuto = new wxCheckBox(spectrumBox, wxID_ANY, _("Auto level"));
+    m_ckboxSpectrumAuto->SetToolTip(_("Keeps the noise near the bottom of the spectrum"));
+    DarkTheme::apply(m_ckboxSpectrumAuto, DarkTheme::card(), DarkTheme::text());
+    spectrumSizer->Add(m_ckboxSpectrumAuto, 0, sides | static_cast<int>(wxBOTTOM), gap);
+    rightSizer->Add(spectrumSizer, 0, expanded);
 
     middleSizer->Add(rightSizer, 0, expanded | static_cast<int>(wxTOP) | static_cast<int>(wxRIGHT) | static_cast<int>(wxBOTTOM), gap);
     rootSizer->Add(middleSizer, 1, expanded);
@@ -892,6 +952,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     SetName("main");
     m_gaugeSNR->SetName("main.gaugeSNR");
     m_textSNR->SetName("main.textSNR");
+    m_textSNRWord->SetName("main.textSNRWord");
+    m_levelBox->SetName("main.boxLevel");
     m_ckboxSNR->SetName("main.ckboxSNR");
     m_gaugeLevel->SetName("main.gaugeLevel");
     m_textSync->SetName("main.textSync");
@@ -901,6 +963,10 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_logQSO->SetName("main.btnLogQSO");
     m_reporterHidden->SetName("main.btnReporterHidden");
     m_hamdvReporting->SetName("main.btnHamDVReporting");
+    m_ckboxSpectrumAuto->SetName("main.ckboxSpectrumAuto");
+    m_sliderSpectrumLevel->SetName("main.sliderSpectrumLevel");
+    m_sliderSpectrumRange->SetName("main.sliderSpectrumRange");
+    m_cboSpectrumColors->SetName("main.cboSpectrumColors");
     m_BtnBerReset->SetName("main.btnBerReset");
     m_textBits->SetName("main.textBits");
     m_textErrors->SetName("main.textErrors");
@@ -1165,6 +1231,39 @@ TopFrame::~TopFrame()
     m_reporterHidden->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnToggleReporterVisibility), NULL, this);
 
     m_btnTogTune->Disconnect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnTune), NULL, this);
+}
+
+wxString TopFrame::snrWord_(int step)
+{
+    return step < 0 ? wxString() : step == 0 ? _("Weak") : step == 1 ? _("Good") : _("Strong");
+}
+
+void TopFrame::showSnrWord_(int step)
+{
+    wxString word = snrWord_(step);
+    if (word != m_textSNRWord->GetLabelText())
+    {
+        wxColour colour = step == 0 ? DarkTheme::warningText() : DarkTheme::goodText();
+        m_textSNRWord->SetForegroundColour(colour);
+        m_textSNRWord->SetLabelText(word);
+        m_gaugeSNR->SetForegroundColour(colour);
+        m_gaugeSNR->Refresh(false);
+    }
+}
+
+void TopFrame::showLevelWord_(int step)
+{
+    m_levelBox->SetStatus(
+        step < 0 ? wxString() : step == 0 ? _("Low") : step == 1 ? _("Good") : _("Too loud"),
+        step == 0 ? DarkTheme::warningText() : step == 1 ? DarkTheme::goodText() : DarkTheme::errorText());
+}
+
+void TopFrame::showSpectrumAveraging_(int index)
+{
+    for (int button = 0; button < (int)m_btnSpectrumAverage.size(); button++)
+    {
+        m_btnSpectrumAverage[button]->SetValue(button == index);
+    }
 }
 
 // The spectrum's tab moves to a group of its own above the others', so that

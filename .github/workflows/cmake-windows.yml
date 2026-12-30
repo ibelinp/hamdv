@@ -118,9 +118,7 @@ jobs:
           fi
           echo "tier=$TIER" >> "$GITHUB_OUTPUT"
 
-  # Not on a merge: plain installers (no PGO), to try out. (No ccache: merges
-  # don't build these, so there'd be nothing for a branch to start from, and
-  # each branch's own cache would count towards the repository's 10 GB.)
+  # Not on a merge: plain installers (no PGO), to try out.
   build-installer:
     needs: [scope]
     if: ${{ needs.scope.outputs.tier == 'pr' }}
@@ -134,6 +132,20 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
+
+    - name: ccache
+      uses: hendrikmuhs/ccache-action@v1.2.23
+      with:
+        key: windows-installer-${{ matrix.arch }}
+        # Until there's one from an earlier installer: build-unit-tests below
+        # compiles nearly the same things with the same flags.
+        restore-keys: windows-plain-${{ matrix.arch }}
+        # Saved from master only ("Run workflow", as merges don't build
+        # these), which every branch can start from: each branch's own would
+        # count towards the repository's 10 GB.
+        save: ${{ github.ref == 'refs/heads/master' }}
+        max-size: "1G"
+        verbose: 2
 
     - name: Install required packages
       shell: bash
@@ -151,7 +163,7 @@ jobs:
         export PATH=${{github.workspace}}/llvm-mingw-20260908-ucrt-ubuntu-22.04-x86_64/bin:$PATH
         mkdir build_windows
         cd build_windows
-        cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_TOOLCHAIN_FILE=${{github.workspace}}/cross-compile/freedv-mingw-llvm-${{ matrix.arch }}.cmake ..
+        cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_TOOLCHAIN_FILE=${{github.workspace}}/cross-compile/freedv-mingw-llvm-${{ matrix.arch }}.cmake ..
 
     - name: Build freedv-gui (unsigned)
       shell: bash
@@ -458,8 +470,14 @@ jobs:
   # The GUI tests (test/gui), with the two virtual audio cables that the
   # other tests use: each is shared, one for the radio's input and output and
   # the other for the microphone and speaker (see freedvtest.audio). Run by
-  # test/gui/run_tests.py, as there's no build folder here for CTest.
+  # test/gui/run_tests.py, as there's no build folder here for CTest. Shared out
+  # between a few machines, as they run one at a time and take half an hour.
   gui-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4]
+
     runs-on: windows-2022
     needs: [build-unit-tests, scope]
     if: ${{ needs.scope.outputs.tier != 'none' }}
@@ -504,13 +522,13 @@ jobs:
     - name: Run GUI tests
       shell: pwsh
       run: |
-          python test\gui\run_tests.py --retries 1 --exclude reporter:live_view --logs gui_test_logs
+          python test\gui\run_tests.py --retries 1 --exclude reporter:live_view --share ${{ matrix.share }}/${{ strategy.job-total }} --logs gui_test_logs
 
     - name: Upload GUI test logs
       if: ${{ failure() }}
       uses: actions/upload-artifact@v7
       with:
-        name: gui-test-logs-windows-x86_64
+        name: gui-test-logs-windows-x86_64-${{ matrix.share }}
         path: ${{github.workspace}}\gui_test_logs
 
   # rade_tx_wav / rade_rx_wav are excluded from the Windows build in the rade_c

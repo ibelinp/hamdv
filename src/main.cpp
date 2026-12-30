@@ -47,6 +47,7 @@
 #include "git_version.h"
 #include "build_date.h"
 #include "main.h"
+#include "gui/controls/ColorsCombo.h"
 #include "gui/controls/DarkTheme.h"
 #include "gui/controls/ModeButtons.h"
 #include "gui/controls/StateBar.h"
@@ -134,6 +135,10 @@ std::atomic<float>    g_tone_phase;
 // time averaged magnitude spectrum used for waterfall and spectrum display
 GenericFIFO<float>  g_avmag(MODEM_STATS_NSPEC * 10 / DT); // 1s worth
 float               g_avmag_waterfall[MODEM_STATS_NSPEC];
+
+// received audio for the waterfall's own, finer spectrum
+GenericFIFO<short>  g_waterfallFifo(FS); // 1s worth
+
 float               g_avmag_spectrum[MODEM_STATS_NSPEC];
 
 // TX level for attenuation
@@ -370,6 +375,11 @@ long guiTestPort = 0;
 // WxWidgets - initialize the application
 
 IMPLEMENT_APP(MainApp);
+
+static wxColour modeColour(VoiceMode const& mode)
+{
+    return wxColour((unsigned char)(mode.color >> 16), (unsigned char)(mode.color >> 8), (unsigned char)mode.color);
+}
 
 std::mutex logMutex;
 static void LogLockFunction_(bool lock, void *)
@@ -1226,7 +1236,9 @@ void MainFrame::loadConfiguration_()
     {
         if (VoiceModes::IsAvailable(mode))
         {
-            m_choiceMode->Append(wxString::FromUTF8(mode.name), (void*)&mode);
+            m_choiceMode->Append(wxString::FromUTF8(mode.name), wxGetTranslation(wxString::FromUTF8(mode.summary)),
+                wxGetTranslation(wxString::FromUTF8(mode.description)), (void*)&mode,
+                modeColour(mode));
         }
         else
         {
@@ -1330,6 +1342,12 @@ void MainFrame::loadConfiguration_()
     m_sliderMicSpkrLevel->SetValue(wxGetApp().appConfiguration.filterConfiguration.spkOutChannel.volInDB * 10);
     fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)wxGetApp().appConfiguration.filterConfiguration.spkOutChannel.volInDB, 1), DECIBEL_STR);
     m_txtMicSpkrLevelNum->SetLabel(fmtString);
+
+    m_ckboxSpectrumAuto->SetValue(wxGetApp().appConfiguration.spectrumAutoScale);
+    m_sliderSpectrumLevel->SetValue(wxGetApp().appConfiguration.spectrumShiftDb);
+    m_sliderSpectrumRange->SetValue(wxGetApp().appConfiguration.spectrumRangeDb);
+    showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
+    m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
 
     // Adjust frequency entry labels
     wxListItem colInfo;
@@ -1521,10 +1539,15 @@ void MainFrame::loadConfiguration_()
     });
 }
 
+wxString MainFrame::windowTitle_()
+{
+    return wxString::Format("HamDV %s by N4IP", wxString::FromUTF8(GetFreeDVVersion().c_str()));
+}
+
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class MainFrame(wxFrame* pa->ent) : TopFrame(parent)
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
-MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str())),
+MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_()),
 
     // Create needed strings in advance so we don't need to continually 
     // reallocate memory every time through OnTimer() below. We prioritize
@@ -1572,7 +1595,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV "
     // Add config file name to title bar if provided at the command line.
     if (wxGetApp().customConfigFileName != "")
     {
-        SetTitle(wxString::Format("%s (%s)", wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
+        SetTitle(wxString::Format("%s (%s)", windowTitle_(), wxGetApp().customConfigFileName));
     }
     
 #if defined(UNOFFICIAL_RELEASE)
@@ -1629,15 +1652,15 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV "
 
     // Add Demod Input window
     m_panelDemodIn = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_auiNbookCtrl->AddPage(m_panelDemodIn, _("Frm Radio"), false, wxNullBitmap);
+    m_auiNbookCtrl->AddPage(m_panelDemodIn, _("From Radio"), false, wxNullBitmap);
 
     // Add Speech Input window
     m_panelSpeechIn = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_auiNbookCtrl->AddPage(m_panelSpeechIn, _("Frm Mic"), false, wxNullBitmap);
+    m_auiNbookCtrl->AddPage(m_panelSpeechIn, _("From Mic"), false, wxNullBitmap);
 
     // Add Speech Output window
     m_panelSpeechOut = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_auiNbookCtrl->AddPage(m_panelSpeechOut, _("Frm Decoder"), false, wxNullBitmap);
+    m_auiNbookCtrl->AddPage(m_panelSpeechOut, _("From Decoder"), false, wxNullBitmap);
 
     // Add SNR window
     m_panelSNR = new PlotScalar(m_auiNbookCtrl, SNR_PLOT_SECONDS, DT, NO_SNR_VAL, MAX_SNR_VAL, SNR_PLOT_SECONDS / SNR_PLOT_SECOND_SEGMENTS, 5, "%.0f", "", true, NO_SNR_VAL);
@@ -1653,6 +1676,28 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("HamDV "
     // Names for automated GUI testing.
     m_panelWaterfall->SetName("main.plotWaterfall");
     m_panelSpectrum->SetName("main.plotSpectrum");
+
+    m_ckboxSpectrumAuto->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
+        wxGetApp().appConfiguration.spectrumAutoScale = m_ckboxSpectrumAuto->GetValue();
+    });
+    m_sliderSpectrumLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
+        wxGetApp().appConfiguration.spectrumShiftDb = m_sliderSpectrumLevel->GetValue();
+        wxGetApp().appConfiguration.spectrumAutoScale = false;
+        m_ckboxSpectrumAuto->SetValue(false);
+    });
+    m_sliderSpectrumRange->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
+        wxGetApp().appConfiguration.spectrumRangeDb = m_sliderSpectrumRange->GetValue();
+    });
+    m_cboSpectrumColors->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) {
+        wxGetApp().appConfiguration.waterfallColor = m_cboSpectrumColors->GetSelection();
+    });
+    for (int index = 0; index < (int)m_btnSpectrumAverage.size(); index++)
+    {
+        m_btnSpectrumAverage[index]->Bind(wxEVT_TOGGLEBUTTON, [this, index](wxCommandEvent&) {
+            wxGetApp().appConfiguration.currentSpectrumAveraging = index;
+            showSpectrumAveraging_(index); // (a click on the one in use would have let it up)
+        });
+    }
     m_panelDemodIn->SetName("main.plotFromRadio");
     m_panelSpeechIn->SetName("main.plotFromMic");
     m_panelSpeechOut->SetName("main.plotFromDecoder");
@@ -2010,6 +2055,10 @@ MainFrame::~MainFrame()
     {
         m_cboReportFrequency->Dismiss();
     }
+    if (m_cboSpectrumColors->IsPopupShown())
+    {
+        m_cboSpectrumColors->Dismiss();
+    }
 
     delete voiceKeyerPopupMenu_;
     
@@ -2249,26 +2298,35 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
      }
      else if (timerId == ID_TIMER_WATERFALL)
      {
-          if (m_panelWaterfall->checkDT()) {
-              m_panelWaterfall->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
-              m_panelWaterfall->m_newdata = true;
-              m_panelWaterfall->setColor(wxGetApp().appConfiguration.waterfallColor);
-              m_panelWaterfall->setContrast(wxGetApp().appConfiguration.waterfallContrast);
-              m_panelWaterfall->addOffset(freedvInterface.getCurrentRxModemOffset());
-              m_panelWaterfall->setMistuneState(plotMistuneState_());
-              m_panelWaterfall->setSync(syncState ? true : false);
-              m_panelWaterfall->Refresh();
+          short samples[FS / 10];
+          for (int left = g_waterfallFifo.numUsed(); left > 0; )
+          {
+              int count = std::min(left, (int)std::size(samples));
+              if (g_waterfallFifo.read(samples, count) != 0) break;
+              m_panelWaterfall->addSamples(samples, count);
+              left -= count;
           }
+
+          m_panelWaterfall->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
+          m_panelWaterfall->setColor(wxGetApp().appConfiguration.waterfallColor);
+          m_panelWaterfall->setContrast(wxGetApp().appConfiguration.waterfallContrast);
+          m_panelWaterfall->setMistuneState(plotMistuneState_());
+          m_panelWaterfall->setSync(syncState ? true : false);
+          m_panelWaterfall->advance();
       }
       else if (timerId == ID_TIMER_SPECTRUM)
       {
           m_panelSpectrum->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
     
-          // Note: each element in this combo box is a numeric value starting from 1,
-          // so just incrementing the selected index should get us the correct results.
           m_panelSpectrum->setColor(wxGetApp().appConfiguration.waterfallColor);
-          m_panelSpectrum->setNumAveraging(wxGetApp().appConfiguration.currentSpectrumAveraging + 1);
+          m_panelSpectrum->setScale(
+              wxGetApp().appConfiguration.spectrumAutoScale, wxGetApp().appConfiguration.spectrumShiftDb,
+              wxGetApp().appConfiguration.spectrumRangeDb, DT);
+          m_panelSpectrum->setNumAveraging(SPECTRUM_AVERAGES[(std::size_t)std::clamp(
+              wxGetApp().appConfiguration.currentSpectrumAveraging.get(), 0, (int)SPECTRUM_AVERAGES.size() - 1)]);
           m_panelSpectrum->addOffset(freedvInterface.getCurrentRxModemOffset());
+          // (Here for the waterfall too, as they're averaged over a number of DTs.)
+          m_panelWaterfall->addOffset(freedvInterface.getCurrentRxModemOffset());
           m_panelSpectrum->setSync(syncState ? true : false);
           m_panelSpectrum->setMistuneState(plotMistuneState_());
           m_panelSpectrum->m_newdata = true;
@@ -2383,17 +2441,20 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         snr_limited = g_snr;
         if (snr_limited < -5.0) snr_limited = -5.0;
         if (snr_limited > 40.0) snr_limited = 40.0;
-        wxString snrString = wxString::Format(SNR_FORMAT_STR, (int)(g_snr + 0.5));
+        wxString snrString = wxString::Format(SNR_FORMAT_STR, (int)std::lround(g_snr));
 
         if (syncState)
         {
             m_textSNR->SetLabel(snrString);
             m_gaugeSNR->SetValue((int)(snr_limited+5));
+            showSnrWord_(m_snrStep.update(g_snr));
         }
         else
         {
             m_textSNR->SetLabel(NO_SNR_LABEL);
             m_gaugeSNR->SetValue(0);
+            m_snrStep.reset();
+            showSnrWord_(StickyStep::NONE);
         }
 
         // sync LED (Colours don't work on Windows) ------------------------
@@ -2481,7 +2542,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
 
             delete[] text;
         
-            auto pendingSnr = (int)(g_snr + 0.5);
+            auto pendingSnr = (int)std::lround(g_snr);
             if (wxCallsign.Length() > 0)
             {
                 freedvInterface.resetReliableText();
@@ -2734,6 +2795,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         float maxScaled = m_maxLevel == 0 ? -LEVEL_GAUGE_MIN_DB : 20.0f * std::log10((float)m_maxLevel/32767.0f); // log(0) is undefined
         m_gaugeLevel->SetZoneColours(false);
         m_gaugeLevel->SetLevelDb(maxScaled);
+        showLevelWord_(m_levelStep.update(maxScaled, DT));
         m_maxLevel *= LEVEL_BETA;
     }
     else if (timerId == ID_TIMER_LEVEL_METER_TX && txState)
@@ -2777,6 +2839,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
 
         m_gaugeLevel->SetZoneColours(true);
         m_gaugeLevel->SetLevelDb(m_maxLevelDbTx);
+        showLevelWord_(m_levelStep.update(m_maxLevelDbTx, LEVEL_METER_TX_REFRESH_PERIOD_SEC));
 
         // AGC gain plot (evaluation aid, see AGC_GAIN_PLOT_* in defines.h).
         m_panelAgcGain->add_new_sample(g_agcAppliedGainDb.load(std::memory_order_relaxed));
@@ -2966,6 +3029,7 @@ void MainFrame::performFreeDVOn_()
         std::fill_n(g_avmag_spectrum, MODEM_STATS_NSPEC, MIN_MAG_DB);
 
         // Reset plot FIFOs
+        g_waterfallFifo.reset();
         g_plotDemodInFifo.reset();
         g_plotSpeechOutFifo.reset();
         g_levelMeterTxRawFifo.reset();
@@ -3037,6 +3101,8 @@ void MainFrame::performFreeDVOn_()
     executeOnUiThreadAndWait_([&]() 
     {
         m_gaugeLevel->Reset();
+        m_levelStep.reset();
+        showLevelWord_(StickyStep::NONE);
         
         if (wxGetApp().logger != nullptr)
         {
@@ -3195,6 +3261,15 @@ void MainFrame::performFreeDVOff_()
         m_textSync->Disable();
         m_textCurrentDecodeMode->Disable();
 
+        // Nothing's being measured any more.
+        m_textSNR->SetLabel(NO_SNR_LABEL);
+        m_gaugeSNR->SetValue(0);
+        m_snrStep.reset();
+        showSnrWord_(StickyStep::NONE);
+        m_gaugeLevel->Reset();
+        m_levelStep.reset();
+        showLevelWord_(StickyStep::NONE);
+
         m_togBtnAnalog->Disable();
         m_btnTogPTT->Disable();
         m_togBtnVoiceKeyer->Disable();
@@ -3251,8 +3326,8 @@ void MainFrame::updateModeDisplay_()
     bool isAnalog = g_analog.load(std::memory_order_relaxed);
     float lowHz = isAnalog ? 0 : mode.lowHz;
     float highHz = isAnalog ? 0 : mode.highHz;
-    m_panelSpectrum->setPassband(lowHz, highHz);
-    m_panelWaterfall->setPassband(lowHz, highHz);
+    m_panelSpectrum->setPassband(lowHz, highHz, modeColour(mode));
+    m_panelWaterfall->setPassband(lowHz, highHz, modeColour(mode));
     m_panelSpectrum->Refresh();
     m_panelWaterfall->Refresh();
 }
@@ -3292,31 +3367,32 @@ void MainFrame::OnChooseModeUI(wxUpdateUIEvent& event)
 void MainFrame::OnStateBarUI(wxUpdateUIEvent&)
 {
     bool isAnalog = g_analog.load(std::memory_order_relaxed) != 0;
+    wxColour dot = isAnalog ? wxNullColour : modeColour(freedvInterface.getMode());
     wxString modeName = isAnalog ? _("Analog") : wxString::FromUTF8(freedvInterface.getMode().name);
 
     if (g_tx.load(std::memory_order_acquire))
     {
         if (endingTx.load(std::memory_order_acquire))
         {
-            m_stateBar->SetState(_("Ending transmission"), modeName, DarkTheme::ending());
+            m_stateBar->SetState(_("Ending transmission"), modeName, dot, DarkTheme::ending());
         }
         else
         {
             m_stateBar->SetState(m_btnTogTune->GetValue() ? _("Transmitting to tune") : _("Transmitting"),
-                                 modeName, DarkTheme::transmitting());
+                                 modeName, dot, DarkTheme::transmitting());
         }
     }
     else if (!m_RxRunning.load(std::memory_order_acquire))
     {
-        m_stateBar->SetState(_("Stopped"), modeName, DarkTheme::stopped());
+        m_stateBar->SetState(_("Stopped"), modeName, dot, DarkTheme::stopped());
     }
     else if (isAnalog || g_State.load(std::memory_order_acquire) != 0)
     {
-        m_stateBar->SetState(_("Receiving"), modeName, DarkTheme::receiving());
+        m_stateBar->SetState(_("Receiving"), modeName, dot, DarkTheme::receiving());
     }
     else
     {
-        m_stateBar->SetState(_("Listening"), modeName, DarkTheme::listening());
+        m_stateBar->SetState(_("Listening"), modeName, dot, DarkTheme::listening());
     }
 }
 
@@ -3582,7 +3658,7 @@ void MainFrame::startSessionTimers_()
 {
 #ifdef _USE_TIMER
     m_plotTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
-    m_plotWaterfallTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
+    m_plotWaterfallTimer.Start(_WATERFALL_TIMER_PERIOD, wxTIMER_CONTINUOUS);
     m_plotSpectrumTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
     m_plotSpeechInTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
     m_levelMeterTxTimer.Start(LEVEL_METER_TX_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);

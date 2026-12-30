@@ -48,9 +48,11 @@ class ComputeRfSpectrumStep : public IPipelineStep
 public:
     // Note: only supports 8 kHz, so needs to be inserted into an AudioPipeline
     // in order to downconvert properly.
+    // The samples themselves go to getSamplesFn's FIFO (for the waterfall).
     ComputeRfSpectrumStep(
         realtime_fp<struct MODEM_STATS*()> const& modemStatsFn,
-        realtime_fp<GenericFIFO<float>*()> const& getAvMagFn);
+        realtime_fp<GenericFIFO<float>*()> const& getAvMagFn,
+        realtime_fp<GenericFIFO<short>*()> const& getSamplesFn);
     virtual ~ComputeRfSpectrumStep();
     
     virtual int getInputSampleRate() const FREEDV_NONBLOCKING override;
@@ -60,6 +62,7 @@ public:
 private:
     realtime_fp<struct MODEM_STATS*()> modemStatsFn_;
     realtime_fp<GenericFIFO<float>*()> getAvMagFn_;
+    realtime_fp<GenericFIFO<short>*()> getSamplesFn_;
     float* rxSpectrum_;
     RADE_COMP* rxFdm_;
 };

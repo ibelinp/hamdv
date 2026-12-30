@@ -47,6 +47,8 @@
 
 #define PLOT_BORDER         12
 #define XLEFT_OFFSET        50
+// The most a label beside the spectrum or waterfall takes up.
+#define PLOT_WIDEST_LABEL   "-130dB"
 #define XLEFT_TEXT_OFFSET   6
 #define YBOTTOM_OFFSET      20
 #define YBOTTOM_TEXT_OFFSET  5
@@ -133,9 +135,10 @@ class PlotPanel : public wxPanel
         void setMistuneState(MistuneState state) { mistuneState_ = state; }
 
         // The part of the band the mode in use takes up, marked on the
-        // spectrum and waterfall. Both 0: not marked.
-        void setPassband(float lowHz, float highHz)
+        // spectrum and waterfall in the mode's colour. Both 0: not marked.
+        void setPassband(float lowHz, float highHz, wxColour const& colour)
         {
+            passbandColour_ = colour;
             passbandLowHz_ = lowHz;
             passbandHighHz_ = highHz;
         }
@@ -179,6 +182,9 @@ class PlotPanel : public wxPanel
         MistuneState mistuneState_;
         float       passbandLowHz_;
         float       passbandHighHz_;
+        wxColour    passbandColour_;
+        bool        hasReadout_; // shows what's at the mouse pointer: see drawReadout_()
+        wxPoint     pointer_;    // wxDefaultPosition: not over it
 
         // The RX tuning indicator, at the top of the spectrum and waterfall:
         // where the modem is tuned (rxFreqHz plus the averaged offset, green
@@ -186,9 +192,14 @@ class PlotPanel : public wxPanel
         // is mistuned, and rxFreqHz itself in red. dataX0 is the x of 0 Hz.
         void drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0);
 
-        // Dashed lines at both ends of the band set by setPassband(), moved
-        // along with the frequency tuned to, from y0 to y1.
-        void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, int dataX0, int y0, int y1);
+        // Lines at both ends of the band set by setPassband(), moved along with
+        // the frequency tuned to, with what's outside it dimmed. data is where
+        // the spectrum or waterfall itself is, starting at 0 Hz.
+        void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data);
+
+        // The frequency at the mouse pointer, followed by details, beside it.
+        // zeroHz is the frequency that's labelled 0.
+        void drawReadout_(wxGraphicsContext* ctx, float freqHzToPx, wxRect const& data, float zeroHz, wxString const& details);
 
         virtual bool repaintAll_(wxPaintEvent&) { return true; }
 

@@ -29,6 +29,12 @@ struct VoiceMode
     const char* id;     // saved in the configuration, and sent in reports unless there's a reportedId
     const char* name;   // shown to the user
     Site site;
+    unsigned int color; // 0xRRGGBB, as on the HamDV map
+
+    // What it's for and how wide it is, shown below its name, and in full
+    // when it's pointed at.
+    const char* summary;
+    const char* description;
 
     // The part of the band the signal takes up, for the spectrum and
     // waterfall. Both 0: not marked.
@@ -46,8 +52,7 @@ struct VoiceMode
     int modemFrameSamples;
 
     // The most modem samples that still follow once the operator stops
-    // talking (the last frames, callsign and end marker). With the silence
-    // after them, they have to fit in a second.
+    // talking (the last frames, callsign and end marker).
     int maxTxEndSamples;
 
     // RADE with another receiver than its own. On the air it's the same, so
@@ -61,8 +66,10 @@ struct VoiceMode
 
 namespace VoiceModes
 {
-    // In the order they're shown. The first (RADE V2) is always available.
+    // In the order they're shown.
     std::vector<VoiceMode> const& All();
+
+    // RADE V2, which is always available.
     VoiceMode const& Default();
 
     // nullptr if there's no such mode in this build.

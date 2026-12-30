@@ -15,7 +15,7 @@
     <p>Features:</p>
     <ul>
       <li>RADE, a machine learning based mode that works at low signal-to-noise ratios</li>
-      <li>NORA V2 and MONDRIAN voice modes</li>
+      <li>NORA V2, PACE V1 and MONDRIAN voice modes</li>
       <li>A second receiver for RADE V2, by N4IP</li>
       <li>Rig control through Hamlib, and push-to-talk through serial ports</li>
       <li>Spectrum and waterfall displays</li>
@@ -45,6 +45,7 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="3.1" date="2026-12-30"/>
     <release version="1.0" date="2026-12-29"/>
   </releases>
 </component>

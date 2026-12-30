@@ -4,15 +4,17 @@ says which passed, were skipped (exit code 77) and failed, as CTest does on
 Linux and macOS. For Windows, where FreeDV is cross-compiled elsewhere and
 there's no build folder to run CTest in.
 
-    python run_tests.py [--retries N] [--exclude script:scenario]... [--logs DIR]
-                        [script | script:scenario]...
+    python run_tests.py [--retries N] [--exclude script:scenario]... [--share N/M]
+                        [--logs DIR] [script | script:scenario]...
 
 With nothing named, every scenario of every script (test_<script>.py) is run.
-A scenario that fails is run again, up to --retries more times. Each one's
-output goes to <logs>/<script>_<scenario>.txt (and that of a try that failed
-before another was made to <script>_<scenario>.try<N>.txt). The output of
-every failed try is printed at the end, so that one that passed on a retry
-can still be looked into. The exit code is 1 if any failed every time.
+With --share N/M, only the Nth of M equal shares of them is, for running the
+others on other machines. A scenario that fails is run again, up to --retries
+more times. Each one's output goes to <logs>/<script>_<scenario>.txt (and that
+of a try that failed before another was made to
+<script>_<scenario>.try<N>.txt). The output of every failed try is printed at
+the end, so that one that passed on a retry can still be looked into. The exit
+code is 1 if any failed every time.
 
 FreeDV is $FREEDV_BINARY (see freedvtest.default_binary()).
 """
@@ -34,10 +36,19 @@ def scenarios(script):
     return list(importlib.import_module("test_" + script).SCENARIOS)
 
 
+def share(text):
+    number, _, total = text.partition("/")
+    number, total = int(number), int(total)
+    if not 1 <= number <= total:
+        raise ValueError
+    return number, total
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--retries", type=int, default=0)
     parser.add_argument("--exclude", action="append", default=[])
+    parser.add_argument("--share", type=share, default=(1, 1), metavar="N/M")
     parser.add_argument("--logs", default="gui_test_logs")
     parser.add_argument("--timeout", type=int, default=900, help="seconds each scenario may take")
     parser.add_argument("names", nargs="*")
@@ -50,6 +61,8 @@ def main():
         script, _, scenario = name.partition(":")
         chosen += [(script, scenario)] if scenario else [(script, each) for each in scenarios(script)]
     chosen = [pair for pair in chosen if "%s:%s" % pair not in args.exclude]
+    number, total = args.share
+    chosen = chosen[number - 1::total]
 
     os.makedirs(args.logs, exist_ok=True)
     results = {}

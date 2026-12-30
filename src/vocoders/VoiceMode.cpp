@@ -33,19 +33,35 @@ std::vector<VoiceMode> const& VoiceModes::All()
 
     // To add a mode, see README.md.
     static const std::vector<VoiceMode> modes = {
-        // id, name, site, low and high Hz, weights, codec, speech and modem frame, end
+        // id, name, site, colour, summary, description, low and high Hz, weights, codec, speech and modem frame, end
         // (and for RADE with another receiver: that receiver, ID in reports)
-        { "RADEV2", "RADE V2", Site::FREEDV_REPORTER, 0, 0, nullptr, nullptr, 0, 0, 0 },
-        { "RADEV2N4IP", "RADE V2 N4IP", Site::FREEDV_REPORTER, 0, 0, "rade2_n4ip.bin", nullptr, 0, 0, 0, OpenRadeV2N4ipReceiver, "RADEV2" },
-        { "NORAV2", "NORA V2", Site::HAMDV, 1100, 1900, "nora2.bin", OpenNoraV2Codec, 1920, 960, 6144 },
-        { "MONDRIAN1", "MONDRIAN", Site::HAMDV, 350, 2650, "mondrian.bin", OpenMondrianCodec, 1920, 960, 2048 },
+        { "NORAV2", "NORA V2", Site::HAMDV, 0xFF3B57,
+          "Weak signals, 800 Hz",
+          "Gets through on weak signals and in narrow spaces. 800 Hz wide (99% of the power).",
+          1100, 1900, "nora2.bin", OpenNoraV2Codec, 1920, 960, 6144 },
+        { "PACEV1", "PACE V1", Site::HAMDV, 0x4D88FF,
+          "Very weak, 600 Hz",
+          "For the weakest signals, and the narrowest. 600 Hz wide. Your voice arrives a little later than in the other modes.",
+          1200, 1800, "pace.bin", OpenPaceCodec, 1920, 960, 14400 },
+        { "MONDRIAN1", "MONDRIAN", Site::HAMDV, 0xA96BFF,
+          "Best sound, 2600 Hz",
+          "Sounds best, when there's room and a good signal. 2.32 kHz wide (99% of the power), or 2.58 kHz at -26 dB.",
+          350, 2650, "mondrian.bin", OpenMondrianCodec, 1920, 960, 2048 },
+        { "RADEV2", "RADE V2", Site::FREEDV_REPORTER, 0xD6FF3D,
+          "FreeDV, 820 Hz",
+          "For talking to FreeDV stations. 820 Hz wide (99% of the power).",
+          1060, 1880, nullptr, nullptr, 0, 0, 0 },
+        { "RADEV2N4IP", "RADE V2 N4IP", Site::FREEDV_REPORTER, 0xD6FF3D,
+          "Neural receiver, 820 Hz",
+          "RADE V2, received with N4IP's neural receiver. 820 Hz wide (99% of the power).",
+          1060, 1880, "rade2_n4ip.bin", nullptr, 0, 0, 0, OpenRadeV2N4ipReceiver, "RADEV2" },
     };
     return modes;
 }
 
 VoiceMode const& VoiceModes::Default()
 {
-    return All().front();
+    return *Find("RADEV2");
 }
 
 VoiceMode const* VoiceModes::Find(std::string const& id)

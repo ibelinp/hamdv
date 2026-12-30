@@ -89,7 +89,7 @@ struct Station
         if (txCodec) tx = std::make_unique<VoiceCodecTransmitStep>(*txCodec, ids);
     }
 
-    // Returns false if the end of the over didn't come out in one piece.
+    // Returns false if the end of the over didn't come out complete.
     bool transmit(const char* callsign, std::vector<short> speech, std::vector<short>& onAir)
     {
         VoiceCodecTransmitStep::StationId id{};
@@ -106,13 +106,23 @@ struct Station
             onAir.insert(onAir.end(), out, out + count);
         }
 
+        // A long end comes in pieces, without anything missing in between.
         tx->restartVocoder();
+        int expected = tx->numWaiting();
+        int numEnd = 0;
+        bool endedWell = expected > VoiceCodecTransmitStep::SILENCE_SAMPLES;
+        while (tx->numWaiting() > 0)
+        {
+            int count = 0;
+            short* out = tx->execute(speech.data(), 0, &count);
+            onAir.insert(onAir.end(), out, out + count);
+            numEnd += count;
+            endedWell &= count == VoiceCodecTransmitStep::MAX_OUTPUT_SAMPLES || tx->numWaiting() == 0;
+            if (count == 0 || count > VoiceCodecTransmitStep::MAX_OUTPUT_SAMPLES) return false;
+        }
         int count = 0;
-        short* out = tx->execute(speech.data(), 0, &count);
-        onAir.insert(onAir.end(), out, out + count);
-        bool endedWell = count > 0;
         tx->execute(speech.data(), 0, &count);
-        return endedWell && count == 0;
+        return endedWell && numEnd == expected && count == 0;
     }
 
     Received receive(std::vector<short> onAir)
@@ -184,10 +194,6 @@ bool describesItself(VoiceMode const& mode)
 {
     bool result = checkTrue("mode can't be found by its ID", VoiceModes::Find(mode.id) == &mode);
     result &= checkTrue("band makes no sense", mode.lowHz > 0 && mode.lowHz < mode.highHz && mode.highHz < 4000);
-    // The end of an over is fetched as a whole, and at most a second fits.
-    result &= checkTrue("end of over is too long",
-        mode.maxTxEndSamples + VoiceCodecTransmitStep::SILENCE_SAMPLES <= MODEM_RATE);
-
     auto codec = VoiceModes::OpenCodec(mode);
     result &= checkTrue("codec doesn't open", codec != nullptr);
     if (codec) result &= checkTrue("end of over differs from the codec's", codec->txEndMaxOut() == mode.maxTxEndSamples);
@@ -249,7 +255,7 @@ bool transmitsWithoutUnsendableCallsign(VoiceMode const& mode, std::vector<short
 {
     Station station(mode);
     std::vector<short> onAir;
-    bool result = checkTrue("over didn't end properly", station.transmit("PJ4/N4IP", speech, onAir));
+    bool result = checkTrue("over didn't end properly", station.transmit("N4IP/MARITIME", speech, onAir));
     addSilence(onAir, 1);
     addNoise(onAir);
     auto received = station.receive(onAir);
@@ -401,11 +407,14 @@ int main(int argc, char** argv)
     executeTestCase("radeIsTheDefault", []() {
         bool result = checkTrue("default isn't RADE V2", std::string(VoiceModes::Default().id) == "RADEV2");
         result &= checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default()));
+        std::string order;
+        for (auto& mode : VoiceModes::All()) order += std::string(mode.id) + " ";
+        result &= checkTrue("modes are in another order", order == "NORAV2 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ");
         result &= checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
         return result;
     });
 
-    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "MONDRIAN1", "mondrian" } };
+    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "PACEV1", "pace" }, { "MONDRIAN1", "mondrian" } };
     for (auto& [id, folder] : folders)
     {
         auto& mode = *VoiceModes::Find(id);

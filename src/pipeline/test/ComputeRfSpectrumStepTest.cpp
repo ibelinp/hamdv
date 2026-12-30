@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -13,19 +14,23 @@ constexpr int NUM_BLOCKS = 20; // enough to fill the FFT's input buffer
 // realtime_fp only accepts plain function pointers, so state is kept here.
 struct MODEM_STATS g_stats;
 GenericFIFO<float>* g_avMagFifo;
+GenericFIFO<short>* g_samplesFifo;
 
 struct Fixture
 {
     GenericFIFO<float> fifo { MODEM_STATS_NSPEC * NUM_BLOCKS };
+    GenericFIFO<short> samples { BLOCK_SIZE * NUM_BLOCKS };
     ComputeRfSpectrumStep step {
         +[]() FREEDV_NONBLOCKING { return &g_stats; },
-        +[]() FREEDV_NONBLOCKING { return g_avMagFifo; }
+        +[]() FREEDV_NONBLOCKING { return g_avMagFifo; },
+        +[]() FREEDV_NONBLOCKING { return g_samplesFifo; }
     };
 
     Fixture()
     {
         modem_stats_open(&g_stats);
         g_avMagFifo = &fifo;
+        g_samplesFifo = &samples;
     }
 
     ~Fixture()
@@ -236,6 +241,19 @@ bool negativeBlockIsAnEmptyOne()
     return true;
 }
 
+bool passesOnTheSamples()
+{
+    Fixture f;
+    short input[BLOCK_SIZE];
+    for (int i = 0; i < BLOCK_SIZE; i++) input[i] = (short)(i - 50);
+    int numOutput = -1;
+    f.step.execute(input, BLOCK_SIZE, &numOutput);
+
+    short passedOn[BLOCK_SIZE] = {};
+    return f.samples.numUsed() == BLOCK_SIZE && f.samples.read(passedOn, BLOCK_SIZE) == 0 &&
+        std::equal(input, input + BLOCK_SIZE, passedOn);
+}
+
 }
 
 int main()
@@ -249,5 +267,6 @@ int main()
     executeTestCase("toneSurvivesAnOversizedBlock", toneSurvivesAnOversizedBlock);
     executeTestCase("emptyBlockStillProducesOneSpectrum", emptyBlockStillProducesOneSpectrum);
     executeTestCase("negativeBlockIsAnEmptyOne", negativeBlockIsAnEmptyOne);
+    executeTestCase("passesOnTheSamples", passesOnTheSamples);
     return testResult();
 }

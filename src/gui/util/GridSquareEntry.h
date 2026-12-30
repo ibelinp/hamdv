@@ -26,6 +26,7 @@
 #include <wx/textctrl.h>
 #include <wx/translation.h>
 
+#include "../controls/DarkTheme.h"
 #include "GridSquare.h"
 
 // Shows a dialog's grid square box as what it holds: in red, with a tool tip
@@ -36,7 +37,7 @@
 inline void ShowGridSquareValidity(wxTextCtrl* gridSquareCtrl)
 {
     bool valid = GridSquare::IsAcceptable(gridSquareCtrl->GetValue());
-    gridSquareCtrl->SetForegroundColour(valid ? wxNullColour : *wxRED);
+    gridSquareCtrl->SetForegroundColour(valid ? wxNullColour : DarkTheme::errorText());
     if (valid)
     {
         gridSquareCtrl->UnsetToolTip();

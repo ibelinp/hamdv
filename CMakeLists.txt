@@ -17,7 +17,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment ver
 set(PROJECT_NAME FreeDV)
 # HamDV's own version. (FreeDV GUI's, which it's based on, is in OnHelpAbout()
 # in src/ongui.cpp.)
-set(PROJECT_VERSION 1.0)
+set(PROJECT_VERSION 3.1)
 set(PROJECT_DESCRIPTION "HF Digital Voice for Radio Amateurs")
 set(PROJECT_HOMEPAGE_URL "https://freedv.org")
 
@@ -767,7 +767,7 @@ else(FreeDV_VERSION_TWEAK)
     set(CPACK_VER_TWEAK "${CPACK_PACKAGE_VERSION_PATCH}.0")
 endif(FreeDV_VERSION_TWEAK)
     
-# The version as people see it: "1.0" rather than "1.0.0".
+# The version as people see it: "3.1" rather than "3.1.0".
 set(CPACK_PACKAGE_VERSION "${FreeDV_VERSION}")
 if(FREEDV_VERSION_TAG)
     if(GIT_HASH)
@@ -912,6 +912,7 @@ if(UNITTEST AND WIN32)
         # What VoiceCodecStepTest and FreeDVInterfaceTest read.
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/test/testdata ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/test/testdata
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/pace/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/pace/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/mondrian/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/mondrian/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/rade_v2_n4ip/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/rade_v2_n4ip/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/rade_v2_n4ip/test ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/rade_v2_n4ip/test

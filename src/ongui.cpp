@@ -17,6 +17,7 @@
 #include "git_version.h"
 #include "build_date.h"
 #include <wx/tooltip.h>
+#include "gui/controls/ColorsCombo.h"
 #include "gui/controls/DarkTheme.h"
 #include "gui/dialogs/dlg_filter.h"
 #include "gui/dialogs/dlg_options.h"
@@ -236,6 +237,9 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
         // Show/hide frequency box based on CAT control configuration.
         m_freqBox->Show(isFrequencyControlEnabled_());
         
+        showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
+        m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
+
         // Show/hide stats box
         statsBox->Show(wxGetApp().appConfiguration.showDecodeStats);
 
@@ -1492,12 +1496,12 @@ void MainFrame::OnTOTWarningTimer(wxTimerEvent&)
 }
 
 // Returns the notebook page index that should be restored once we're done showing
-// "Frm Mic" (e.g. on RX, or after voice keyer recording finishes).
+// "From Mic" (e.g. on RX, or after voice keyer recording finishes).
 //
 // GetSelection() isn't the right choice here since more than one tab group can be
 // visible at the same time once tabs have been split (e.g. via a saved custom tab
 // layout) - see https://forums.wxwidgets.org/viewtopic.php?t=14721. Instead, ask the
-// specific tab group that "Frm Mic" lives in what's actually active there.
+// specific tab group that "From Mic" lives in what's actually active there.
 int MainFrame::captureCurrentMicGroupTab_()
 {
     auto savedTab = m_auiNbookCtrl->GetSelection();
@@ -1822,6 +1826,8 @@ void MainFrame::togglePTT(void) {
     m_maxLevelDbTx = -LEVEL_GAUGE_MIN_DB;
     m_gaugeLevel->Reset();
     m_gaugeLevel->SetZoneColours(newTx);
+    m_levelStep.reset();
+    showLevelWord_(StickyStep::NONE);
     
     // Report TX change to registered reporters (except FreeDV Reporter, if
     // it's been told this station only receives).
@@ -2778,7 +2784,7 @@ void MainFrame::OnToolsImportConfig(wxCommandEvent& event)
     wxFileName fn(path);
     wxGetApp().customConfigFileName = fn.GetFullName();
 
-    SetTitle(wxString::Format("%s (%s)", wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()), wxGetApp().customConfigFileName));
+    SetTitle(wxString::Format("%s (%s)", windowTitle_(), wxGetApp().customConfigFileName));
 #if defined(UNOFFICIAL_RELEASE)
     wxDateTime buildDate(wxInvalidDateTime);
     wxString::const_iterator iter;
@@ -2844,7 +2850,7 @@ void MainFrame::OnToolsLoadDefaultConfig(wxCommandEvent& event)
 
     // Clear any custom config file indicator from the title bar.
     wxGetApp().customConfigFileName = wxEmptyString;
-    SetTitle(wxT("HamDV ") + wxString::FromUTF8(GetFreeDVVersion().c_str()));
+    SetTitle(windowTitle_());
 #if defined(UNOFFICIAL_RELEASE)
     wxDateTime buildDate(wxInvalidDateTime);
     wxString::const_iterator iter;

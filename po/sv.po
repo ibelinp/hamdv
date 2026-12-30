@@ -1705,15 +1705,15 @@ msgid "Spectrum"
 msgstr "Spektrum"
 
 #: src/main.cpp
-msgid "Frm Radio"
+msgid "From Radio"
 msgstr "Från radio"
 
 #: src/main.cpp
-msgid "Frm Mic"
+msgid "From Mic"
 msgstr "Frm Mic"
 
 #: src/main.cpp
-msgid "Frm Decoder"
+msgid "From Decoder"
 msgstr "Frm Decoder"
 
 #: src/main.cpp

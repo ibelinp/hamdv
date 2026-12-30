@@ -1,0 +1,184 @@
+#include <algorithm>
+#include <cmath>
+#include <random>
+#include <vector>
+
+#include "../waterfall_spectrum.h"
+#include "../../../test/UnitTestCommon.h"
+
+namespace {
+
+constexpr float MAX_F = 3000.0f;
+constexpr int WIDTH = 1200;
+using Rows = std::vector<std::vector<float>>;
+
+std::vector<short> tone(float freqHz, float amplitude, int numSamples)
+{
+    std::vector<short> samples((std::size_t)numSamples);
+    for (int i = 0; i < numSamples; i++)
+    {
+        samples[i] = (short)(amplitude * std::cos(6.2831853 * freqHz * i / WaterfallSpectrum::SAMPLES_PER_SEC));
+    }
+    return samples;
+}
+
+// Adds the samples and spreads them over numRows rows.
+void show(WaterfallSpectrum& spectrum, std::vector<short> const& samples, int numRows, int width, Rows& rows)
+{
+    spectrum.addSamples(samples.data(), (int)samples.size());
+    spectrum.takeRows(numRows, (float)(numRows * WaterfallSpectrum::SAMPLES_PER_SEC) / (float)samples.size(), width, MAX_F, rows);
+}
+
+int peakAt(std::vector<float> const& row)
+{
+    return (int)(std::max_element(row.begin(), row.end()) - row.begin());
+}
+
+bool toneShowsAtItsFrequency()
+{
+    bool result = true;
+    for (int width : { 300, 1200, 2400 })
+    {
+        for (float freq : { 300.0f, 1500.0f, 2700.0f })
+        {
+            WaterfallSpectrum spectrum;
+            auto samples = tone(freq, 8000, 4000);
+            Rows rows;
+            show(spectrum, samples, 1, width, rows);
+            float shown = ((float)peakAt(rows[0]) + 0.5f) * MAX_F / (float)width;
+            result &= std::fabs(shown - freq) <= std::max(3.0f, MAX_F / (float)width);
+        }
+    }
+    return result;
+}
+
+// Too close together for the spectrum the other displays use.
+bool tellsCloseTonesApart()
+{
+    auto samples = tone(1500, 4000, 4000);
+    auto other = tone(1512, 4000, 4000);
+    for (std::size_t i = 0; i < samples.size(); i++) samples[i] = (short)(samples[i] + other[i]);
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    show(spectrum, samples, 1, WIDTH, rows);
+    auto at = [&](float freq) { return rows[0][(std::size_t)(freq / MAX_F * WIDTH)]; };
+    return at(1506) < at(1500) - 6 && at(1506) < at(1512) - 6;
+}
+
+bool rowsFollowTime()
+{
+    // Quiet, then a tone: only the later rows have it, stronger and stronger.
+    std::vector<short> samples(2000, 0);
+    auto loud = tone(1000, 8000, 2000);
+    samples.insert(samples.end(), loud.begin(), loud.end());
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    show(spectrum, samples, 4, WIDTH, rows);
+    std::size_t x = WIDTH / 3;
+    return rows.size() == 4 && rows[1][x] < -100 && rows[2][x] > rows[1][x] + 30 && rows[3][x] > rows[2][x];
+}
+
+bool noNewAudioGivesNoRows()
+{
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    show(spectrum, tone(1000, 8000, 3000), 3, WIDTH, rows);
+    bool result = rows.size() == 3 && spectrum.numReady(30) == 0;
+    spectrum.takeRows(3, 30, WIDTH, MAX_F, rows);
+    return result && rows.empty();
+}
+
+// The rows are the same whether the audio comes evenly or in bursts.
+bool burstsMakeNoDifference()
+{
+    std::mt19937 random(2);
+    std::normal_distribution<float> normal(0, 1000);
+    std::vector<short> samples(24000);
+    for (auto& sample : samples) sample = (short)normal(random);
+
+    Rows results[2];
+    for (int bursts : { 0, 1 })
+    {
+        WaterfallSpectrum spectrum;
+        Rows rows;
+        const int sizes[] = { 10, 1700, 0, 333, 900 };
+        for (int at = 0, block = 0; at < (int)samples.size(); block++)
+        {
+            int count = std::min(bursts ? sizes[block % 5] : 160, (int)samples.size() - at);
+            spectrum.addSamples(&samples[(std::size_t)at], count);
+            at += count;
+            spectrum.takeRows(100, 30, 50, MAX_F, rows);
+            results[bursts].insert(results[bursts].end(), rows.begin(), rows.end());
+        }
+    }
+    return results[0].size() >= 89 && results[0].size() <= 90 && results[0] == results[1];
+}
+
+bool clearingForgetsTheAudio()
+{
+    WaterfallSpectrum spectrum;
+    auto samples = tone(1000, 8000, 30000); // (more than it keeps)
+    spectrum.addSamples(samples.data(), (int)samples.size());
+    bool result = spectrum.numReady(30) == 30;
+    spectrum.clear();
+    result &= spectrum.numReady(30) == 0;
+    Rows rows;
+    show(spectrum, std::vector<short>(300, 0), 3, WIDTH, rows);
+    return result && *std::max_element(rows[0].begin(), rows[0].end()) < -100;
+}
+
+// Full scale as in modem_stats.c, whose window is half as long and so takes in
+// twice the noise.
+bool noiseIsThreeDbBelowTheOtherDisplays()
+{
+    std::mt19937 random(1);
+    std::normal_distribution<float> normal(0, 1000);
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    double power = 0;
+    int count = 0;
+    for (int block = 0; block < 60; block++)
+    {
+        std::vector<short> samples(2048);
+        for (auto& sample : samples) sample = (short)normal(random);
+        show(spectrum, samples, 1, WIDTH, rows);
+        for (int x = 100; x < WIDTH; x++, count++) power += std::pow(10.0, rows[0][x] / 10.0);
+    }
+    // 1024 samples, of which the window keeps 3/8 of the power.
+    double expected = 10 * std::log10(1000.0 * 1000.0 * 1024 * 0.375) - 20 * std::log10(512 * 825.0) - 3;
+    return std::fabs(10 * std::log10(power / count) - expected) < 0.7;
+}
+
+bool oddSizesAreHarmless()
+{
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    spectrum.addSamples(nullptr, 0);
+    spectrum.takeRows(0, 30, WIDTH, MAX_F, rows);
+    bool result = rows.empty();
+    spectrum.takeRows(-1, 30, WIDTH, MAX_F, rows);
+    result &= rows.empty();
+    std::vector<short> samples(800, 100);
+    show(spectrum, samples, 1, 0, rows);
+    result &= rows.size() == 1 && rows[0].empty();
+    show(spectrum, samples, 1, 1, rows);
+    result &= rows.size() == 1 && rows[0].size() == 1;
+    spectrum.addSamples(samples.data(), (int)samples.size());
+    spectrum.takeRows(1, 10, 10, 100000.0f, rows);
+    return result && rows.size() == 1 && rows[0].size() == 10;
+}
+
+}
+
+int main()
+{
+    executeTestCase("toneShowsAtItsFrequency", toneShowsAtItsFrequency);
+    executeTestCase("tellsCloseTonesApart", tellsCloseTonesApart);
+    executeTestCase("rowsFollowTime", rowsFollowTime);
+    executeTestCase("noNewAudioGivesNoRows", noNewAudioGivesNoRows);
+    executeTestCase("burstsMakeNoDifference", burstsMakeNoDifference);
+    executeTestCase("clearingForgetsTheAudio", clearingForgetsTheAudio);
+    executeTestCase("noiseIsThreeDbBelowTheOtherDisplays", noiseIsThreeDbBelowTheOtherDisplays);
+    executeTestCase("oddSizesAreHarmless", oddSizesAreHarmless);
+    return testResult();
+}

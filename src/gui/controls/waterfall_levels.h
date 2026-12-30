@@ -73,6 +73,15 @@ public:
             *this = WaterfallLevels();
             return;
         }
+        quartileDb_ = quartile;
+        if (quartile < HARDLY_ANY_AUDIO_DB)
+        {
+            // Nor does the sound device's own hiss, with the radio off or its
+            // level all the way down: once the radio's noise arrives, it would
+            // be taken for a signal as wide as the band.
+            learned_ = false;
+            settlingSecs_ = SETTLING_SECS;
+        }
 
         float fall = 0;
         if (settlingSecs_ > 0)
@@ -100,7 +109,11 @@ public:
     // How bright to show a level, from 0 to 255.
     int intensity(float db, int contrast) const
     {
-        float amount = (db - (noiseDb() - BELOW_NOISE_DB)) / waterfallRangeDb(contrast);
+        // Whatever the noise was taken for, most of the band is never shown in
+        // the very brightest colours, where nothing in it could be told apart.
+        float range = waterfallRangeDb(contrast);
+        float darkest = std::max(noiseDb() - BELOW_NOISE_DB, quartileDb_ - MOST_OF_BAND_AMOUNT * range);
+        float amount = (db - darkest) / range;
         if (!(amount > 0.0f)) return 0; // (or not a number)
         return (int)(std::min(amount, 1.0f) * 255.0f);
     }
@@ -112,7 +125,9 @@ private:
     static constexpr float WIDEN_DB_PER_SEC = 0.05f;
     static constexpr float JITTER_DB = 3.0f;
     static constexpr float SILENCE_DB = -200.0f;
+    static constexpr float HARDLY_ANY_AUDIO_DB = -65.0f;
     static constexpr float BELOW_NOISE_DB = 3.0f;
+    static constexpr float MOST_OF_BAND_AMOUNT = 0.65f;
 
     float percentile_(float amount)
     {
@@ -122,6 +137,7 @@ private:
     }
 
     std::vector<float> levels_;
+    float quartileDb_ = SILENCE_DB;
     float quietestDb_ = 0.0f;
     float aboveQuietestDb_ = 0.0f;
     bool learned_ = false;

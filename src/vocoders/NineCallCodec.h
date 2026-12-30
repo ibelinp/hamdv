@@ -1,7 +1,7 @@
 //=========================================================================
 // Name:            NineCallCodec.h
-// Purpose:         Adapts the C libraries of NORA and Mondrian, which both
-//                  have the same nine calls, to IVoiceCodec.
+// Purpose:         Adapts the C libraries of NORA, PACE and Mondrian, which
+//                  all have the same nine calls, to IVoiceCodec.
 //
 // License:         BSD 2-clause, as the rest of FreeDV.
 //=========================================================================

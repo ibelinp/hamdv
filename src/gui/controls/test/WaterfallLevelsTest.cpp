@@ -113,6 +113,32 @@ bool silenceIsForgotten()
     return std::abs(levels.noiseDb() + 41) < 2;
 }
 
+// The radio's noise, between the edges of its filter.
+int noiseIntensityAfter(float noiseBeforeDb, float noiseDb, int contrast, float secs)
+{
+    WaterfallLevels levels;
+    run(levels, noiseBeforeDb, 0, 0, 0, 10);
+    run(levels, noiseBeforeDb, FROM_BIN + 25, TO_BIN - 25, noiseDb, secs);
+    return levels.intensity(noiseDb, contrast);
+}
+
+// Started before the radio was turned on, or with its level all the way down.
+bool audioThatStartsLateIsNotAllWhite()
+{
+    bool result = true;
+    for (int contrast : { 0, 50, 100 }) result &= noiseIntensityAfter(-85, -30, contrast, 5) < 80;
+    return result;
+}
+
+// Turned up from a level that could be noise. It can't be told from a signal
+// as wide as the band, but still has to leave room for anything stronger.
+bool louderNoiseIsNotAllWhite()
+{
+    bool result = true;
+    for (int contrast : { 0, 50, 100 }) result &= noiseIntensityAfter(-55, -10, contrast, 1) < 180;
+    return result;
+}
+
 bool startsAfreshAfterTransmitting()
 {
     WaterfallLevels levels;
@@ -158,6 +184,8 @@ int main()
     executeTestCase("narrowerFilterChangesNothing", narrowerFilterChangesNothing);
     executeTestCase("wideSignalIsBrightRightAfterTransmitting", wideSignalIsBrightRightAfterTransmitting);
     executeTestCase("silenceIsForgotten", silenceIsForgotten);
+    executeTestCase("audioThatStartsLateIsNotAllWhite", audioThatStartsLateIsNotAllWhite);
+    executeTestCase("louderNoiseIsNotAllWhite", louderNoiseIsNotAllWhite);
     executeTestCase("startsAfreshAfterTransmitting", startsAfreshAfterTransmitting);
     executeTestCase("moreContrastIsBrighter", moreContrastIsBrighter);
     executeTestCase("oddInputStaysInRange", oddInputStaysInRange);

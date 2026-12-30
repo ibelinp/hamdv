@@ -1531,6 +1531,7 @@ def test_display():
 
         # Waterfall colors
         schemes = app.get(name("cbxWaterfallColors"))["items"]
+        schemes = [scheme["label"] for scheme in schemes]
         check(len(schemes) > 50, "Only %d waterfall color schemes offered" % len(schemes))
         for scheme in ["Multicolor", "N4IP", "Viridis", "Black & White"]:
             set_value(app, "cbxWaterfallColors", scheme)
@@ -1741,7 +1742,7 @@ def check_grid_square_flagged(app, flagged):
     box = app.get(name("txt_grid_square"))
     tooltip = box.get("tooltip", "")
     check_equal("will not be saved" in tooltip, flagged, "Grid square box flagged (tool tip %r)" % tooltip)
-    check_equal(box.get("foreground") == "#FF0000", flagged,
+    check_equal(box.get("foreground") == "#FF6B6B", flagged,
                 "Grid square box in red (text colour %r)" % box.get("foreground"))
 
 
@@ -1860,7 +1861,7 @@ def check_callsign_flagged(app, flagged):
     box = app.get(name("txt_callsign"))
     tooltip = box.get("tooltip", "")
     check_equal("will not be saved" in tooltip, flagged, "Callsign box flagged (tool tip %r)" % tooltip)
-    check_equal(box.get("foreground") == "#FF0000", flagged,
+    check_equal(box.get("foreground") == "#FF6B6B", flagged,
                 "Callsign box in red (text colour %r)" % box.get("foreground"))
 
 

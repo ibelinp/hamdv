@@ -131,7 +131,7 @@ def run_setup_wizard(app):
     """Goes through the wizard as shown on FreeDV's first run, setting up
     all four audio devices and nothing else."""
     wizard = app.wait_for_window("wizard")
-    check_equal(wizard["label"], "FreeDV Setup Wizard", "Setup Wizard title")
+    check_equal(wizard["label"], "HamDV Setup Wizard", "Setup Wizard title")
     check(wizard["modal"], "Setup Wizard is not modal")
 
     # Step 1: Receive Audio
@@ -920,7 +920,7 @@ def check_grid_square_flagged(app, flagged):
     box = app.get("wizard.txtGridSquare")
     tooltip = box.get("tooltip", "")
     check_equal("will not be saved" in tooltip, flagged, "Grid square box flagged (tool tip %r)" % tooltip)
-    check_equal(box.get("foreground") == "#FF0000", flagged,
+    check_equal(box.get("foreground") == "#FF6B6B", flagged,
                 "Grid square box in red (text colour %r)" % box.get("foreground"))
 
 
@@ -1032,7 +1032,7 @@ def check_callsign_flagged(app, flagged):
     box = app.get("wizard.txtCallsign")
     tooltip = box.get("tooltip", "")
     check_equal("will not be saved" in tooltip, flagged, "Callsign box flagged (tool tip %r)" % tooltip)
-    check_equal(box.get("foreground") == "#FF0000", flagged,
+    check_equal(box.get("foreground") == "#FF6B6B", flagged,
                 "Callsign box in red (text colour %r)" % box.get("foreground"))
 
 

@@ -164,7 +164,7 @@ def test_errors():
             app.set_value("settings.lcSoundCard1InDevice", index=0)
             check_equal(app.get("settings.lcSoundCard1InDevice")["selection"], 0, "Radio input device chosen")
 
-            # A choice with three items, asked for in every way that doesn't
+            # A choice with four items, asked for in every way that doesn't
             # match one of them, and then in one that does.
             go_to_tab(app, "Display")
             averaging = "settings.cbxNumSpectrumAveraging"

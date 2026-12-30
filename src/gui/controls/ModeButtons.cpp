@@ -36,18 +36,20 @@ void ModeButtons::Clear()
     InvalidateBestSize();
 }
 
-void ModeButtons::Append(const wxString& label, void* clientData)
+void ModeButtons::Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color)
 {
     constexpr int MIN_WIDTH_DIP = 96;
-    constexpr int MIN_HEIGHT_DIP = 36;
+    constexpr int MIN_HEIGHT_DIP = 48;
     constexpr int GAP_DIP = 6;
 
     int index = (int)modes_.size();
     auto button = new FlatToggleButton(this, wxControl::EscapeMnemonics(label), DarkTheme::button());
     button->SetName(wxString::Format("main.btnMode%d", index));
-    button->SetToolTip(_("The digital voice mode to transmit and receive."));
+    button->SetToolTip(toolTip);
     button->SetFont(button->GetFont().Bold());
     button->SetMinSize(FromDIP(wxSize(MIN_WIDTH_DIP, MIN_HEIGHT_DIP)));
+    button->SetDot(color);
+    button->SetSummary(summary);
     button->Bind(wxEVT_TOGGLEBUTTON, [this, index](wxCommandEvent&) { onClick_(index); });
 
     GetSizer()->Add(button, 0, static_cast<int>(wxRIGHT), FromDIP(GAP_DIP));

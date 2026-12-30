@@ -42,7 +42,7 @@ SPEAKER = device("FreeDVGuiTest_Computer_To_Speaker")
 RADIO_TX_MONITOR = VirtualAudioDevices.input_name(RADIO_TX)
 SPEAKER_MONITOR = VirtualAudioDevices.input_name(SPEAKER)
 
-TABS = ["Waterfall", "Spectrum", "Frm Radio", "Frm Mic", "Frm Decoder", "SNR", "AGC dB"]
+TABS = ["Waterfall", "Spectrum", "From Radio", "From Mic", "From Decoder", "SNR", "AGC dB"]
 
 # File > Exit: on macOS, Quit FreeDV, in the menu named after it.
 EXIT_MENU_ITEM = "FreeDV/Quit FreeDV" if sys.platform == "darwin" else "File/Exit"
@@ -205,7 +205,7 @@ def test_transmit():
             # and what the microphone's picking up is displayed.
             for control in ["main.btnOnOff", "main.btnTune", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], False, control + " enabled while transmitting")
-            check_equal(app.get("main.notebook")["value"], TABS.index("Frm Mic"), "Tab displayed while transmitting")
+            check_equal(app.get("main.notebook")["value"], TABS.index("From Mic"), "Tab displayed while transmitting")
 
             app.click("main.btnPTT")
             wait_for_transmit(app, False)
@@ -507,6 +507,10 @@ def test_receive():
                                                 **reporting)) as app:
             app.wait_for_window("main")
             check_equal(label(app, "main.textSNR"), "--", "SNR before starting")
+            check_equal(label(app, "main.textSNRWord"), "", "SNR in words before starting")
+            check(re.match(r"^\d\d:\d\d UTC$", label(app, "main.textClock")), "Clock shows " + label(app, "main.textClock"))
+            check(re.match(r"^\d\d:\d\d local$", label(app, "main.textLocalClock")),
+                  "Local clock shows " + label(app, "main.textLocalClock"))
             check_equal(label(app, "main.textCurrentDecodeMode"), "Mode: unk", "Mode before starting")
             check_equal(app.get("main.cboLastReportedCallsigns")["value"], "", "Last callsign received")
 
@@ -525,6 +529,7 @@ def test_receive():
             except freedvtest.FreeDVError:
                 check(False, "SNR of a clean signal is " + label(app, "main.textSNR"))
             check(app.get("main.gaugeSNR")["value"] > 0, "The SNR gauge isn't showing anything")
+            check(label(app, "main.textSNRWord") in ("Good", "Strong"), "SNR in words: " + label(app, "main.textSNRWord"))
             check_equal(label(app, "main.textCurrentDecodeMode"), "Mode: RADEV2", "Mode while receiving")
             time.sleep(3)
             check_equal(app.state()["sync"], 1, "Sync a few seconds on")
@@ -1014,7 +1019,7 @@ def test_voice_keyer_files():
                     check_equal(label(app, "main.btnVoiceKeyer"), "Start Voice Keyer\nrecorded",
                                 "Voice keyer button's label")
                     check_equal(app.get("main.btnAnalog")["enabled"], False, "Analog button enabled while recording")
-                    check_equal(app.get("main.notebook")["value"], TABS.index("Frm Mic"), "Tab displayed")
+                    check_equal(app.get("main.notebook")["value"], TABS.index("From Mic"), "Tab displayed")
                     check_equal(transmitting(app), False, "Transmitting while recording")
                     time.sleep(2)
                     app.click("main.btnVoiceKeyer")
@@ -2475,7 +2480,7 @@ def test_menus():
         with freedvtest.start(settings=start) as app:
             app.wait_for_window("main")
             title = app.get("main")["label"]
-            check(title.startswith("HamDV ") and "(freedv.conf)" in title, "Window title is %r" % title)
+            check(title.startswith("HamDV ") and " by N4IP (freedv.conf)" in title, "Window title is %r" % title)
 
             # File > Keep On Top, which is only offered where it works.
             if sys.platform != "linux":

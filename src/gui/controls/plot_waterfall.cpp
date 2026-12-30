@@ -44,6 +44,8 @@ wxGraphicsBitmap WaterfallCanvasGetBitmap(WaterfallCanvas* canvas, wxGraphicsCon
 // Tweak accordingly
 #define Y_PER_SECOND (30) 
 
+constexpr int SLICE_ROWS = 64;
+
 constexpr int STR_LENGTH = 15;
 
 extern std::atomic<float> g_RxFreqOffsetHz;
@@ -80,17 +82,16 @@ PlotWaterfall::PlotWaterfall(wxWindow* parent, float* magDb, bool graticule, int
     m_magDb         = magDb;
     m_graticule     = graticule;
     m_colour        = colour;
+    hasReadout_     = true;
     m_colors        = waterfallColors(colour);
+    m_imgHeight     = 0;
+    m_imgWidth      = 0;
     m_Bufsz         = GetMaxClientSize();
     m_newdata       = false;
     m_firstPass     = true;
     m_rxFreq = 0;
     m_line_color    = 0;
     m_modem_stats_max_f_hz = MODEM_STATS_MAX_F_HZ;
-    dyImageData_ = nullptr;
-    dy_ = 0;
-    baseRowWidthPx_ = 0;
-    tmpImage_ = nullptr;
 #if defined(__APPLE__)
     canvas_ = nullptr;
 #endif // defined(__APPLE__)
@@ -112,21 +113,9 @@ void PlotWaterfall::OnSize(wxSizeEvent& event)
     // resize bit map
     m_rCtrl  = GetClientRect();
 
-    // Calculate maximum text width and use that for left offset
-    int text_w = 0;
+    // As much room for labels as the spectrum has, for the two to line up.
     int text_h = 0;
-    int y = 0;
-    float time = 0;
-    leftOffset_ = 0;
-    for(y = PLOT_BORDER + YBOTTOM_TEXT_OFFSET, time=0.0f;
-        y < m_rCtrl.GetHeight();
-        time += WATERFALL_SECS_STEP, y += Y_PER_SECOND * WATERFALL_SECS_STEP)
-    {
-        char buf[STR_LENGTH];
-        snprintf(buf, STR_LENGTH, "%3.0fs", time);
-        GetTextExtent(buf, &text_w, &text_h);
-        leftOffset_ = std::max(leftOffset_, text_w);
-    }
+    GetTextExtent(PLOT_WIDEST_LABEL, &leftOffset_, &text_h);
 
     // m_rGrid is coords of inner window we actually plot to.  We deflate it a bit
     // to leave room for axis labels.
@@ -145,8 +134,6 @@ void PlotWaterfall::OnSize(wxSizeEvent& event)
     // Label positions depend on the geometry we just recalculated.
     graticuleLabelsValid_ = false;
     graticuleBitmapValid_ = false;
-
-    m_dT = DT;
 
     event.Skip();
 }
@@ -173,24 +160,6 @@ void PlotWaterfall::setColor(int color)
         m_colour = color;
         m_colors = waterfallColors(color);
     }
-}
-
-bool PlotWaterfall::checkDT(void)
-{
-    // Check dY is > 1 pixel before proceeding. For small screens
-    // and large WATERFALL_SECS_Y we might have less than one
-    // block per pixel.  In this case increase m_dT and perform draw
-    // less often
-
-    float px_per_sec = Y_PER_SECOND;
-    float dy = m_dT * px_per_sec;
-    
-    if (dy < 1.0) {
-        m_dT += DT;
-        return false;
-    }
-    else
-        return true;
 }
 
 bool PlotWaterfall::repaintAll_(wxPaintEvent&)
@@ -239,6 +208,46 @@ void PlotWaterfall::refreshData()
     }   
 }
 
+//-------------------------------------------------------------------------
+// cropImage()
+//
+// Stands in for wxImage::GetSubImage(), which offsets the image's alpha pointer
+// even when it's null (i.e. the image has no alpha) -- undefined behaviour that
+// UBSan reports. The rectangle is clamped to the image.
+//-------------------------------------------------------------------------
+static wxImage cropImage(const wxImage& src, wxRect rect)
+{
+    rect.Intersect(wxRect(0, 0, src.GetWidth(), src.GetHeight()));
+    int width = std::max(1, rect.GetWidth());
+    int height = std::max(1, rect.GetHeight());
+
+    wxImage dst(width, height, true);
+    if (rect.IsEmpty())
+    {
+        return dst;
+    }
+
+    const unsigned char* srcData = src.GetData();
+    unsigned char* dstData = dst.GetData();
+    for (int y = 0; y < height; y++)
+    {
+        memcpy(dstData + y * width * 3, srcData + ((rect.GetTop() + y) * src.GetWidth() + rect.GetLeft()) * 3, width * 3);
+    }
+
+    if (src.HasAlpha())
+    {
+        dst.SetAlpha();
+        const unsigned char* srcAlpha = src.GetAlpha();
+        unsigned char* dstAlpha = dst.GetAlpha();
+        for (int y = 0; y < height; y++)
+        {
+            memcpy(dstAlpha + y * width, srcAlpha + (rect.GetTop() + y) * src.GetWidth() + rect.GetLeft(), width);
+        }
+    }
+
+    return dst;
+}
+
 //----------------------------------------------------------------
 // draw()
 //----------------------------------------------------------------
@@ -255,13 +264,7 @@ void PlotWaterfall::draw(wxGraphicsContext* gc, bool repaintDataOnly)
     // we want a bit map the size of m_rGrid
     wxBrush ltGraphBkgBrush = wxBrush(BLACK_COLOR);
     
-    if(m_newdata)
-    {
-        m_newdata = false;
-        plotPixelData(gc);
-    }
-
-    int yOffset = 0;
+    double yOffset = 0;
 #if defined(__APPLE__)
     if (canvas_ != nullptr)
     {
@@ -277,10 +280,27 @@ void PlotWaterfall::draw(wxGraphicsContext* gc, bool repaintDataOnly)
         }
     }
 #endif // defined(__APPLE__)
-    for (auto& slice : waterfallSlices_)
+    if (!waterfallSlices_.empty())
     {
-        gc->DrawBitmap(slice.gfxBitmap, PLOT_BORDER + leftOffset_, yOffset + PLOT_BORDER + YBOTTOM_OFFSET, m_imgWidth, slice.height);
-        yOffset += slice.height;
+        // (The last block can reach below the waterfall.)
+        gc->PushState();
+        gc->Clip(PLOT_BORDER + leftOffset_, PLOT_BORDER + YBOTTOM_OFFSET, m_imgWidth, m_imgHeight);
+        for (auto& slice : waterfallSlices_)
+        {
+            if (slice.gfxBitmap.IsNull())
+            {
+                wxImage rows = cropImage(slice.image, wxRect(0, SLICE_ROWS - slice.numRows, slice.image.GetWidth(), slice.numRows));
+#if defined(__APPLE__)
+                slice.gfxBitmap = CreateWaterfallBitmapInWindowColorSpace(gc, this, rows);
+#else
+                slice.gfxBitmap = gc->CreateBitmapFromImage(rows);
+#endif // defined(__APPLE__)
+            }
+            double height = slice.numRows / slicesScale_;
+            gc->DrawBitmap(slice.gfxBitmap, PLOT_BORDER + leftOffset_, yOffset + PLOT_BORDER + YBOTTOM_OFFSET, m_imgWidth, height);
+            yOffset += height;
+        }
+        gc->PopState();
     }
 
     if (yOffset < m_imgHeight)
@@ -388,46 +408,6 @@ void PlotWaterfall::OnSysColourChanged(wxSysColourChangedEvent& event)
     graticuleBitmapValid_ = false;
     Refresh();
     event.Skip();
-}
-
-//-------------------------------------------------------------------------
-// cropImage()
-//
-// Stands in for wxImage::GetSubImage(), which offsets the image's alpha pointer
-// even when it's null (i.e. the image has no alpha) -- undefined behaviour that
-// UBSan reports. The rectangle is clamped to the image.
-//-------------------------------------------------------------------------
-static wxImage cropImage(const wxImage& src, wxRect rect)
-{
-    rect.Intersect(wxRect(0, 0, src.GetWidth(), src.GetHeight()));
-    int width = std::max(1, rect.GetWidth());
-    int height = std::max(1, rect.GetHeight());
-
-    wxImage dst(width, height, true);
-    if (rect.IsEmpty())
-    {
-        return dst;
-    }
-
-    const unsigned char* srcData = src.GetData();
-    unsigned char* dstData = dst.GetData();
-    for (int y = 0; y < height; y++)
-    {
-        memcpy(dstData + y * width * 3, srcData + ((rect.GetTop() + y) * src.GetWidth() + rect.GetLeft()) * 3, width * 3);
-    }
-
-    if (src.HasAlpha())
-    {
-        dst.SetAlpha();
-        const unsigned char* srcAlpha = src.GetAlpha();
-        unsigned char* dstAlpha = dst.GetAlpha();
-        for (int y = 0; y < height; y++)
-        {
-            memcpy(dstAlpha + y * width, srcAlpha + (rect.GetTop() + y) * src.GetWidth() + rect.GetLeft(), width);
-        }
-    }
-
-    return dst;
 }
 
 //-------------------------------------------------------------------------
@@ -554,7 +534,10 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
         }
     }
 
-    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, dataX0, dataY0, dataYEnd);
+    wxRect data(dataX0, dataY0, m_imgWidth, m_imgHeight);
+    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, data);
+    drawReadout_(ctx, freq_hz_to_px, data, m_centredLabels ? CENTRE_F_HZ : 0,
+        wxString::Format(_("%.1f s ago"), (float)(pointer_.y - dataY0) / Y_PER_SECOND));
 
     ctx->PopState();
 }
@@ -648,143 +631,122 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
 }
 
 //-------------------------------------------------------------------------
-// plotPixelData()
+// advance()
 //-------------------------------------------------------------------------
-void PlotWaterfall::plotPixelData(wxGraphicsContext* gc)
+void PlotWaterfall::advance()
 {
-    float       px_per_sec;
-    int         index;
-    int         dy;
-    int         px;
+    constexpr float MOST_SECS = 0.25f; // e.g. after being stopped
+    auto now = std::chrono::steady_clock::now();
+    float secs = std::chrono::duration<float>(now - m_lastAdvance).count();
+    m_lastAdvance = now;
+    advance(std::min(secs, MOST_SECS));
+}
 
+void PlotWaterfall::advance(float secs)
+{
     /*
       Design Notes:
 
-      The height in pixels represents WATERFALL_SECS_Y of data.  Every DT
-      seconds we get a vector of MODEM_STATS_NSPEC spectrum samples which we use
-      to update the last row.  The height of each row is dy pixels, which
-      maps to DT seconds.  We call each dy high rectangle of pixels a
-      block.
+      Each row of the display's pixels stands for the same length of audio (see
+      WaterfallSpectrum), and rows are added at an even rate, whenever the audio
+      for them came in (see WaterfallPacer).
+
+      m_magDb, the averaged spectrum of MODEM_STATS_NSPEC samples, only
+      decides which levels the colours stand for.
 
     */
+    if (m_imgWidth <= 0 || m_imgHeight <= 0) return; // (no size yet)
 
-    // determine dy, the height of one "block"
-    px_per_sec = Y_PER_SECOND;
-    dy = m_dT * px_per_sec;
+    // Rows are of the display's own pixels rather than logical ones, which would
+    // get upscaled by the renderer on HiDPI displays (e.g. GTK3 under fractional
+    // scaling, which renders at 2x). That left dark horizontal seams between
+    // blocks, and was also ~40x slower than drawing them 1:1.
+    double pixelScale = GetContentScaleFactor();
+    int widthPx = std::max(1, (int)std::lround(m_imgWidth * pixelScale));
+    float rowsPerSec = (float)(Y_PER_SECOND * pixelScale);
+    if (slicesScale_ != pixelScale)
+    {
+        cleanupSlices_();
+        slicesScale_ = pixelScale;
+    }
 
     WaterfallScale scale = waterfallScaleFor(m_modem_stats_max_f_hz, MODEM_STATS_NSPEC, MAX_F_HZ);
-    int min_fft_bin = scale.firstBin;
-    int max_fft_bin = scale.lastBin;
 
     // A row with every bin sitting exactly at the display floor is the
     // synthetic "blanked" placeholder fed in during half-duplex TX (see
     // IsBlankedWaterfallRow()), not real spectrum data. Render it
     // as plain black. The averaged spectrum then climbs back from there, so
     // the noise level is worked out afresh too.
-    bool silentRow = IsBlankedWaterfallRow(m_magDb, min_fft_bin, max_fft_bin, (float)MIN_MAG_DB);
-    if (silentRow)
+    int numRows;
+    if (IsBlankedWaterfallRow(m_magDb, scale.firstBin, scale.lastBin, (float)MIN_MAG_DB))
     {
         m_levels.restart();
+        m_spectrum.clear();
+        m_rows.clear();
+        numRows = m_pacer.advanceBlank(secs, rowsPerSec);
     }
     else
     {
-        m_levels.update(m_magDb, min_fft_bin, max_fft_bin, m_dT);
+        m_levels.update(m_magDb, scale.firstBin, scale.lastBin, secs);
+        numRows = m_pacer.advance(secs, m_spectrum.numReady(rowsPerSec), rowsPerSec);
+        m_spectrum.takeRows(numRows, rowsPerSec, widthPx, (float)MAX_F_HZ, m_rows);
+        numRows = (int)m_rows.size();
     }
+    if (numRows == 0) return;
 
-    // Draw last line of blocks using latest amplitude data ------------------
-    int baseRowWidthPixels = scale.rowWidthPx;
-    // The buffer holds dy_ rows of baseRowWidthPx_ pixels. A sample rate change
-    // can leave the row height alone and still need a wider row, so both have
-    // to be checked before the buffer is reused.
-    if ((dy_ != dy || baseRowWidthPx_ != baseRowWidthPixels) && dyImageData_ != nullptr)
+    wxImage block(widthPx, numRows, true); // (black)
+    unsigned char* out = block.GetData();
+    for (auto row = m_rows.rbegin(); row != m_rows.rend(); ++row) // (The newest goes on top.)
     {
-        delete[] dyImageData_;
-        dyImageData_ = nullptr;
-
-        delete tmpImage_;
+        for (float level : *row)
+        {
+            auto const& color = m_colors[m_levels.intensity(level, m_contrast)];
+            out = std::copy(color.begin(), color.end(), out);
+        }
     }
-    if (dyImageData_ == nullptr)
-    {
-        dyImageData_ = new unsigned char[(dy > 0 ? dy : 1) * 3 * baseRowWidthPixels];
-        assert(dyImageData_ != nullptr);
+    addRows_(block);
+    Refresh();
+}
 
-        memset(dyImageData_, 0, (dy > 0 ? dy : 1) * 3 * baseRowWidthPixels);
-        tmpImage_ = new wxImage(baseRowWidthPixels, dy, (unsigned char*)dyImageData_, true);
-    }
-    dy_ = dy;
-    baseRowWidthPx_ = baseRowWidthPixels;
-
-    for(px = 0; px < baseRowWidthPixels; px++)
-    {
-        index = px;
-        assert(index < MODEM_STATS_NSPEC);
-
-        int pixelPos = (px * 3);
-            
-        // (Not every scheme starts from black.)
-        std::array<unsigned char, 3> color = { 0, 0, 0 };
-        if (!silentRow) color = m_colors[m_levels.intensity(m_magDb[index], m_contrast)];
-        std::copy(color.begin(), color.end(), &dyImageData_[pixelPos]);
-    }
-    
-    for (int row = 1; row < dy; row++)
-    {
-        memcpy(&dyImageData_[row * 3 * baseRowWidthPixels], &dyImageData_[0], 3 * baseRowWidthPixels);
-    }
-
-#if 0
-    // Force main window's color space to be the same as what wxWidgets uses. This only has an effect
-    // on macOS due to how it handles color spaces.
-    // XXX - causes noticeable flicker on certain monitors/OS versions, so disabled for now.
-    ResetMainWindowColorSpace();
-#endif // 0
-
-    if (dy > 0)
-    {
-        tmpImage_->SetData(dyImageData_, true);
-
-        // Build the block at the display's pixel density rather than at 1x. A 1x block
-        // gets upscaled by the renderer on HiDPI displays (e.g. GTK3 under fractional
-        // scaling, which renders at 2x), which left dark horizontal seams between
-        // blocks. Upscaling the whole plot on every paint was also ~40x slower than
-        // drawing it 1:1.
-        double scale = GetContentScaleFactor();
-        wxImage scaledImage = tmpImage_->Scale(
-            std::max(1, (int)std::lround(m_imgWidth * scale)),
-            std::max(1, (int)std::lround(dy * scale)),
-            wxIMAGE_QUALITY_NEAREST);
-
+//-------------------------------------------------------------------------
+// addRows_()
+//-------------------------------------------------------------------------
+void PlotWaterfall::addRows_(const wxImage& block)
+{
 #if defined(__APPLE__)
-        int canvasWidth = std::max(1, (int)std::lround(m_imgWidth * scale));
-        int canvasHeight = std::max(1, (int)std::lround(m_imgHeight * scale));
-        if (!WaterfallCanvasHasSize(canvas_, canvasWidth, canvasHeight))
-        {
-            DestroyWaterfallCanvas(canvas_);
-            canvas_ = CreateWaterfallCanvas(this, canvasWidth, canvasHeight);
-        }
-        if (canvas_ != nullptr)
-        {
-            WaterfallCanvasPushBlock(canvas_, scaledImage);
-            return;
-        }
+    int canvasWidth = block.GetWidth();
+    int canvasHeight = std::max(1, (int)std::lround(m_imgHeight * slicesScale_));
+    if (!WaterfallCanvasHasSize(canvas_, canvasWidth, canvasHeight))
+    {
+        cleanupSlices_();
+        canvas_ = CreateWaterfallCanvas(this, canvasWidth, canvasHeight);
+    }
+    if (canvas_ != nullptr)
+    {
+        WaterfallCanvasPushBlock(canvas_, block);
+        return;
+    }
 #endif // defined(__APPLE__)
 
-        // Convert once, here, rather than on every paint: a block's pixels never change
-        // again, and it will be composited on each of the frames it spends scrolling down
-        // the screen.
-        WaterfallSlice slice;
-        slice.height = dy;
-#if defined(__APPLE__)
-        slice.gfxBitmap = CreateWaterfallBitmapInWindowColorSpace(gc, this, scaledImage);
-#else
-        slice.gfxBitmap = gc->CreateBitmapFromImage(scaledImage);
-#endif // defined(__APPLE__)
-
-        if (waterfallSlices_.size() >= (size_t)(m_imgHeight / dy))
+    std::size_t rowBytes = (std::size_t)block.GetWidth() * 3;
+    for (int row = block.GetHeight() - 1; row >= 0; row--)
+    {
+        if (waterfallSlices_.empty() || waterfallSlices_.front().numRows == SLICE_ROWS)
         {
-            waterfallSlices_.pop_back();
+            waterfallSlices_.push_front({ 0, wxImage(block.GetWidth(), SLICE_ROWS, false), wxGraphicsBitmap() });
         }
-        waterfallSlices_.push_front(slice);
+        WaterfallSlice& slice = waterfallSlices_.front();
+        slice.numRows++;
+        memcpy(slice.image.GetData() + (std::size_t)(SLICE_ROWS - slice.numRows) * rowBytes, block.GetData() + (std::size_t)row * rowBytes, rowBytes);
+        slice.gfxBitmap = wxGraphicsBitmap();
+    }
+
+    // Only as many as it takes to fill the waterfall.
+    int rowsAbove = waterfallSlices_.front().numRows + SLICE_ROWS * ((int)waterfallSlices_.size() - 2);
+    while (waterfallSlices_.size() > 1 && rowsAbove >= m_imgHeight * slicesScale_)
+    {
+        waterfallSlices_.pop_back();
+        rowsAbove -= SLICE_ROWS;
     }
 }
 
@@ -902,15 +864,4 @@ void PlotWaterfall::cleanupSlices_()
     DestroyWaterfallCanvas(canvas_);
     canvas_ = nullptr;
 #endif // defined(__APPLE__)
-
-    dy_ = 0;
-    baseRowWidthPx_ = 0;
-    if (dyImageData_ != nullptr)
-    {
-        delete[] dyImageData_;
-        dyImageData_ = nullptr;
-    }
-
-    delete tmpImage_;
-    tmpImage_ = nullptr;
 }

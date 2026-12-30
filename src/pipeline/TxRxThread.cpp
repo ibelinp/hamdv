@@ -120,6 +120,7 @@ extern std::atomic<bool> g_playFileFromRadio;
 extern std::atomic<int> g_sfFs;
 extern std::atomic<bool>     g_totBeepActive;
 extern GenericFIFO<float> g_avmag;
+extern GenericFIFO<short> g_waterfallFifo;
 extern std::atomic<int> g_State;
 extern std::atomic<float> g_RxFreqOffsetHz;
 extern float g_sig_pwr_av;
@@ -411,7 +412,8 @@ void TxRxThread::initializePipeline_()
         // RF spectrum computation step
         auto computeRfSpectrumStep = new ComputeRfSpectrumStep(
             +[]() FREEDV_NONBLOCKING { return freedvInterface.getCurrentRxModemStats(); },
-            +[]() FREEDV_NONBLOCKING { return &g_avmag; }
+            +[]() FREEDV_NONBLOCKING { return &g_avmag; },
+            +[]() FREEDV_NONBLOCKING { return &g_waterfallFifo; }
         );
         auto computeRfSpectrumPipeline = new AudioPipeline(
             inputSampleRate_, computeRfSpectrumStep->getOutputSampleRate());
@@ -1007,7 +1009,13 @@ void TxRxThread::txProcessing_(IRealtimeHelper* helper) FREEDV_NONBLOCKING
                     if (cbData->outfifo1->write(pendingEooSamples_.get(), pendingEooCount_) == 0)
                     {
                         pendingEooCount_ = 0;
-                        g_eoo_enqueued.store(true, std::memory_order_release);
+
+                        // A long end comes in pieces: the rest is for the
+                        // next turns, well before this one's been sent.
+                        if (!freedvInterface.isMoreTxWaiting())
+                        {
+                            g_eoo_enqueued.store(true, std::memory_order_release);
+                        }
                     }
                     else
                     {

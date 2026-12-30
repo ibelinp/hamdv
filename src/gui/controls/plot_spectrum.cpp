@@ -21,11 +21,14 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <string.h>
 #include <wx/wx.h>
 
 #include "defines.h"
 #include "plot_spectrum.h"
+#include "waterfall_row.h"
+#include "waterfall_scale.h"
 
 #define HZ_GRANULARITY 10
 
@@ -63,6 +66,7 @@ PlotSpectrum::PlotSpectrum(wxWindow* parent, float *magdB, int n_magdB,
     WXWIDGETS_SET_LAYOUT_DIRECTION;
     
     m_greyscale     = 0;
+    hasReadout_     = true;
     m_Bufsz         = GetMaxClientSize();
     m_newdata       = false;
     m_firstPass     = true;
@@ -78,18 +82,6 @@ PlotSpectrum::PlotSpectrum(wxWindow* parent, float *magdB, int n_magdB,
     m_min_mag_db    = min_mag_db;
     m_rxFreq        = 0.0;
     m_clickTune     = clickTune;
-    
-    m_prevMagDB = new float[n_magdB];
-    assert(m_prevMagDB != nullptr);
-    
-    m_nextPrevMagDB = new float[n_magdB];
-    assert(m_nextPrevMagDB != nullptr);
-    
-    for (int index = 0; index < n_magdB; index++)
-    {
-        m_prevMagDB[index] = 0;
-        m_nextPrevMagDB[index] = 0;
-    }
 }
 
 //----------------------------------------------------------------
@@ -97,28 +89,36 @@ PlotSpectrum::PlotSpectrum(wxWindow* parent, float *magdB, int n_magdB,
 //----------------------------------------------------------------
 PlotSpectrum::~PlotSpectrum()
 {
-    delete[] m_prevMagDB;
-    m_prevMagDB = nullptr;
-    
-    delete[] m_nextPrevMagDB;
-    m_nextPrevMagDB = nullptr;
 }
 
 //----------------------------------------------------------------
 // OnSize()
 //----------------------------------------------------------------
 void PlotSpectrum::OnSize(wxSizeEvent&) {
+    updateOffsets_();
+}
+
+void PlotSpectrum::updateOffsets_()
+{
     // Determine correct left offset based on font size
     int text_w = 0;
     int text_h = 0;
     leftOffset_ = 0;
     bottomOffset_ = 0;
-    for(float mag=m_min_mag_db; mag<=m_max_mag_db; mag+=STEP_MAG_DB) {
-        char buf[STR_LENGTH];
-        snprintf(buf, STR_LENGTH, "%3.0fdB", mag);
-        GetTextExtent(buf, &text_w, &text_h);
-        leftOffset_ = std::max(leftOffset_, text_w);
-        bottomOffset_ = std::max(bottomOffset_, text_h);
+    if (m_scheme < 0)
+    {
+        for(float mag=m_min_mag_db; mag<=m_max_mag_db; mag+=STEP_MAG_DB) {
+            char buf[STR_LENGTH];
+            snprintf(buf, STR_LENGTH, "%3.0fdB", mag);
+            GetTextExtent(buf, &text_w, &text_h);
+            leftOffset_ = std::max(leftOffset_, text_w);
+            bottomOffset_ = std::max(bottomOffset_, text_h);
+        }
+    }
+    else
+    {
+        // Room for any level, and lined up with the waterfall.
+        GetTextExtent(PLOT_WIDEST_LABEL, &leftOffset_, &bottomOffset_);
     }
     bottomOffset_ = std::max(bottomOffset_, (int)YBOTTOM_OFFSET);
 }
@@ -167,31 +167,10 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
 //----------------------------------------------------------------
 void PlotSpectrum::updateLevels_()
 {
-    m_levels.resize(m_n_magdB);
-    for (int index = 0; index < m_n_magdB; index++)
+    m_average.add(m_magdB, m_n_magdB, m_numSampleAveraging, m_levels);
+    for (float& level : m_levels)
     {
-        float mag;
-        switch(m_numSampleAveraging)
-        {
-            case 1:
-                mag = m_magdB[index];
-                break;
-            case 2:
-                mag = (m_magdB[index] + m_prevMagDB[index]) / 2;
-                break;
-            case 3:
-                mag = (m_magdB[index] + m_prevMagDB[index] + m_nextPrevMagDB[index]) / 3;
-                break;
-            default:
-                assert(0);
-                mag = m_magdB[index]; // assume m_numSampleAveraging = 1
-                break;
-        }
-
-        m_nextPrevMagDB[index] = m_prevMagDB[index];
-        m_prevMagDB[index] = m_magdB[index];
-
-        m_levels[index] = std::clamp(mag, m_min_mag_db, m_max_mag_db);
+        level = std::clamp(level, m_min_mag_db, m_max_mag_db);
     }
 }
 
@@ -256,7 +235,8 @@ void PlotSpectrum::drawFilled_(wxGraphicsContext* ctx)
     m_peaks.resize(m_n_magdB, m_min_mag_db);
     for (int index = 0; index < m_n_magdB; index++)
     {
-        m_peaks[index] = std::max(m_levels[index], m_peaks[index] - fall);
+        // (The levels shown may have changed since.)
+        m_peaks[index] = std::clamp(m_peaks[index] - fall, m_levels[index], m_max_mag_db);
     }
 
     double left = PLOT_BORDER + leftOffset_;
@@ -313,7 +293,36 @@ void PlotSpectrum::setColor(int scheme)
     {
         m_scheme = scheme;
         m_colors = waterfallColors(scheme);
+        updateOffsets_();
     }
+}
+
+void PlotSpectrum::setScale(bool autoScale, int shiftDb, int rangeDb, float secs)
+{
+    WaterfallScale band = waterfallScaleFor(MAX_F_HZ, m_n_magdB, MAX_F_HZ);
+    if (IsBlankedWaterfallRow(m_magdB, band.firstBin, band.lastBin, (float)MIN_MAG_DB))
+    {
+        m_scale.restart();
+    }
+    else
+    {
+        // (Also while it's off, for it to be right as soon as it's on.)
+        m_scale.update(m_magdB, band.firstBin, band.lastBin, secs, rangeDb);
+    }
+
+    m_max_mag_db = autoScale ? m_scale.topDb() : -(float)shiftDb;
+    m_min_mag_db = m_max_mag_db - (float)rangeDb;
+}
+
+float PlotSpectrum::magStepDb_() const
+{
+    if (m_scheme < 0) return STEP_MAG_DB;
+    return (m_max_mag_db - m_min_mag_db > 50) ? 4 * STEP_MAG_DB : 2 * STEP_MAG_DB;
+}
+
+float PlotSpectrum::firstMagDb_() const
+{
+    return m_scheme < 0 ? m_min_mag_db : std::ceil(m_min_mag_db / magStepDb_()) * magStepDb_();
 }
 
 //-------------------------------------------------------------------------
@@ -360,7 +369,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
     // Horizontal gridlines
 
     ctx->SetPen(m_scheme < 0 ? m_penDotDash : faint);
-    for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=magStepDb_()) {
+    for(mag=firstMagDb_(); mag<=m_max_mag_db; mag+=magStepDb_()) {
         y = -(mag - m_max_mag_db) * mag_dB_to_py;
         y += PLOT_BORDER + bottomOffset_;
         ctx->StrokeLine(PLOT_BORDER + leftOffset_, y,
@@ -415,7 +424,7 @@ void PlotSpectrum::drawGraticuleLabels_(wxGraphicsContext* ctx)
 
     if (!overlappedY)
     {
-        for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=magStepDb_()) {
+        for(mag=firstMagDb_(); mag<=m_max_mag_db; mag+=magStepDb_()) {
             y = -(mag - m_max_mag_db) * mag_dB_to_py;
             y += PLOT_BORDER + bottomOffset_;
 
@@ -496,8 +505,14 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
 
     freq_hz_to_px = (float)m_rGrid.GetWidth()/(MAX_F_HZ-MIN_F_HZ);
 
-    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, PLOT_BORDER + leftOffset_,
-        PLOT_BORDER + bottomOffset_, m_rGrid.GetHeight() + PLOT_BORDER + bottomOffset_);
+    wxRect data(PLOT_BORDER + leftOffset_, PLOT_BORDER + bottomOffset_, m_rGrid.GetWidth(), m_rGrid.GetHeight());
+    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, data);
+    if (data.Contains(pointer_) && !m_levels.empty())
+    {
+        auto bin = (std::size_t)(pointer_.x - data.x) * m_levels.size() / data.width;
+        drawReadout_(ctx, freq_hz_to_px, data, m_centredLabels ? CENTRE_F_HZ : 0,
+            wxString::Format("%.0f dB", m_levels[std::min(bin, m_levels.size() - 1)]));
+    }
 
     // The tuning indicator: where the modem is tuned, ">>>" or "<<<" when the
     // signal is mistuned, and the rx frequency in red.

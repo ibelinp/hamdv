@@ -21,6 +21,7 @@
 #ifndef __FDMDV2_PLOT_WATERFALL__
 #define __FDMDV2_PLOT_WATERFALL__
 
+#include <chrono>
 #include <deque>
 #include <vector>
 #include <wx/graphics.h>
@@ -29,6 +30,8 @@
 #include "../../defines.h"
 #include "waterfall_colors.h"
 #include "waterfall_levels.h"
+#include "waterfall_pacer.h"
+#include "waterfall_spectrum.h"
 
 #if defined(__APPLE__)
 struct WaterfallCanvas;
@@ -49,7 +52,11 @@ class PlotWaterfall : public PlotPanel
     public:
         PlotWaterfall(wxWindow* parent, float *magdB, bool graticule, int colour);
         ~PlotWaterfall();
-        bool checkDT(void);
+
+        // Moves the waterfall along by the time passed since the last call.
+        // The more often it's called, the more smoothly it moves.
+        void advance();
+        void advance(float secs);
         void setGreyscale(bool greyscale) { m_greyscale = greyscale; }
         void setRxFreq(float rxFreq) {
             bool zeroTransition = 
@@ -67,6 +74,9 @@ class PlotWaterfall : public PlotPanel
         void setFs(int fs) { m_modem_stats_max_f_hz = fs/2; }
         void setColor(int color);
 
+        // The received audio (at WaterfallSpectrum::SAMPLES_PER_SEC) to show next.
+        void addSamples(const short* samples, int numSamples) { m_spectrum.addSamples(samples, numSamples); }
+
         // From 0 to 100 (see waterfallRangeDb()).
         void setContrast(int contrast) { m_contrast = contrast; }
 
@@ -81,7 +91,6 @@ class PlotWaterfall : public PlotPanel
         void        OnShow(wxShowEvent& event) override;
         void        drawGraticule(wxGraphicsContext* ctx);
         void        draw(wxGraphicsContext* gc, bool repaintDataOnly = false) override;
-        void        plotPixelData(wxGraphicsContext* gc);
         void        OnMouseLeftDoubleClick(wxMouseEvent& event);
         void        OnMouseRightDoubleClick(wxMouseEvent& event);
         void        OnMouseMiddleDown(wxMouseEvent& event);
@@ -92,7 +101,8 @@ class PlotWaterfall : public PlotPanel
 
     private:
         float*      m_magDb;
-        float       m_dT;
+        std::chrono::steady_clock::time_point m_lastAdvance;
+        WaterfallPacer m_pacer;
         float       m_rxFreq;
         bool        m_graticule;
         WaterfallLevels m_levels;
@@ -100,33 +110,34 @@ class PlotWaterfall : public PlotPanel
         int         m_colour;
         WaterfallColors m_colors;
         int         m_modem_stats_max_f_hz;
-        unsigned char* dyImageData_;
-        // The row buffer is dy_ rows of baseRowWidthPx_ pixels, so a paint has
-        // to check both before reusing it.
-        int dy_;
-        int baseRowWidthPx_;
-        wxImage* tmpImage_;
+        WaterfallSpectrum m_spectrum;
+        std::vector<std::vector<float>> m_rows;
 
         int m_imgHeight;
         int m_imgWidth;
         
         int      leftOffset_;
 
-        // One "block" of the waterfall: height (logical) pixel rows of spectrum.
+        // One "block" of the waterfall: numRows rows of the display's own pixels, at
+        // the bottom of the image. New rows go into the first block, above the ones it
+        // has, until it's full and another is started.
         //
-        // gfxBitmap is a renderer-native bitmap, built once by plotPixelData() at the
-        // display's pixel density. Compositing a wxBitmap instead is what we're avoiding
+        // gfxBitmap is a renderer-native bitmap of those rows, only made again when
+        // there are more of them. Compositing a wxBitmap instead is what we're avoiding
         // here: on macOS wxGraphicsContext::DrawBitmap(wxBitmap) wraps it in a freshly
         // allocated NSImage every call (wxBitmapRefData::GetImage() caches nothing) and
         // draws through -[NSImage drawInRect:], whereas the wxGraphicsBitmap overload goes
-        // straight to CGContextDrawImage. At one call per block and m_imgHeight/dy blocks
-        // on screen, that wrapper was the bulk of the paint.
+        // straight to CGContextDrawImage. At one call per
+        // block on screen, that wrapper was the bulk of the paint.
         struct WaterfallSlice
         {
-            int height;
+            int numRows;
+            wxImage image;
             wxGraphicsBitmap gfxBitmap;
         };
         std::deque<WaterfallSlice> waterfallSlices_;
+        double slicesScale_ = 0; // display pixels to a logical one
+        void addRows_(const wxImage& block);
 
 #if defined(__APPLE__)
         // On macOS the blocks go into one image instead (see plot_waterfall_osx.mm), and

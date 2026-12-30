@@ -23,6 +23,8 @@
 #define __TOPFRAME_H__
 
 #include "git_version.h"
+#include <array>
+
 #include <wx/version.h>
 #include <wx/artprov.h>
 #include <wx/intl.h>
@@ -76,7 +78,9 @@
 
 #define ID_MODE_COLLAPSE 1100
 
+class ColorsCombo;
 class ModeButtons;
+class CardBox;
 class StateBar;
 class wxListViewComboPopup;
 
@@ -103,8 +107,10 @@ class TopFrame : public wxFrame
         wxMenu* help;
         wxGauge* m_gaugeSNR;
         wxStaticText* m_textSNR;
+        wxStaticText* m_textSNRWord;
         wxCheckBox* m_ckboxSNR;
         LevelMeterLed* m_gaugeLevel;
+        CardBox* m_levelBox;
 
         wxButton*     m_BtnCallSignReset;
         wxTextCtrl*   m_txtCtrlCallSign;
@@ -151,6 +157,19 @@ class TopFrame : public wxFrame
 
         wxToggleButton *m_reporterHidden;
         wxToggleButton *m_hamdvReporting;
+        wxCheckBox *m_ckboxSpectrumAuto;
+        wxSlider *m_sliderSpectrumLevel;
+        wxSlider *m_sliderSpectrumRange;
+
+        // One for each of SPECTRUM_AVERAGES.
+        std::array<wxToggleButton*, 4> m_btnSpectrumAverage;
+        ColorsCombo *m_cboSpectrumColors;
+        void showSpectrumAveraging_(int index);
+
+        // In words, by StickyStep's steps (StickyStep::NONE: nothing).
+        static wxString snrWord_(int step);
+        void showSnrWord_(int step);
+        void showLevelWord_(int step);
     
         // Virtual event handlers, override them in your derived class
         virtual void OnActivateWindow(wxActivateEvent& event) { event.Skip(); }

@@ -19,18 +19,26 @@
 
 #include <wx/panel.h>
 #include <wx/stattext.h>
+#include <wx/timer.h>
 
 class StateBar : public wxPanel
 {
 public:
     explicit StateBar(wxWindow* parent);
 
+    // modeColour is of the dot in front of the mode's name (wxNullColour: none).
     // (Cheap when nothing's changed.)
-    void SetState(const wxString& state, const wxString& modeName, const wxColour& colour);
+    void SetState(const wxString& state, const wxString& modeName, const wxColour& modeColour, const wxColour& colour);
 
 private:
     wxStaticText* state_;
+    wxStaticText* modeDot_;
     wxStaticText* modeName_;
+    wxStaticText* clock_;
+    wxStaticText* localClock_;
+    wxTimer clockTimer_;
+
+    void updateClock_();
 };
 
 #endif // STATE_BAR_H

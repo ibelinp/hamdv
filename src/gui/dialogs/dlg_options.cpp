@@ -50,6 +50,10 @@
 #include "audio/AudioEngineFactory.h"
 #include "audio/IAudioDevice.h"
 #include "samplerate.h"
+#include "../controls/spectrum_scale.h"
+#include "../controls/DarkTheme.h"
+#include "../controls/FlatControls.h"
+#include "../controls/PageButtons.h"
 #include "../util/CallsignEntry.h"
 #include "../util/GridSquareEntry.h"
 
@@ -153,6 +157,70 @@ extern wxConfigBase *pConfig;
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class OptionsDlg
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
+namespace
+{
+    constexpr int PAGE_MARGIN_DIP = 10;
+
+    // For a card's title.
+    wxString WithoutColon(wxString const& label)
+    {
+        wxString title;
+        return label.EndsWith(":", &title) ? title : label;
+    }
+
+    // Makes a list of audio devices as wide as there's room for, with what's
+    // left over after the other columns going to the devices' names.
+    void FitDeviceColumns(wxListCtrl* list)
+    {
+        constexpr int SCROLLBAR_ROOM_DIP = 22; // so that one doesn't appear for the columns
+        constexpr int HEADER_MARGIN_DIP = 30;
+
+        if (list->GetColumnCount() < 3)
+        {
+            return;
+        }
+
+        wxListItem rate;
+        rate.SetMask(wxLIST_MASK_TEXT);
+        list->GetColumn(2, rate);
+
+        list->SetColumnWidth(0, wxLIST_AUTOSIZE_USEHEADER);
+        list->SetColumnWidth(1, wxLIST_AUTOSIZE_USEHEADER);
+        // (Sized to its header, the last one would take what's left itself.)
+        list->SetColumnWidth(2, list->GetTextExtent(rate.GetText()).GetWidth() + list->FromDIP(HEADER_MARGIN_DIP));
+
+        int spaceNeeded = list->GetClientSize().GetWidth() - list->FromDIP(SCROLLBAR_ROOM_DIP) - list->GetColumnWidth(1) - list->GetColumnWidth(2);
+        if (list->GetColumnWidth(0) < spaceNeeded)
+        {
+            list->SetColumnWidth(0, spaceNeeded);
+        }
+    }
+
+    // Gives what's in the window the colour that's behind it. (Lists, boxes to
+    // type in and so on have their own.)
+    void ApplyTheme(wxWindow* window, wxColour const& behind)
+    {
+        window->SetBackgroundColour(behind);
+        if (!wxDynamicCast(window, wxStaticBox)) // (whose title is muted)
+        {
+            window->SetForegroundColour(DarkTheme::text());
+        }
+        for (wxWindow* child : window->GetChildren())
+        {
+            if (wxDynamicCast(child, wxStaticBox))
+            {
+                ApplyTheme(child, DarkTheme::card());
+            }
+            else if (wxDynamicCast(child, wxPanel) || wxDynamicCast(child, wxScrolledWindow) || wxDynamicCast(child, wxBookCtrlBase) ||
+                wxDynamicCast(child, wxStaticText) || wxDynamicCast(child, wxCheckBox) || wxDynamicCast(child, wxRadioButton) ||
+                wxDynamicCast(child, wxSlider))
+            {
+                ApplyTheme(child, behind);
+            }
+        }
+    }
+}
+
 OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, const wxPoint& pos, const wxSize& size, long style) : wxDialog(parent, id, title, pos, size, style)
 {
     WXWIDGETS_SET_LAYOUT_DIRECTION;
@@ -173,7 +241,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     bSizer30 = new wxBoxSizer(wxVERTICAL);
 
     // Create notebook and tabs.
-    m_notebook = new wxNotebook(panel, wxID_ANY);
+    m_notebook = new wxSimplebook(panel, wxID_ANY);
     // Each page scrolls, rather than squeezing what's on it, where the
     // window can't be made tall enough for it (a screen 768 pixels high,
     // say, with the notes shown while running).
@@ -202,31 +270,36 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_notebook->AddPage(m_modemTab, _("Modem"));
     m_notebook->AddPage(m_debugTab, _("Debugging"));
     
-    bSizer30->Add(m_notebook, 1, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 3);
+    m_pageButtons = new PageButtons(panel, m_notebook);
+    m_pageButtons->MoveBeforeInTabOrder(m_notebook);
+    wxBoxSizer* pagesSizer = new wxBoxSizer(wxHORIZONTAL);
+    pagesSizer->Add(m_pageButtons, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), FromDIP(PAGE_MARGIN_DIP));
+    pagesSizer->Add(m_notebook, 1, static_cast<int>(wxTOP) | static_cast<int>(wxRIGHT) | static_cast<int>(wxEXPAND), FromDIP(PAGE_MARGIN_DIP) / 2);
+    bSizer30->Add(pagesSizer, 1, static_cast<int>(wxEXPAND));
 
     // Radio tab (CAT and PTT Config)
     wxBoxSizer* sizerRadio = new wxBoxSizer(wxVERTICAL);
 
     // VOX tone option
-    wxStaticBox* voxBox = new wxStaticBox(m_radioTab, wxID_ANY, _("VOX PTT Settings"));
+    wxStaticBox* voxBox = new CardBox(m_radioTab, _("VOX PTT Settings"));
     wxStaticBoxSizer* sizerVox = new wxStaticBoxSizer(voxBox, wxHORIZONTAL);
     m_ckLeftChannelVoxTone = new wxCheckBox(voxBox, wxID_ANY, _("Left Channel Vox Tone"), wxDefaultPosition, wxSize(-1,-1), 0);
-    sizerVox->Add(m_ckLeftChannelVoxTone, 0, wxALIGN_LEFT|static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
+    sizerVox->Add(m_ckLeftChannelVoxTone, 0, static_cast<int>(wxALL) | static_cast<int>(wxALIGN_CENTER_VERTICAL), 5);
     sizerRadio->Add(sizerVox, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
     sizerRadio->Add(
         addRunningNote_(m_radioTab, _("HamDV is running: CAT and PTT port changes reconnect to the radio when applied."), "runningNoteRadio"),
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT), RUNNING_NOTE_BORDER);
 
     // Hamlib settings
-    wxStaticBox* hamlibBox = new wxStaticBox(m_radioTab, wxID_ANY, _("Hamlib Settings"));
-    wxStaticBoxSizer* sizerHamlib = new wxStaticBoxSizer(hamlibBox, wxHORIZONTAL);
-    wxGridSizer* gridSizerhl = new wxGridSizer(9, 2, 0, 0);
-    sizerHamlib->Add(gridSizerhl, 1, static_cast<int>(wxEXPAND)|wxALIGN_LEFT, 5);
+    wxStaticBox* hamlibBox = new CardBox(m_radioTab, _("Hamlib Settings"));
+    wxStaticBoxSizer* sizerHamlib = new wxStaticBoxSizer(hamlibBox, wxVERTICAL);
+    wxFlexGridSizer* gridSizerhl = new wxFlexGridSizer(2, 2, 10);
+    gridSizerhl->AddGrowableCol(1);
 
     m_ckUseHamlibPTT = new wxCheckBox(hamlibBox, wxID_ANY, _("Enable CAT control via Hamlib"), wxDefaultPosition, wxSize(-1, -1), 0);
     m_ckUseHamlibPTT->SetValue(false);
-    gridSizerhl->Add(m_ckUseHamlibPTT, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL), 0);
-    gridSizerhl->Add(new wxStaticText(hamlibBox, -1, wxT("")), 0, static_cast<int>(wxEXPAND));
+    sizerHamlib->Add(m_ckUseHamlibPTT, 0, static_cast<int>(wxALL), 5);
+    sizerHamlib->Add(gridSizerhl, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT) | static_cast<int>(wxBOTTOM), 5);
 
     gridSizerhl->Add(new wxStaticText(hamlibBox, wxID_ANY, _("Rig Model:"), wxDefaultPosition, wxDefaultSize, 0),
                       0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxALIGN_RIGHT, 20);
@@ -293,7 +366,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     forceRtsSizer->Add(m_ckForceRTSOn, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL), 0);
     forceRtsSizer->Add(new wxStaticText(hamlibBox, wxID_ANY, _("Force RTS"), wxDefaultPosition, wxDefaultSize, 0),
                        0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxLEFT, 5);
-    gridSizerhl->Add(forceRtsSizer, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxALIGN_RIGHT, 0);
+    gridSizerhl->AddSpacer(1); // (under the labels)
 
     wxBoxSizer* forceDtrSizer = new wxBoxSizer(wxHORIZONTAL);
     m_ckForceDTROn = new wxCheckBox(hamlibBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(-1, -1), 0);
@@ -301,24 +374,27 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     forceDtrSizer->Add(m_ckForceDTROn, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxLEFT, 10);
     forceDtrSizer->Add(new wxStaticText(hamlibBox, wxID_ANY, _("Force DTR"), wxDefaultPosition, wxDefaultSize, 0),
                        0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxLEFT, 5);
-    gridSizerhl->Add(forceDtrSizer, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL), 0);
+    forceRtsSizer->Add(forceDtrSizer, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | wxLEFT, 10);
+    gridSizerhl->Add(forceRtsSizer, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL), 0);
 
     sizerRadio->Add(sizerHamlib, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
 
     // Serial port PTT
-    wxStaticBox* serialSettingsBox = new wxStaticBox(m_radioTab, wxID_ANY, _("Serial Port Settings"));
+    wxStaticBox* serialSettingsBox = new CardBox(m_radioTab, _("Serial Port Settings"));
     wxStaticBoxSizer* sizerSerialSettings = new wxStaticBoxSizer(serialSettingsBox, wxVERTICAL);
     sizerRadio->Add(sizerSerialSettings, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
 
-    wxStaticBox* pttBox = new wxStaticBox(serialSettingsBox, wxID_ANY, _("PTT Port"));
+    wxStaticBox* pttBox = new CardBox(serialSettingsBox, _("PTT Port"));
     wxStaticBoxSizer* sizerPttPort = new wxStaticBoxSizer(pttBox, wxVERTICAL);
-    sizerSerialSettings->Add(sizerPttPort, 0, static_cast<int>(wxEXPAND), 5);
+    sizerSerialSettings->Add(sizerPttPort, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
 
-    wxGridSizer* gridSizer200 = new wxGridSizer(1, 3, 0, 0);
+    wxFlexGridSizer* gridSizer200 = new wxFlexGridSizer(3, 0, 10);
+    gridSizer200->AddGrowableCol(0);
+    gridSizer200->AddGrowableCol(2, 1);
 
     m_ckUseSerialPTT = new wxCheckBox(pttBox, wxID_ANY, _("Use Serial Port PTT"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_ckUseSerialPTT->SetValue(false);
-    gridSizer200->Add(m_ckUseSerialPTT, 1, wxALIGN_CENTER|static_cast<int>(wxALIGN_CENTER_VERTICAL), 2);
+    gridSizer200->Add(m_ckUseSerialPTT, 1, static_cast<int>(wxALIGN_CENTER_VERTICAL));
 
     m_staticTextSerialDevice = new wxStaticText(pttBox, wxID_ANY, _("Serial Device:  "), wxDefaultPosition, wxDefaultSize, 0);
     m_staticTextSerialDevice->Wrap(-1);
@@ -328,45 +404,47 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_cbCtlDevicePath->SetMinSize(wxSize(140, -1));
     gridSizer200->Add(m_cbCtlDevicePath, 1, static_cast<int>(wxEXPAND), 2);
 
-    sizerPttPort->Add(gridSizer200, 0, static_cast<int>(wxEXPAND), 1);
+    sizerPttPort->Add(gridSizer200, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
 
-    wxGridSizer* gridSizer17radio = new wxGridSizer(2, 2, 0, 0);
+    wxBoxSizer* gridSizer17radio = new wxBoxSizer(wxHORIZONTAL);
 
     m_rbUseDTR = new wxRadioButton(pttBox, wxID_ANY, _("Use DTR"), wxDefaultPosition, wxSize(-1,-1), wxRB_GROUP);
     m_rbUseDTR->SetToolTip(_("Toggle DTR line for PTT"));
     m_rbUseDTR->SetValue(1);
-    gridSizer17radio->Add(m_rbUseDTR, 0, wxALIGN_CENTER|static_cast<int>(wxALIGN_CENTER_VERTICAL), 2);
+    gridSizer17radio->Add(m_rbUseDTR, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 20);
 
     m_rbUseRTS = new wxRadioButton(pttBox, wxID_ANY, _("Use RTS"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_rbUseRTS->SetToolTip(_("Toggle the RTS pin for PTT"));
     m_rbUseRTS->SetValue(1);
-    gridSizer17radio->Add(m_rbUseRTS, 0, wxALIGN_CENTER, 2);
+    gridSizer17radio->Add(m_rbUseRTS, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 20);
 
     m_ckDTRPos = new wxCheckBox(pttBox, wxID_ANY, _("DTR = +V"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_ckDTRPos->SetToolTip(_("Set Polarity of the DTR line"));
     m_ckDTRPos->SetValue(false);
-    gridSizer17radio->Add(m_ckDTRPos, 0, wxALIGN_CENTER, 2);
+    gridSizer17radio->Add(m_ckDTRPos, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 20);
 
     m_ckRTSPos = new wxCheckBox(pttBox, wxID_ANY, _("RTS = +V"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_ckRTSPos->SetValue(false);
     m_ckRTSPos->SetToolTip(_("Set Polarity of the RTS line"));
-    gridSizer17radio->Add(m_ckRTSPos, 0, wxALIGN_CENTER, 2);
+    gridSizer17radio->Add(m_ckRTSPos, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), 20);
 
-    sizerPttPort->Add(gridSizer17radio, 0, static_cast<int>(wxEXPAND), 2);
+    sizerPttPort->Add(gridSizer17radio, 0, static_cast<int>(wxLEFT) | static_cast<int>(wxBOTTOM), 5);
 
     m_rbUseDTR->MoveBeforeInTabOrder(m_rbUseRTS);
     m_rbUseRTS->MoveBeforeInTabOrder(m_ckDTRPos);
     m_ckDTRPos->MoveBeforeInTabOrder(m_ckRTSPos);
 
-    wxStaticBox* pttInBox = new wxStaticBox(serialSettingsBox, wxID_ANY, _("PTT In"));
+    wxStaticBox* pttInBox = new CardBox(serialSettingsBox, _("PTT In"));
     wxStaticBoxSizer* pttInBoxSizer = new wxStaticBoxSizer(pttInBox, wxVERTICAL);
-    sizerSerialSettings->Add(pttInBoxSizer, 0, static_cast<int>(wxEXPAND), 5);
+    sizerSerialSettings->Add(pttInBoxSizer, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT) | static_cast<int>(wxBOTTOM), 5);
 
-    wxGridSizer* gridSizerPttIn = new wxGridSizer(2, 3, 0, 0);
+    wxFlexGridSizer* gridSizerPttIn = new wxFlexGridSizer(3, 0, 10);
+    gridSizerPttIn->AddGrowableCol(0);
+    gridSizerPttIn->AddGrowableCol(2, 1);
 
     m_ckUsePTTInput = new wxCheckBox(pttInBox, wxID_ANY, _("Enable PTT Input"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_ckUsePTTInput->SetValue(false);
-    gridSizerPttIn->Add(m_ckUsePTTInput, 1, wxALIGN_CENTER|static_cast<int>(wxALIGN_CENTER_VERTICAL), 2);
+    gridSizerPttIn->Add(m_ckUsePTTInput, 1, static_cast<int>(wxALIGN_CENTER_VERTICAL));
 
     m_pttInSerialDeviceLabel = new wxStaticText(pttInBox, wxID_ANY, _("Serial Device:  "), wxDefaultPosition, wxDefaultSize, 0);
     m_pttInSerialDeviceLabel->Wrap(-1);
@@ -376,17 +454,15 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_cbCtlDevicePathPttIn->SetMinSize(wxSize(140, -1));
     gridSizerPttIn->Add(m_cbCtlDevicePathPttIn, 1, static_cast<int>(wxEXPAND), 2);
 
-    gridSizerPttIn->AddSpacer(1);
-
     m_ckCTSPos = new wxCheckBox(pttInBox, wxID_ANY, _("CTS = +V"), wxDefaultPosition, wxSize(-1,-1), 0);
     m_ckCTSPos->SetValue(false);
     m_ckCTSPos->SetToolTip(_("Set Polarity of the CTS line"));
-    gridSizerPttIn->Add(m_ckCTSPos, 1, wxALIGN_CENTER, 5);
+    gridSizerPttIn->Add(m_ckCTSPos, 1, static_cast<int>(wxTOP), 5);
 
-    pttInBoxSizer->Add(gridSizerPttIn, 0, static_cast<int>(wxEXPAND), 5);
+    pttInBoxSizer->Add(gridSizerPttIn, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
 
 #if defined(WIN32)
-    wxStaticBox* omniRigBox = new wxStaticBox(m_radioTab, wxID_ANY, _("OmniRig Settings"));
+    wxStaticBox* omniRigBox = new CardBox(m_radioTab, _("OmniRig Settings"));
     wxStaticBoxSizer* omniRigBoxSizer = new wxStaticBoxSizer(omniRigBox, wxHORIZONTAL);
 
     m_ckUseOmniRig = new wxCheckBox(omniRigBox, wxID_ANY, _("Enable CAT control via OmniRig"), wxDefaultPosition, wxSize(-1, -1), 0);
@@ -404,7 +480,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     // Test PTT button
     wxBoxSizer* testButtonSizer = new wxBoxSizer(wxVERTICAL);
-    m_buttonTestPTT = new wxButton(m_radioTab, wxID_ANY, _("Test PTT"), wxDefaultPosition, wxDefaultSize, 0);
+    m_buttonTestPTT = new FlatButton(m_radioTab, _("Test PTT"));
     testButtonSizer->Add(m_buttonTestPTT, 0, static_cast<int>(wxALL) | static_cast<int>(wxALIGN_CENTER_HORIZONTAL), 5);
     sizerRadio->Add(testButtonSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
 
@@ -420,7 +496,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     wxStaticBoxSizer* sbSizerReportingRows;
     wxBoxSizer* sbSizerReportingGeneral = new wxBoxSizer(wxHORIZONTAL);
     
-    wxStaticBox* sbReporting = new wxStaticBox(m_reportingTab, wxID_ANY, _("Reporting"));
+    wxStaticBox* sbReporting = new CardBox(m_reportingTab, _("Reporting"));
     
     sbSizerReportingRows = new wxStaticBoxSizer(sbReporting, wxVERTICAL);
     m_ckboxReportingEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Enable Reporting"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -468,8 +544,8 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     // HamDV map option
     wxBoxSizer* sbSizerReportingHamDV = new wxBoxSizer(wxHORIZONTAL);
-    m_ckboxHamDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to HamDV (NORA and MONDRIAN)"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxHamDVReporterEnable->SetToolTip(_("Shows your station on the map at hamdv.rfcake.com while using NORA or MONDRIAN. Your callsign, grid square, frequency and message, and the stations you hear, are public there."));
+    m_ckboxHamDVReporterEnable = new wxCheckBox(sbReporting, wxID_ANY, _("Report to HamDV (NORA, PACE and MONDRIAN)"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    m_ckboxHamDVReporterEnable->SetToolTip(_("Shows your station on the map at hamdv.rfcake.com while using NORA, PACE or MONDRIAN. Your callsign, grid square, frequency and message, and the stations you hear, are public there."));
     sbSizerReportingHamDV->Add(m_ckboxHamDVReporterEnable, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     sbSizerReportingRows->Add(sbSizerReportingHamDV, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
@@ -511,7 +587,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sbSizerCsvLog->Add(labelCsvLogPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     m_txtCtrlCsvLogFilePath = new wxTextCtrl(sbReporting, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(200, -1), 0);
     sbSizerCsvLog->Add(m_txtCtrlCsvLogFilePath, 1, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
-    m_buttonChooseCsvLogFilePath = new wxButton(sbReporting, wxID_ANY, _("Choose"), wxDefaultPosition, wxSize(-1, -1), 0);
+    m_buttonChooseCsvLogFilePath = new FlatButton(sbReporting, _("Choose"));
     m_buttonChooseCsvLogFilePath->SetMinSize(wxSize(120, -1));
     sbSizerCsvLog->Add(m_buttonChooseCsvLogFilePath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     sbSizerReportingRows->Add(sbSizerCsvLog, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
@@ -519,31 +595,35 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sizerReporting->Add(sbSizerReportingRows, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
     // FreeDV Reporter options that don't depend on Reporting checkboxes
-    wxStaticBox* sbReportingFreeDV = new wxStaticBox(m_reportingTab, wxID_ANY, _("FreeDV Reporter"));
-    wxStaticBoxSizer* sbSizerReportingFreeDVNoCall = new wxStaticBoxSizer(sbReportingFreeDV, wxHORIZONTAL);
+    wxStaticBox* sbReportingFreeDV = new CardBox(m_reportingTab, _("FreeDV Reporter"));
+    wxStaticBoxSizer* sbSizerReportingFreeDVNoCall = new wxStaticBoxSizer(sbReportingFreeDV, wxVERTICAL);
+    wxBoxSizer* freeDVServerRow = new wxBoxSizer(wxHORIZONTAL);
+    wxBoxSizer* freeDVOptionsRow = new wxBoxSizer(wxHORIZONTAL);
+    sbSizerReportingFreeDVNoCall->Add(freeDVServerRow, 0, static_cast<int>(wxEXPAND));
+    sbSizerReportingFreeDVNoCall->Add(freeDVOptionsRow, 0, static_cast<int>(wxEXPAND));
 
     wxStaticText* labelFreeDVHostName = new wxStaticText(sbReportingFreeDV, wxID_ANY, _("Hostname:"), wxDefaultPosition, wxDefaultSize, 0);
     m_freedvReporterHostname = new wxTextCtrl(sbReportingFreeDV, wxID_ANY,  wxEmptyString, wxDefaultPosition, wxSize(250, -1), 0);
-    sbSizerReportingFreeDVNoCall->Add(labelFreeDVHostName, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
-    sbSizerReportingFreeDVNoCall->Add(m_freedvReporterHostname, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVServerRow->Add(labelFreeDVHostName, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVServerRow->Add(m_freedvReporterHostname, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     m_ckboxFreeDVReporterUseTls = new wxCheckBox(sbReportingFreeDV, wxID_ANY, _("Secure Connection"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    sbSizerReportingFreeDVNoCall->Add(m_ckboxFreeDVReporterUseTls, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVServerRow->Add(m_ckboxFreeDVReporterUseTls, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     m_useMetricDistances = new wxCheckBox(sbReportingFreeDV, wxID_ANY, _("Distances in km"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    sbSizerReportingFreeDVNoCall->Add(m_useMetricDistances, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVOptionsRow->Add(m_useMetricDistances, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     m_useCardinalDirections = new wxCheckBox(sbReportingFreeDV, wxID_ANY, _("Show cardinal directions"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    sbSizerReportingFreeDVNoCall->Add(m_useCardinalDirections, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVOptionsRow->Add(m_useCardinalDirections, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     m_ckboxFreeDVReporterForceReceiveOnly = new wxCheckBox(sbReportingFreeDV, wxID_ANY, _("Force RX Only reporting"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    sbSizerReportingFreeDVNoCall->Add(m_ckboxFreeDVReporterForceReceiveOnly, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    freeDVOptionsRow->Add(m_ckboxFreeDVReporterForceReceiveOnly, 0,  static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     
     sizerReporting->Add(sbSizerReportingFreeDVNoCall, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
 
     // Callsign list settings
     wxStaticBoxSizer* sbSizer_callsign_list;
-    wxStaticBox* sb_callsignList = new wxStaticBox(m_reportingTab, wxID_ANY, _("Callsign List"));
+    wxStaticBox* sb_callsignList = new CardBox(m_reportingTab, _("Callsign List"));
     sbSizer_callsign_list = new wxStaticBoxSizer(sb_callsignList, wxHORIZONTAL);
     m_ckbox_use_utc_time = new wxCheckBox(sb_callsignList, wxID_ANY, _("Use UTC Time"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     sbSizer_callsign_list->Add(m_ckbox_use_utc_time, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
@@ -560,7 +640,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     //------------------------------
     
     wxStaticBoxSizer* sbSizer_ptt;
-    wxStaticBox *sb_ptt = new wxStaticBox(m_rigControlTab, wxID_ANY, _("PTT Options"));
+    wxStaticBox *sb_ptt = new CardBox(m_rigControlTab, _("PTT Options"));
     sbSizer_ptt = new wxStaticBoxSizer(sb_ptt, wxVERTICAL);
     
     wxSizer* pttKeySizer = new wxBoxSizer(wxHORIZONTAL);
@@ -571,7 +651,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_txtPTTKeyName->SetToolTip(_("The key currently assigned to PTT."));
     pttKeySizer->Add(m_txtPTTKeyName, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
-    m_btnSetPTTKey = new wxButton(sb_ptt, wxID_ANY, _("Change..."), wxDefaultPosition, wxDefaultSize);
+    m_btnSetPTTKey = new FlatButton(sb_ptt, _("Change..."));
     pttKeySizer->Add(m_btnSetPTTKey, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
     sbSizer_ptt->Add(pttKeySizer, 0, static_cast<int>(wxALL), 0);
@@ -611,7 +691,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sizerRigControl->Add(sbSizer_ptt,0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
     wxStaticBoxSizer* sbSizer_hamlib;
-    wxStaticBox *sb_hamlib = new wxStaticBox(m_rigControlTab, wxID_ANY, _("Frequency/Mode Control Options"));
+    wxStaticBox *sb_hamlib = new CardBox(m_rigControlTab, _("Frequency/Mode Control Options"));
     sbSizer_hamlib = new wxStaticBoxSizer(sb_hamlib, wxVERTICAL);
     
     wxSizer* freqModeSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -657,7 +737,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
     
     wxStaticBoxSizer* sbSizer_freqList;
-    wxStaticBox *sb_freqList = new wxStaticBox(m_rigControlTab, wxID_ANY, _("Predefined Frequencies"));
+    wxStaticBox *sb_freqList = new CardBox(m_rigControlTab, _("Predefined Frequencies"));
     sbSizer_freqList = new wxStaticBoxSizer(sb_freqList, wxVERTICAL);
     
     wxGridBagSizer* gridSizer = new wxGridBagSizer(5, 5);
@@ -670,9 +750,11 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     const int FREQ_LIST_BUTTON_WIDTH = 100; 
     const int FREQ_LIST_BUTTON_HEIGHT = -1;
     wxBoxSizer* freqListButtons = new wxBoxSizer(wxVERTICAL);
-    m_freqListAdd = new wxButton(sb_freqList, wxID_ANY, _("Add"), wxDefaultPosition, wxSize(FREQ_LIST_BUTTON_WIDTH,FREQ_LIST_BUTTON_HEIGHT), 0);
+    m_freqListAdd = new FlatButton(sb_freqList, _("Add"));
+    m_freqListAdd->SetMinSize(wxSize(FREQ_LIST_BUTTON_WIDTH,FREQ_LIST_BUTTON_HEIGHT));
     freqListButtons->Add(m_freqListAdd, 0, static_cast<int>(wxEXPAND) | wxBOTTOM, 5);
-    m_freqListRemove = new wxButton(sb_freqList, wxID_ANY, _("Remove"), wxDefaultPosition, wxSize(FREQ_LIST_BUTTON_WIDTH,FREQ_LIST_BUTTON_HEIGHT), 0);
+    m_freqListRemove = new FlatButton(sb_freqList, _("Remove"));
+    m_freqListRemove->SetMinSize(wxSize(FREQ_LIST_BUTTON_WIDTH,FREQ_LIST_BUTTON_HEIGHT));
     freqListButtons->Add(m_freqListRemove, 0, static_cast<int>(wxEXPAND));
     gridSizer->Add(freqListButtons, wxGBPosition(0, 2), wxDefaultSpan, wxALIGN_TOP);
     
@@ -701,7 +783,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     //----------------------------------------------------------
     // Waterfall color 
     //----------------------------------------------------------
-    wxStaticBox* sb_waterfall = new wxStaticBox(m_displayTab, wxID_ANY, _("Waterfall and spectrum colors"));
+    wxStaticBox* sb_waterfall = new CardBox(m_displayTab, _("Waterfall and spectrum colors"));
     wxStaticBoxSizer* sbSizer_waterfallColor =  new wxStaticBoxSizer(sb_waterfall, wxVERTICAL);
 
     wxBoxSizer* sizerWaterfallColors = new wxBoxSizer(wxHORIZONTAL);
@@ -736,7 +818,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     //----------------------------------------------------------
     // FreeDV Reporter colors
     //----------------------------------------------------------
-    wxStaticBox* sb_reporterColor = new wxStaticBox(m_displayTab, wxID_ANY, _("FreeDV Reporter colors"));
+    wxStaticBox* sb_reporterColor = new CardBox(m_displayTab, _("FreeDV Reporter colors"));
     wxStaticBoxSizer* sbSizer_reporterColor =  new wxStaticBoxSizer(sb_reporterColor, wxVERTICAL);
 
     wxFlexGridSizer* reporterColorSizer = new wxFlexGridSizer(5, wxSize(5, 5));
@@ -794,7 +876,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sizerDisplay->Add(sbSizer_reporterColor, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
     // Plot settings
-    wxStaticBox* sb_PlotSettings = new wxStaticBox(m_displayTab, wxID_ANY, _("Plot settings"));
+    wxStaticBox* sb_PlotSettings = new CardBox(m_displayTab, _("Plot settings"));
     wxStaticBoxSizer* sbSizer_PlotSettings =  new wxStaticBoxSizer(sb_PlotSettings, wxVERTICAL);
 
     wxBoxSizer* spectrumPanelControlSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -802,12 +884,12 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     wxStaticText* labelAveraging = new wxStaticText(sb_PlotSettings, wxID_ANY, _("Average spectrum plot across"), wxDefaultPosition, wxDefaultSize, 0);
     spectrumPanelControlSizer->Add(labelAveraging, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     
-    wxString samplingChoices[] = {
-        "1",
-        "2",
-        "3"
-    };
-    m_cbxNumSpectrumAveraging = new wxComboBox(sb_PlotSettings, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 3, samplingChoices, wxCB_DROPDOWN | wxCB_READONLY);
+    wxArrayString samplingChoices;
+    for (int average : SPECTRUM_AVERAGES)
+    {
+        samplingChoices.Add(wxString::Format("%d", average));
+    }
+    m_cbxNumSpectrumAveraging = new wxComboBox(sb_PlotSettings, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, samplingChoices, wxCB_DROPDOWN | wxCB_READONLY);
     m_cbxNumSpectrumAveraging->SetSelection(wxGetApp().appConfiguration.currentSpectrumAveraging);
     spectrumPanelControlSizer->Add(m_cbxNumSpectrumAveraging, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     
@@ -829,51 +911,53 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
             0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
 
         // SC1 In
-        sizerRxAudio->Add(new wxStaticText(m_rxAudioTab, wxID_ANY, _("Input To Computer From Radio:")), 0, wxLEFT | wxTOP, 5);
         {
-            wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
-            m_lcSoundCard1InDevice = new wxListCtrl(m_rxAudioTab, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
-            row->Add(m_lcSoundCard1InDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            m_btnSoundCard1InTest = new wxButton(m_rxAudioTab, wxID_ANY, _("Test"));
-            row->Add(m_btnSoundCard1InTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            sizerRxAudio->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-        {
-            wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
-            selRow->Add(new wxStaticText(m_rxAudioTab, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            m_tcSoundCard1InDevice = new wxTextCtrl(m_rxAudioTab, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
-            selRow->Add(m_tcSoundCard1InDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            sizerRxAudio->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-
-        {
-            wxPanel* divider = new wxPanel(m_rxAudioTab, wxID_ANY, wxDefaultPosition, wxSize(-1, 3));
-            divider->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW));
-            sizerRxAudio->Add(divider, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 18);
+            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("Input To Computer From Radio:")));
+            wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
+            sizerRxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            {
+                wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
+                m_lcSoundCard1InDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
+                row->Add(m_lcSoundCard1InDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                m_btnSoundCard1InTest = new FlatButton(deviceBox, _("Test"));
+                row->Add(m_btnSoundCard1InTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                deviceSizer->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
+            {
+                wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
+                selRow->Add(new wxStaticText(deviceBox, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                m_tcSoundCard1InDevice = new wxTextCtrl(deviceBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+                selRow->Add(m_tcSoundCard1InDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                deviceSizer->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
         }
 
         // SC1 Out
-        sizerRxAudio->Add(new wxStaticText(m_rxAudioTab, wxID_ANY, _("Output From Computer To Speaker/Headphones:")), 0, wxLEFT | wxTOP, 5);
         {
-            wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
-            m_lcSoundCard1OutDevice = new wxListCtrl(m_rxAudioTab, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
-            row->Add(m_lcSoundCard1OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            m_btnSoundCard1OutTest = new wxButton(m_rxAudioTab, wxID_ANY, _("Test"));
-            row->Add(m_btnSoundCard1OutTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            sizerRxAudio->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-        {
-            wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
-            selRow->Add(new wxStaticText(m_rxAudioTab, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            m_tcSoundCard1OutDevice = new wxTextCtrl(m_rxAudioTab, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
-            selRow->Add(m_tcSoundCard1OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            sizerRxAudio->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
+            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("Output From Computer To Speaker/Headphones:")));
+            wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
+            sizerRxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            {
+                wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
+                m_lcSoundCard1OutDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
+                row->Add(m_lcSoundCard1OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                m_btnSoundCard1OutTest = new FlatButton(deviceBox, _("Test"));
+                row->Add(m_btnSoundCard1OutTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                deviceSizer->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
+            {
+                wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
+                selRow->Add(new wxStaticText(deviceBox, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                m_tcSoundCard1OutDevice = new wxTextCtrl(deviceBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+                selRow->Add(m_tcSoundCard1OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                deviceSizer->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
+            }
         }
 
         {
             wxBoxSizer* refreshRow = new wxBoxSizer(wxHORIZONTAL);
             refreshRow->AddStretchSpacer();
-            m_btnRefreshRxAudio = new wxButton(m_rxAudioTab, wxID_ANY, _("Refresh Device List"));
+            m_btnRefreshRxAudio = new FlatButton(m_rxAudioTab, _("Refresh Device List"));
             refreshRow->Add(m_btnRefreshRxAudio, 0, static_cast<int>(wxALL), 3);
             sizerRxAudio->Add(refreshRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
         }
@@ -894,51 +978,53 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
         sizerTxAudio->Add(m_ckTxReceiveOnly, 0, wxALL, 5);
 
         // SC2 In
-        sizerTxAudio->Add(new wxStaticText(m_txAudioTab, wxID_ANY, _("Input From Microphone To Computer:")), 0, wxLEFT | wxTOP, 5);
         {
-            wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
-            m_lcSoundCard2InDevice = new wxListCtrl(m_txAudioTab, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
-            row->Add(m_lcSoundCard2InDevice, 1, static_cast<int>(wxEXPAND) | wxALL, 3);
-            m_btnSoundCard2InTest = new wxButton(m_txAudioTab, wxID_ANY, _("Test"));
-            row->Add(m_btnSoundCard2InTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            sizerTxAudio->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-        {
-            wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
-            selRow->Add(new wxStaticText(m_txAudioTab, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            m_tcSoundCard2InDevice = new wxTextCtrl(m_txAudioTab, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
-            selRow->Add(m_tcSoundCard2InDevice, 1, static_cast<int>(wxEXPAND) | wxALL, 3);
-            sizerTxAudio->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-
-        {
-            wxPanel* divider = new wxPanel(m_txAudioTab, wxID_ANY, wxDefaultPosition, wxSize(-1, 3));
-            divider->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW));
-            sizerTxAudio->Add(divider, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 18);
+            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("Input From Microphone To Computer:")));
+            wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
+            sizerTxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            {
+                wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
+                m_lcSoundCard2InDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
+                row->Add(m_lcSoundCard2InDevice, 1, static_cast<int>(wxEXPAND) | wxALL, 3);
+                m_btnSoundCard2InTest = new FlatButton(deviceBox, _("Test"));
+                row->Add(m_btnSoundCard2InTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                deviceSizer->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
+            {
+                wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
+                selRow->Add(new wxStaticText(deviceBox, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                m_tcSoundCard2InDevice = new wxTextCtrl(deviceBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+                selRow->Add(m_tcSoundCard2InDevice, 1, static_cast<int>(wxEXPAND) | wxALL, 3);
+                deviceSizer->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
         }
 
         // SC2 Out
-        sizerTxAudio->Add(new wxStaticText(m_txAudioTab, wxID_ANY, _("Output From Computer To Radio:")), 0, wxLEFT | wxTOP, 5);
         {
-            wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
-            m_lcSoundCard2OutDevice = new wxListCtrl(m_txAudioTab, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
-            row->Add(m_lcSoundCard2OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            m_btnSoundCard2OutTest = new wxButton(m_txAudioTab, wxID_ANY, _("Test"));
-            row->Add(m_btnSoundCard2OutTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            sizerTxAudio->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
-        }
-        {
-            wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
-            selRow->Add(new wxStaticText(m_txAudioTab, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
-            m_tcSoundCard2OutDevice = new wxTextCtrl(m_txAudioTab, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
-            selRow->Add(m_tcSoundCard2OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
-            sizerTxAudio->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
+            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("Output From Computer To Radio:")));
+            wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
+            sizerTxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            {
+                wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
+                m_lcSoundCard2OutDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
+                row->Add(m_lcSoundCard2OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                m_btnSoundCard2OutTest = new FlatButton(deviceBox, _("Test"));
+                row->Add(m_btnSoundCard2OutTest, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                deviceSizer->Add(row, 1, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 2);
+            }
+            {
+                wxBoxSizer* selRow = new wxBoxSizer(wxHORIZONTAL);
+                selRow->Add(new wxStaticText(deviceBox, wxID_ANY, _("Selected:")), 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 3);
+                m_tcSoundCard2OutDevice = new wxTextCtrl(deviceBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+                selRow->Add(m_tcSoundCard2OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
+                deviceSizer->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
+            }
         }
 
         {
             wxBoxSizer* refreshRow = new wxBoxSizer(wxHORIZONTAL);
             refreshRow->AddStretchSpacer();
-            m_btnRefreshTxAudio = new wxButton(m_txAudioTab, wxID_ANY, _("Refresh Device List"));
+            m_btnRefreshTxAudio = new FlatButton(m_txAudioTab, _("Refresh Device List"));
             refreshRow->Add(m_btnRefreshTxAudio, 0, static_cast<int>(wxALL), 3);
             sizerTxAudio->Add(refreshRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
         }
@@ -952,7 +1038,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     wxBoxSizer* sizerVoiceKeyer = new wxBoxSizer(wxVERTICAL);
 
-    wxStaticBox* voiceKeyerBox = new wxStaticBox(m_voiceKeyerTab, wxID_ANY, _("Voice Keyer"));
+    wxStaticBox* voiceKeyerBox = new CardBox(m_voiceKeyerTab, _("Voice Keyer"));
     wxStaticBoxSizer* staticBoxSizer28a = new wxStaticBoxSizer(voiceKeyerBox, wxVERTICAL);
 
     wxBoxSizer* voiceKeyerSizer1 = new wxBoxSizer(wxHORIZONTAL);
@@ -965,7 +1051,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_txtCtrlVoiceKeyerWaveFilePath->SetToolTip(_("Path to Voice Keyer audio files"));
     voiceKeyerSizer1->Add(m_txtCtrlVoiceKeyerWaveFilePath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
-    m_buttonChooseVoiceKeyerWaveFilePath = new wxButton(voiceKeyerBox, wxID_APPLY, _("Choose"), wxDefaultPosition, wxSize(-1,-1), 0);
+    m_buttonChooseVoiceKeyerWaveFilePath = new FlatButton(voiceKeyerBox, _("Choose"));
     m_buttonChooseVoiceKeyerWaveFilePath->SetMinSize(wxSize(120, -1));
     voiceKeyerSizer1->Add(m_buttonChooseVoiceKeyerWaveFilePath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
@@ -992,7 +1078,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     // Quick Record
     //------------------------------
 
-    wxStaticBox* quickRecordBox = new wxStaticBox(m_voiceKeyerTab, wxID_ANY, _("Quick Record"));
+    wxStaticBox* quickRecordBox = new CardBox(m_voiceKeyerTab, _("Quick Record"));
     wxStaticBoxSizer* sbsQuickRecord = new wxStaticBoxSizer(quickRecordBox, wxVERTICAL);
 
     wxFlexGridSizer* quickRecordSizer = new wxFlexGridSizer(2, 3, 5, 5);
@@ -1005,7 +1091,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_txtCtrlQuickRecordRawPath->SetToolTip(_("Location which to save raw recordings started via the Record button in the main window."));
     quickRecordSizer->Add(m_txtCtrlQuickRecordRawPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
-    m_buttonChooseQuickRecordRawPath = new wxButton(quickRecordBox, wxID_APPLY, _("Choose"), wxDefaultPosition, wxSize(-1,-1), 0);
+    m_buttonChooseQuickRecordRawPath = new FlatButton(quickRecordBox, _("Choose"));
     m_buttonChooseQuickRecordRawPath->SetMinSize(wxSize(120, -1));
     quickRecordSizer->Add(m_buttonChooseQuickRecordRawPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     
@@ -1016,7 +1102,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_txtCtrlQuickRecordDecodedPath->SetToolTip(_("Location which to save decoded recordings started via the Record button in the main window."));
     quickRecordSizer->Add(m_txtCtrlQuickRecordDecodedPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
-    m_buttonChooseQuickRecordDecodedPath = new wxButton(quickRecordBox, wxID_APPLY, _("Choose"), wxDefaultPosition, wxSize(-1,-1), 0);
+    m_buttonChooseQuickRecordDecodedPath = new FlatButton(quickRecordBox, _("Choose"));
     m_buttonChooseQuickRecordDecodedPath->SetMinSize(wxSize(120, -1));
     quickRecordSizer->Add(m_buttonChooseQuickRecordDecodedPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
 
@@ -1030,7 +1116,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     wxBoxSizer* sizerModem = new wxBoxSizer(wxVERTICAL);
     
     wxStaticBoxSizer* sbSizer_freedv700;
-    wxStaticBox *sb_freedv700 = new wxStaticBox(m_modemTab, wxID_ANY, _("Modem Options"));
+    wxStaticBox *sb_freedv700 = new CardBox(m_modemTab, _("Modem Options"));
     sbSizer_freedv700 = new wxStaticBoxSizer(sb_freedv700, wxHORIZONTAL);
 
     m_ckboxAutoStartOnLaunch = new wxCheckBox(sb_freedv700, wxID_ANY, _("Start Automatically on Launch"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -1042,7 +1128,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     // Half/Full duplex selection
     //------------------------------
 
-    wxStaticBox *sb_duplex = new wxStaticBox(m_modemTab, wxID_ANY, _("Half/Full Duplex Operation"));
+    wxStaticBox *sb_duplex = new CardBox(m_modemTab, _("Half/Full Duplex Operation"));
     wxStaticBoxSizer* sbSizer_duplex = new wxStaticBoxSizer(sb_duplex, wxHORIZONTAL);
 
     m_ckHalfDuplex = new wxCheckBox(sb_duplex, wxID_ANY, _("Half Duplex"), wxDefaultPosition, wxSize(-1,-1), 0);
@@ -1050,7 +1136,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     sizerModem->Add(sbSizer_duplex,0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
-    wxStaticBox *sb_modemstats = new wxStaticBox(m_modemTab, wxID_ANY, _("Modem Statistics"));
+    wxStaticBox *sb_modemstats = new CardBox(m_modemTab, _("Modem Statistics"));
     wxStaticBoxSizer* sbSizer_modemstats = new wxStaticBoxSizer(sb_modemstats, wxVERTICAL);
 
     m_showDecodeStats = new wxCheckBox(sb_modemstats, wxID_ANY, _("Show Decode Stats"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -1078,11 +1164,11 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     //------------------------------
 
     wxStaticBoxSizer* sbSizer_console;
-    wxStaticBox *sb_console = new wxStaticBox(m_debugTab, wxID_ANY, _("Debug: Windows"));
+    wxStaticBox *sb_console = new CardBox(m_debugTab, _("Debug: Windows"));
     sbSizer_console = new wxStaticBoxSizer(sb_console, wxHORIZONTAL);
 
     m_ckboxDebugConsole = new wxCheckBox(sb_console, wxID_ANY, _("Show Console"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    sbSizer_console->Add(m_ckboxDebugConsole, 0, wxALIGN_LEFT, 5);
+    sbSizer_console->Add(m_ckboxDebugConsole, 0, static_cast<int>(wxALL), 5);
 
     sizerDebug->Add(sbSizer_console,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
 
@@ -1092,7 +1178,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     // FIFO and under/overflow counters used for debug
     //----------------------------------------------------------
 
-    wxStaticBox* sb_fifo = new wxStaticBox(m_debugTab, wxID_ANY, _("Debug: FIFO and Under/Over Flow Counters"));
+    wxStaticBox* sb_fifo = new CardBox(m_debugTab, _("Debug: FIFO and Under/Over Flow Counters"));
     wxStaticBoxSizer* sbSizer_fifo = new wxStaticBoxSizer(sb_fifo, wxVERTICAL);
 
     wxBoxSizer* sbSizer_fifo1 = new wxBoxSizer(wxHORIZONTAL);
@@ -1106,7 +1192,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     // Reset stats button
     
-    m_BtnFifoReset = new wxButton(sb_fifo, wxID_ANY, _("Reset"), wxDefaultPosition, wxDefaultSize, 0);
+    m_BtnFifoReset = new FlatButton(sb_fifo, _("Reset"));
     sbSizer_fifo1->Add(m_BtnFifoReset, 0,  wxALIGN_LEFT | wxALIGN_CENTER_VERTICAL, 5);
     sbSizer_fifo->Add(sbSizer_fifo1);
 
@@ -1122,7 +1208,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     // 2nd line
     
-    wxStaticBox* sb_fifo2 = new wxStaticBox(m_debugTab, wxID_ANY, _("Debug: Application Options"));
+    wxStaticBox* sb_fifo2 = new CardBox(m_debugTab, _("Debug: Application Options"));
     wxStaticBoxSizer* sbSizer_fifo2 = new wxStaticBoxSizer(sb_fifo2, wxVERTICAL);
 
     wxBoxSizer* sbDebugOptionsSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -1142,15 +1228,15 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sizerDebug->Add(
         addRunningNote_(m_debugTab, _("HamDV is running: FIFO size and Verbose changes briefly restart the audio when applied."), "runningNoteDebug"),
         0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), RUNNING_NOTE_BORDER);
-    sizerDebug->Add(sbSizer_fifo,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 3);
-    sizerDebug->Add(sbSizer_fifo2,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 3);
+    sizerDebug->Add(sbSizer_fifo,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
+    sizerDebug->Add(sbSizer_fifo2,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 5);
 
     //------------------------------
     // Interfering tone
     //------------------------------
 
     wxStaticBoxSizer* sbSizer_tone;
-    wxStaticBox *sb_tone = new wxStaticBox(m_debugTab, wxID_ANY, _("Simulated Interference Tone"));
+    wxStaticBox *sb_tone = new CardBox(m_debugTab, _("Simulated Interference Tone"));
     sbSizer_tone = new wxStaticBoxSizer(sb_tone, wxHORIZONTAL);
 
     m_ckboxTone = new wxCheckBox(sb_tone, wxID_ANY, _("Tone"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
@@ -1178,16 +1264,28 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     wxBoxSizer* bSizer31 = new wxBoxSizer(wxHORIZONTAL);
 
-    m_sdbSizer5OK = new wxButton(panel, wxID_OK);
+    m_sdbSizer5OK = new FlatButton(panel, wxEmptyString, 0, wxID_OK);
     bSizer31->Add(m_sdbSizer5OK, 0, static_cast<int>(wxALL), 2);
 
-    m_sdbSizer5Cancel = new wxButton(panel, wxID_CANCEL);
+    m_sdbSizer5Cancel = new FlatButton(panel, wxEmptyString, 0, wxID_CANCEL);
     bSizer31->Add(m_sdbSizer5Cancel, 0, static_cast<int>(wxALL), 2);
 
-    m_sdbSizer5Apply = new wxButton(panel, wxID_APPLY);
+    m_sdbSizer5Apply = new FlatButton(panel, wxEmptyString, 0, wxID_APPLY);
     bSizer31->Add(m_sdbSizer5Apply, 0, static_cast<int>(wxALL), 2);
 
-    bSizer30->Add(bSizer31, 0, static_cast<int>(wxALL) | wxALIGN_CENTER, 5);
+    bSizer30->Add(bSizer31, 0, static_cast<int>(wxALL) | wxALIGN_RIGHT, 5);
+
+    m_sdbSizer5OK->SetBackgroundColour(DarkTheme::selected());
+    ApplyTheme(this, DarkTheme::window());
+
+    // (A page only gets its size once it's shown.)
+    for (wxListCtrl* list : { m_lcSoundCard1InDevice, m_lcSoundCard1OutDevice, m_lcSoundCard2InDevice, m_lcSoundCard2OutDevice })
+    {
+        list->Bind(wxEVT_SIZE, [list](wxSizeEvent& event) {
+            FitDeviceColumns(list);
+            event.Skip();
+        });
+    }
 
     panel->SetSizer(bSizer30);
     fitNotebookToPages_();
@@ -2594,6 +2692,10 @@ void OptionsDlg::OnDialogCharHook(wxKeyEvent& event)
         exitPTTCaptureMode_(false);
         return; // consume — do not let the dialog treat Escape as Cancel
     }
+    if (!m_capturingPTTKey && m_pageButtons->handleKey(event))
+    {
+        return;
+    }
     event.Skip();
 }
 
@@ -3326,18 +3428,7 @@ void OptionsDlg::populateAudioDeviceList(wxListCtrl* list, IAudioEngine::AudioDi
     list->InsertItem(list->GetItemCount(), _("none"));
     names.push_back("none");
 
-    list->SetColumnWidth(0, wxLIST_AUTOSIZE_USEHEADER);
-    list->SetColumnWidth(1, wxLIST_AUTOSIZE_USEHEADER);
-    list->SetColumnWidth(2, wxLIST_AUTOSIZE_USEHEADER);
-
-    // Resize column 0 to use remaining space
-    auto spaceUsed = list->GetColumnWidth(1) + list->GetColumnWidth(2);
-    auto spaceAvailable = list->GetClientSize().GetWidth() - 50; // to ensure scrollbar doesn't appear
-    auto spaceNeeded = spaceAvailable - spaceUsed;
-    if (list->GetColumnWidth(0) < spaceNeeded)
-    {
-        list->SetColumnWidth(0, spaceNeeded);
-    }
+    FitDeviceColumns(list);
 }
 
 //-------------------------------------------------------------------------

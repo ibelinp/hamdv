@@ -5,7 +5,7 @@
 
 #include "GenericFIFO.h"
 
-// The waveform plots (Frm Radio, Frm Mic, Frm Decoder) are fed from a FIFO:
+// The waveform plots (From Radio, From Mic, From Decoder) are fed from a FIFO:
 // the audio pipeline writes decimated samples as it produces them, and the
 // plot timer reads them once every WAVEFORM_PLOT_BUF samples' worth of time.
 //
@@ -20,7 +20,7 @@
 //
 // A fixed chunk per tick never pays off a backlog either, so the FIFO drifts
 // towards full and then throws audio away at the producer: a 10 minute
-// receive-only run drifted the Frm Mic FIFO to 316 of its 319 sample capacity
+// receive-only run drifted the From Mic FIFO to 316 of its 319 sample capacity
 // and logged 243 drops.
 //
 // DrainPlotFifo() takes what's there, up to the buffer. The trace advances by
@@ -33,7 +33,7 @@
 // short while it returns nothing and the trace holds: drawing silence then
 // would put a dropout in the trace that isn't in the audio. But a FIFO can
 // also stay empty because nothing feeds it any more -- in half duplex the
-// transmit pipeline, and so Frm Mic, only runs while transmitting -- and the
+// transmit pipeline, and so From Mic, only runs while transmitting -- and the
 // trace mustn't freeze on the last audio it saw. Once the FIFO has been empty
 // for more than `idleTicksBeforeSilence` ticks in a row, each tick plots one
 // tick's worth of silence, as the old code did. `emptyTicks` carries that

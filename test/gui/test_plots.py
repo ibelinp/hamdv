@@ -36,9 +36,9 @@ HIGHEST = 3000
 PLOTS = {
     "Waterfall": "main.plotWaterfall",
     "Spectrum": "main.plotSpectrum",
-    "Frm Radio": "main.plotFromRadio",
-    "Frm Mic": "main.plotFromMic",
-    "Frm Decoder": "main.plotFromDecoder",
+    "From Radio": "main.plotFromRadio",
+    "From Mic": "main.plotFromMic",
+    "From Decoder": "main.plotFromDecoder",
     "SNR": "main.plotSNR",
     "AGC dB": "main.plotAgcGain",
 }
@@ -239,7 +239,7 @@ def test_drawing():
                 check_equal(app.state()["sync"], 1, "Sync after looking at each plot")
 
                 # And over to receive with one of them showing.
-                show(app, "Frm Mic")
+                show(app, "From Mic")
                 app.click("main.btnPTT")
                 wait_for_transmit(app, False)
                 show(app, "SNR")
@@ -288,6 +288,13 @@ def test_waterfall_colours():
                     time.sleep(1)
                     app.mouse(plot, "middle_down")
                 time.sleep(1)
+                # Another one and back, in the main window.
+                colors = app.get("main.cboSpectrumColors")
+                check_equal(colors["selection"], scheme, "Colour scheme shown in the main window")
+                for chosen in (len(colors["items"]) - 1, scheme):
+                    app.set_value("main.cboSpectrumColors", index=chosen)
+                    time.sleep(0.5)
+                    check_equal(app.get("main.cboSpectrumColors")["selection"], chosen, "Colour scheme chosen")
                 stop_modem(app)
                 quit_and_check_log(app)
                 check_equal(int(freedvtest.read_config(app.config_path)["/Waterfall/Color"]), scheme,
@@ -297,14 +304,19 @@ def test_spectrum_averaging():
     """The spectrum's averaging settings other than the default one: what
     it shows over the last few redraws instead of just the latest."""
     with audio_devices():
-        for averaging in (1, 2):
-            with freedvtest.start(settings=settings(Plot__Spectrum__CurrentAveraging=averaging)) as app:
+        for averaging in (0, 1, 2, 3):
+            with freedvtest.start(settings=settings(Plot__Spectrum__CurrentAveraging=3 - averaging)) as app:
                 app.wait_for_window("main")
                 start_modem(app)
                 show(app, "Spectrum")
                 time.sleep(2)
                 check_equal(app.state()["running"], True,
-                            "Running with averaging set to %d" % averaging)
+                            "Running with averaging set to %d" % (3 - averaging))
+                # The other one, chosen in the main window.
+                app.click("main.btnSpectrumAverage%d" % (2 ** averaging))
+                time.sleep(1)
+                check_equal(app.state()["running"], True,
+                            "Running with averaging changed to %d" % averaging)
                 stop_modem(app)
                 quit_and_check_log(app)
                 check_equal(int(freedvtest.read_config(app.config_path)["/Plot/Spectrum/CurrentAveraging"]),
@@ -353,7 +365,7 @@ def test_sized_plots():
                 with tempfile.TemporaryDirectory(prefix="freedvtest-files-") as folder:
                     clipped = os.path.join(folder, "clipped.wav")
                     write_clipped(clipped)
-                    show(app, "Frm Radio")
+                    show(app, "From Radio")
                     app.choose_next_path(clipped, loop=True)
                     app.menu("Tools/Start Play File - From Radio...")
                     check_equal(app.get("main")["status"], "Playing file %s as radio input" % clipped,

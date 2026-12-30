@@ -94,6 +94,7 @@
 #include "pipeline/paCallbackData.h"
 #include "pipeline/LinkStep.h"
 #include "freedv_sanitizers.h"
+#include "gui/controls/sticky_step.h"
 #include "gui/util/wxMessageBoxWrapper.h"
 #include "gui/util/PopupMenuWrapper.h"
 #include "gui/util/PathDialogWrapper.h"
@@ -104,6 +105,7 @@
 #define _DUMMY_DATA             1
 //#define _AUDIO_PASSTHROUGH    1
 #define _REFRESH_TIMER_PERIOD   (DT*1000)
+#define _WATERFALL_TIMER_PERIOD 30 // ms: a row at a time, to move smoothly
 
 #if defined(UNOFFICIAL_RELEASE)
 #define EXPIRES_AFTER_TIMEFRAME (wxDateSpan(0, 6, 0)) /* 6 months */
@@ -670,6 +672,11 @@ class MainFrame : public TopFrame
         float       m_maxLevel;      // RX: linear peak amplitude
         float       m_maxLevelDbTx;  // TX: peak level in dBFS
 
+        // SNR and level in words. (Speech has pauses, so its level is taken
+        // to fall slowly.)
+        StickyStep  m_snrStep{ 3, 15, 1 };
+        StickyStep  m_levelStep{ -27, LEVEL_METER_RED_START_DBFS, 3, 3 };
+
         // flags to indicate when new EQ filters need to be designed
 
         std::atomic<bool> m_newMicInFilter;
@@ -798,6 +805,7 @@ class MainFrame : public TopFrame
         VoiceMode const& configuredMode_();
         // Shows the mode in use in the window and on the plots.
         void updateModeDisplay_();
+        static wxString windowTitle_(); // without the configuration file's name
         // Whether the mode in use is shown on FreeDV Reporter; if not,
         // nothing at all about it goes there.
         bool usesFreeDVReporter_() const;

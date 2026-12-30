@@ -27,6 +27,7 @@
 #include <wx/textctrl.h>
 #include <wx/valtext.h>
 
+#include "../controls/DarkTheme.h"
 #include "Callsign.h"
 
 // The dialogs' callsign boxes.
@@ -48,7 +49,7 @@ public:
     static void ShowValidity(wxTextCtrl* callsignCtrl)
     {
         bool valid = Callsign::IsAcceptable(callsignCtrl->GetValue());
-        callsignCtrl->SetForegroundColour(valid ? wxNullColour : *wxRED);
+        callsignCtrl->SetForegroundColour(valid ? wxNullColour : DarkTheme::errorText());
         if (valid)
         {
             callsignCtrl->UnsetToolTip();

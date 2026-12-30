@@ -39,9 +39,11 @@
 
 ComputeRfSpectrumStep::ComputeRfSpectrumStep(
     realtime_fp<struct MODEM_STATS*()> const& modemStatsFn,
-    realtime_fp<GenericFIFO<float>*()> const& getAvMagFn)
+    realtime_fp<GenericFIFO<float>*()> const& getAvMagFn,
+    realtime_fp<GenericFIFO<short>*()> const& getSamplesFn)
     : modemStatsFn_(modemStatsFn)
     , getAvMagFn_(getAvMagFn)
+    , getSamplesFn_(getSamplesFn)
 {
     rxSpectrum_ = new float[MODEM_STATS_NSPEC];
     assert(rxSpectrum_ != nullptr);
@@ -83,6 +85,12 @@ short* ComputeRfSpectrumStep::execute(short* inputSamples, int numInputSamples, 
     // A negative count is an empty block. Handed on, it would run the
     // window's shift loop off both ends of fft_buf.
     numInputSamples = std::max(numInputSamples, 0);
+
+    // (Dropped if nobody has read the ones before.)
+    if (numInputSamples > 0)
+    {
+        getSamplesFn_()->write(inputSamples, numInputSamples);
+    }
 
     for (int offset = 0; ; offset += MAX_SAMPLES_PER_SPECTRUM)
     {

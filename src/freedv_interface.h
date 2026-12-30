@@ -122,6 +122,11 @@ public:
     );
 
     void restartTxVocoder() FREEDV_NONBLOCKING;
+
+    // Whether more of the end of the over is still to be fetched from the
+    // transmit pipeline: some modes' ends are too long for one go. Only for
+    // the TX thread, as restartTxVocoder().
+    bool isMoreTxWaiting() const FREEDV_NONBLOCKING;
  
     float getSNREstimate();
     

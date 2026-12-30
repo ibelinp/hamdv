@@ -7,6 +7,7 @@ downloaded when building. (RADE V2 isn't here: it's part of freedv-backend.)
 | Mode | ID | Signal | Shown on | From |
 |---|---|---|---|---|
 | NORA V2 | `NORAV2` | 1100 to 1900 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
+| PACE V1 | `PACEV1` | 1200 to 1800 Hz | hamdv.rfcake.com | github.com/ibelinp/pace-vocoder |
 | MONDRIAN | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
 
 `rade_v2_n4ip` is different: only a receiver, for RADE V2's signal, from
@@ -21,10 +22,11 @@ receiver is an `IRadeReceiver`, and set in `VoiceMode.cpp` in place of a codec.
 1. Put its source in `src/vocoders/<mode>/` and its weights in
    `src/vocoders/<mode>/weights/`.
 2. Write its `IVoiceCodec` (see `IVoiceCodec.h`). For a library with the same
-   nine calls as NORA and MONDRIAN, copy `nora_v2/NoraV2Codec.cpp` and change
+   nine calls as NORA, PACE and MONDRIAN, copy `nora_v2/NoraV2Codec.cpp` and change
    the names and buffer sizes.
 3. Declare how it's opened in `VoiceCodecs.h`.
 4. Add a line for it in `VoiceMode.cpp`: ID, name, the site it's shown on, its
+   colour on the HamDV map, what to say about it, its
    band and frame sizes.
 5. Add a `freedv_add_vocoder()` line in `CMakeLists.txt`, and the mode to the
    list in `test/VoiceCodecStepTest.cpp`.
@@ -33,9 +35,9 @@ The mode selector, transmitting and receiving, the band's markings on the
 plots, reporting and the installers then all include it.
 
 What's needed of a mode: 16 kHz speech, 8 kHz modem audio, and no allocating,
-locking or file access except when it's opened. All it sends once the operator
-stops talking has to fit in 0.8 seconds; the test checks this. A mode with a
-longer ending needs a change to how `TxRxThread` ends an over.
+locking or file access except when it's opened. What it sends once the operator
+stops talking may take longer than a second (PACE's takes up to 1.8): it's then
+handed to the radio in pieces, and the radio keeps transmitting until the last.
 
 To move RADE V2 or any other mode to the other site, change its `Site` in
 `VoiceMode.cpp`.

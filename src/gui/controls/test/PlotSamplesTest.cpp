@@ -3,7 +3,7 @@
 #include "../plot_samples.h"
 #include "../../../test/UnitTestCommon.h"
 
-// FreeDV's waveform plots (Frm Radio, Frm Mic, Frm Decoder) used to take
+// FreeDV's waveform plots (From Radio, From Mic, From Decoder) used to take
 // exactly WAVEFORM_PLOT_BUF samples from their FIFO on each 100ms timer tick,
 // and to paint a chunk of zeros when that read failed. The samples are
 // written by the audio pipeline on the sound card's clock, a burst at a time,
@@ -218,7 +218,7 @@ bool anEmptyFifoPlotsNothing()
                                           "audio arriving after an empty tick");
 }
 
-// An input that has stopped -- Frm Mic while receiving in half duplex, where
+// An input that has stopped -- From Mic while receiving in half duplex, where
 // the transmit pipeline doesn't run -- mustn't freeze the trace on the last
 // audio it showed. After a second of nothing, the trace scrolls silence.
 bool aStoppedInputScrollsSilence()

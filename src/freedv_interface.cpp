@@ -375,9 +375,10 @@ int FreeDVInterface::getTxNNomModemSamples() const FREEDV_NONBLOCKING
     auto rade = rade_.load();
     if (rade == nullptr)
     {
-        // The same two figures.
+        // The same two figures. (A longer end is sent in pieces.)
         int endOfOver = codecFrameSize_(&VoiceMode::maxTxEndSamples);
-        return endOfOver == 0 ? 0 : std::max(codecFrameSize_(&VoiceMode::modemFrameSamples), endOfOver + VoiceCodecTransmitStep::SILENCE_SAMPLES);
+        int endOfOverPiece = std::min(endOfOver + VoiceCodecTransmitStep::SILENCE_SAMPLES, (int)VoiceCodecTransmitStep::MAX_OUTPUT_SAMPLES);
+        return endOfOver == 0 ? 0 : std::max(codecFrameSize_(&VoiceMode::modemFrameSamples), endOfOverPiece);
     }
 
     // Verified that rade_api.c from librade has no unbounded operations
@@ -545,4 +546,9 @@ void FreeDVInterface::restartTxVocoder() FREEDV_NONBLOCKING
     {
         codecTxStep_->restartVocoder();
     }
+}
+
+bool FreeDVInterface::isMoreTxWaiting() const FREEDV_NONBLOCKING
+{
+    return codecTxStep_ != nullptr && codecTxStep_->numWaiting() > 0;
 }

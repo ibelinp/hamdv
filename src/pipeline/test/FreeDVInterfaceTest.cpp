@@ -619,8 +619,8 @@ bool otherModesCarryACallsign(const char* id, const char* folder)
 
     bool result = checkText("mode", iface.dv.getCurrentModeStr(), id);
     result &= check("speech samples per frame", iface.dv.getTxNumSpeechSamples(), 1920);
-    result &= checkTrue("an over's end doesn't fit in a second",
-        iface.dv.getTxNNomModemSamples() > mode->maxTxEndSamples && iface.dv.getTxNNomModemSamples() <= MODEM_SAMPLE_RATE);
+    result &= checkTrue("an over's end doesn't fit in what's sent at once",
+        iface.dv.getTxNNomModemSamples() > std::min(mode->maxTxEndSamples, MODEM_SAMPLE_RATE * 9 / 10) && iface.dv.getTxNNomModemSamples() <= MODEM_SAMPLE_RATE);
 
     auto tx = iface.transmitPipeline(48000);
     auto rx = iface.receivePipeline(48000);
@@ -628,11 +628,15 @@ bool otherModesCarryACallsign(const char* id, const char* folder)
 
     auto onAir = feed(*tx, noisyTone(48000, 6));
     iface.dv.restartTxVocoder();
-    short none = 0;
-    int numEnd = 0;
-    short* end = tx->execute(&none, 0, &numEnd);
-    result &= checkTrue("nothing sent at the end of the over", numEnd > 0);
-    onAir.insert(onAir.end(), end, end + numEnd);
+    result &= checkTrue("nothing sent at the end of the over", iface.dv.isMoreTxWaiting());
+    while (iface.dv.isMoreTxWaiting())
+    {
+        short none = 0;
+        int numEnd = 0;
+        short* end = tx->execute(&none, 0, &numEnd);
+        if (!checkTrue("an over's end is in the wrong pieces", numEnd > 0 && numEnd <= iface.dv.getTxNNomModemSamples())) return false;
+        onAir.insert(onAir.end(), end, end + numEnd);
+    }
     onAir.insert(onAir.end(), 2 * MODEM_SAMPLE_RATE, 0);
 
     bool everSynced = false;
@@ -700,6 +704,7 @@ int main()
     executeTestCase("callsignChangeWhileAnotherThreadStops", callsignChangeWhileAnotherThreadStops);
 
     executeTestCase("noraV2CarriesACallsign", []() { return otherModesCarryACallsign("NORAV2", "nora_v2"); });
+    executeTestCase("paceV1CarriesACallsign", []() { return otherModesCarryACallsign("PACEV1", "pace"); });
     executeTestCase("mondrianCarriesACallsign", []() { return otherModesCarryACallsign("MONDRIAN1", "mondrian"); });
     executeTestCase("radeIsReceivedByN4ipsReceiver", radeIsReceivedByN4ipsReceiver);
     executeTestCase("doesntRunWithoutWeights", doesntRunWithoutWeights);

@@ -25,6 +25,7 @@
 #include "../defines.h"
 #include "FreeDVConfiguration.h"
 #include "../freedv_interface.h"
+#include "../gui/controls/spectrum_scale.h"
 
 FreeDVConfiguration::FreeDVConfiguration()
     /* First time configuration options */
@@ -93,6 +94,9 @@ FreeDVConfiguration::FreeDVConfiguration()
     , statsResetTimeSecs("/Stats/ResetTime", 10)
         
     , currentSpectrumAveraging("/Plot/Spectrum/CurrentAveraging", 0)
+    , spectrumAutoScale("/Plot/Spectrum/AutoScale", true)
+    , spectrumShiftDb("/Plot/Spectrum/ShiftDb", 0)
+    , spectrumRangeDb("/Plot/Spectrum/RangeDb", SPECTRUM_DEFAULT_RANGE)
     
     , experimentalFeatures("/ExperimentalFeatures", false)
     , tabLayout("/MainFrame/TabLayout", wxT(""))
@@ -118,6 +122,8 @@ FreeDVConfiguration::FreeDVConfiguration()
     voiceKeyerRepeats.setLimits(0, 100);
     statsResetTimeSecs.setLimits(0, 86400);
     txRxDelayMilliseconds.setLimits(0, 10000);
+    spectrumShiftDb.setLimits(SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT);
+    spectrumRangeDb.setLimits(SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE);
 }
 
 void FreeDVConfiguration::load(wxConfigBase* config)
@@ -223,6 +229,9 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     load_(config, statsResetTimeSecs);
     
     load_(config, currentSpectrumAveraging);
+    load_(config, spectrumAutoScale);
+    load_(config, spectrumShiftDb);
+    load_(config, spectrumRangeDb);
     
     load_(config, monitorVoiceKeyerAudio);
     load_(config, monitorTxAudio);
@@ -312,6 +321,9 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     save_(config, statsResetTimeSecs);
     
     save_(config, currentSpectrumAveraging);
+    save_(config, spectrumAutoScale);
+    save_(config, spectrumShiftDb);
+    save_(config, spectrumRangeDb);
     
     save_(config, experimentalFeatures);
     save_(config, tabLayout);

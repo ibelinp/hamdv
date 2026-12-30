@@ -37,7 +37,16 @@ macro(freedv_add_vocoder dir adapter weights)
 endmacro()
 
 freedv_add_vocoder(nora_v2 NoraV2Codec.cpp nora2.bin nora2.c)
+freedv_add_vocoder(pace PaceCodec.cpp pace.bin pace.c net.c)
 freedv_add_vocoder(mondrian MondrianCodec.cpp mondrian.bin mondrian.c)
+
+# PACE is measured, and published, without the shortcuts in arithmetic the
+# others are built with.
+if(MSVC)
+    target_compile_options(vocoder_pace PRIVATE /fp:precise)
+else()
+    target_compile_options(vocoder_pace PRIVATE -fno-fast-math)
+endif()
 
 # N4IP's receiver for RADE V2 (which is transmitted by RADE itself). Its own
 # build's settings, as its results have to be exact enough for the test below.

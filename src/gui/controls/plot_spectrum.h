@@ -28,6 +28,7 @@
 
 #include "plot.h"
 #include "../../defines.h"
+#include "spectrum_scale.h"
 #include "waterfall_colors.h"
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
@@ -45,6 +46,10 @@ class PlotSpectrum : public PlotPanel
         // Fills the spectrum in with one of the waterfall's colour schemes. It's
         // a plain line until this is called.
         void setColor(int scheme);
+
+        // Which levels to show (see spectrum_scale.h), on receiving a new
+        // spectrum every secs seconds: shiftDb is where autoScale is off.
+        void setScale(bool autoScale, int shiftDb, int rangeDb, float secs);
 
         void setNumAveraging(int n) { m_numSampleAveraging = n; }
 
@@ -72,10 +77,14 @@ class PlotSpectrum : public PlotPanel
         void        updateLevels_();
         void        drawLine_(wxGraphicsContext* ctx);
         void        drawFilled_(wxGraphicsContext* ctx);
-        float       magStepDb_() const { return m_scheme < 0 ? STEP_MAG_DB : 2 * STEP_MAG_DB; }
+        float       magStepDb_() const;
+        float       firstMagDb_() const; // the lowest gridline
+        void        updateOffsets_();
 
         int         m_scheme = -1; // or -1 for a plain line
         WaterfallColors m_colors;
+        SpectrumScale m_scale;
+        SpectrumAverage m_average;
         std::vector<float> m_levels;
         std::vector<float> m_peaks;
         std::chrono::steady_clock::time_point m_peaksUpdated;
@@ -83,8 +92,6 @@ class PlotSpectrum : public PlotPanel
         float       m_max_mag_db;
         float       m_min_mag_db;
         float      *m_magdB;
-        float      *m_prevMagDB;
-        float      *m_nextPrevMagDB;
         int         m_n_magdB;  
         bool        m_clickTune;
         int         m_numSampleAveraging;

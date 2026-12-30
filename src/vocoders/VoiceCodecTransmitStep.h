@@ -34,7 +34,8 @@ public:
     int getInputSampleRate() const FREEDV_NONBLOCKING override;
     int getOutputSampleRate() const FREEDV_NONBLOCKING override;
 
-    // No input: what restartVocoder() queued.
+    // No input: what restartVocoder() queued, up to MAX_OUTPUT_SAMPLES of it at
+    // a time (see numWaiting()).
     short* execute(short* inputSamples, int numInputSamples, int* numOutputSamples) FREEDV_NONBLOCKING override;
     void reset() FREEDV_NONBLOCKING override;
 
@@ -42,9 +43,16 @@ public:
     // silence.
     void restartVocoder() FREEDV_NONBLOCKING;
 
+    // How much is still to be fetched. (Call it from the TX thread.)
+    int numWaiting() const FREEDV_NONBLOCKING { return outputFifo_.numUsed(); }
+
     // Silence sent after the end of an over, so that all of it makes it onto
     // the air on every radio (as in RADETransmitStep).
     static constexpr int SILENCE_SAMPLES = 200 * IVoiceCodec::MODEM_SAMPLE_RATE / 1000;
+
+    // What TxRxThread has room for at a time is a second, less a little for
+    // what a resampler may add.
+    static constexpr int MAX_OUTPUT_SAMPLES = 970 * IVoiceCodec::MODEM_SAMPLE_RATE / 1000;
 
 private:
     IVoiceCodec& codec_;

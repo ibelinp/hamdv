@@ -4,11 +4,14 @@ add_library(fdv_gui_controls STATIC
     plot_spectrum.cpp
     plot_waterfall.cpp
     waterfall_colors.cpp
+    waterfall_spectrum.cpp
     MsgListPopup.cpp
     LevelMeterLed.cpp
     DarkTabArt.cpp
     FlatControls.cpp
+    ColorsCombo.cpp
     ModeButtons.cpp
+    PageButtons.cpp
     StateBar.cpp)
 
 # ReportMessageRenderer is only used for the Reporter's message column on
@@ -28,6 +31,8 @@ endif(APPLE)
 target_include_directories(fdv_gui_controls PRIVATE ${CODEC2_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/../.. ${CMAKE_CURRENT_BINARY_DIR}/../..)
 target_compile_options(fdv_gui_controls PRIVATE ${WARNINGS_AS_ERRORS_FLAGS})
 target_link_libraries(fdv_gui_controls PUBLIC FreeDVBackend::fdv_util FreeDVBackend::fdv_audio_pipeline)
+# For the FFT behind the waterfall.
+target_link_libraries(fdv_gui_controls PRIVATE fdv_audio_pipeline_extra)
 
 if(BOOTSTRAP_WXWIDGETS)
     add_dependencies(fdv_gui_controls wx::core wx::base wx::aui wx::html wx::net wx::adv wx::propgrid)
@@ -60,7 +65,12 @@ if(UNITTEST)
     DefineFreeDVUnitTest(gui_controls WaterfallColorsTest)
     target_sources(WaterfallColorsTest PRIVATE waterfall_colors.cpp)
     DefineFreeDVUnitTest(gui_controls WaterfallLevelsTest)
+    DefineFreeDVUnitTest(gui_controls WaterfallPacerTest)
     DefineFreeDVUnitTest(gui_controls WaterfallRowTest)
     DefineFreeDVUnitTest(gui_controls WaterfallScaleTest)
+    DefineFreeDVUnitTest(gui_controls SpectrumScaleTest)
+    DefineFreeDVUnitTest(gui_controls StickyStepTest)
+    DefineFreeDVUnitTest(gui_controls WaterfallSpectrumTest)
+    target_sources(WaterfallSpectrumTest PRIVATE waterfall_spectrum.cpp ../../pipeline/kiss_fft.c ../../pipeline/kiss_fftr.c)
     DefineFreeDVUnitTest(gui_controls PlotSamplesTest FreeDVBackend::fdv_util)
 endif(UNITTEST)

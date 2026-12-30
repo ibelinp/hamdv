@@ -30,7 +30,7 @@
 class FlatButton : public wxButton
 {
 public:
-    FlatButton(wxWindow* parent, const wxString& label, long style = 0);
+    FlatButton(wxWindow* parent, const wxString& label, long style = 0, wxWindowID id = wxID_ANY);
 
 #if defined(__WXMSW__)
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override;
@@ -52,6 +52,12 @@ public:
     bool SetForegroundColour(const wxColour& colour) override;
     void SetValue(bool value) override;
 
+    // Puts a dot of this colour in front of the label.
+    void SetDot(const wxColour& colour);
+
+    // Puts a smaller line below the label.
+    void SetSummary(const wxString& summary);
+
 #if defined(__WXMSW__)
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override;
 #endif // defined(__WXMSW__)
@@ -60,6 +66,8 @@ protected:
     bool TryBefore(wxEvent& event) override;
 
 private:
+    wxColour dotColour_;
+    wxString summary_;
     wxColour normalColour_;
     bool litWhenUp_;
     wxColour chosenBackground_;
@@ -74,10 +82,19 @@ class CardBox : public wxStaticBox
 public:
     CardBox(wxWindow* parent, const wxString& label);
 
+    // Follows the label: at the right in its own colour on Windows, "Label:
+    // status" elsewhere. Empty: none.
+    void SetStatus(const wxString& status, const wxColour& colour);
+
 #if defined(__WXMSW__)
 protected:
     void PaintForeground(wxDC& dc, const struct tagRECT& rc) override;
 #endif // defined(__WXMSW__)
+
+private:
+    wxString title_;
+    wxString status_;
+    wxColour statusColour_;
 };
 
 // (Its drop-down button and, if it's read-only, its text are drawn in the
@@ -91,9 +108,13 @@ private:
     void onPaint_(wxPaintEvent& event);
 };
 
+// Draws a combo box in the same way, all but what's chosen.
+void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea);
+
 class FlatGauge : public wxGauge
 {
 public:
+    // (Its bar is in the foreground colour.)
     FlatGauge(wxWindow* parent, int range, const wxSize& size);
 
 #if defined(__WXMSW__)

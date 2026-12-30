@@ -471,10 +471,10 @@ along with the reporting feature as a whole:
 
 * [PSK Reporter](https://pskreporter.info/) (using the "FREEDV" mode)
 * [FreeDV Reporter](https://qso.freedv.org/) -- also accessible via the Tools->FreeDV Reporter menu option.
-* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA and MONDRIAN. Off unless turned on.
+* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA, PACE and MONDRIAN. Off unless turned on.
 
 Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
-FreeDV Reporter only, and NORA V2 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
+FreeDV Reporter only, and NORA V2, PACE V1 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
@@ -510,7 +510,7 @@ be disabled by enabling "Manual Frequency Reporting" in Settings->Edit Settings.
 The FreeDV Reporter window includes a **Message:** field that allows you to broadcast a
 short status message (such as your location, antenna, or current activity) to other FreeDV
 Reporter users. Type a message and click **Send** to broadcast it, or **Clear** to remove
-the current message. While using NORA or MONDRIAN with reporting to HamDV turned on, the same 
+the current message. While using NORA, PACE or MONDRIAN with reporting to HamDV turned on, the same
 message is shown on the HamDV map (up to 100 characters).
 
 *Note: messages are only broadcast when reporting is enabled in Settings->Edit Settings->Reporting
@@ -958,6 +958,17 @@ FEC | Forward Error Correction - extra bits to we send to protect the speech cod
 LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
+
+## HamDV V3.1 TBD 2026
+
+Based on FreeDV V3.0.1, below.
+
+1. Enhancements:
+    * Add PACE V1: digital voice for the weakest signals, 600 Hz wide.
+    * Sharper and smoother waterfall, and a spectrum with level, range and averaging controls.
+    * Clocks, and the SNR and microphone level in words, in the main window.
+2. Bugfixes:
+    * Fix the waterfall staying all white when the radio's audio starts, or gets much louder, after the modem was started.
 
 ## HamDV V1.0 TBD 2027
 

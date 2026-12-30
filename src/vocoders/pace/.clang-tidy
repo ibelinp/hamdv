@@ -1,0 +1,5 @@
+# This folder's library is kept as it's published. So only the compiler's
+# warnings: the static analyzer assumes sizes and missing weights that can't
+# happen.
+InheritParentConfig: true
+Checks: "-clang-analyzer-*,-concurrency-*,-performance-*"

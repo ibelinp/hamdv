@@ -24,6 +24,8 @@
 
 #include <wx/clrpicker.h>
 #include <wx/listctrl.h>
+#include <wx/scrolwin.h>
+#include <wx/simplebook.h>
 #include <map>
 #include <vector>
 #include <condition_variable>
@@ -41,6 +43,8 @@
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class OptionsDlg
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
+class PageButtons;
+
 class OptionsDlg : public wxDialog
 {
     public:
@@ -88,16 +92,17 @@ class OptionsDlg : public wxDialog
 
         wxCheckBox* m_ckHalfDuplex;
 
-        wxNotebook  *m_notebook;
-        wxNotebookPage *m_radioTab; // Radio (CAT/PTT Config)
-        wxNotebookPage *m_reportingTab; // txt msg/PSK Reporter
-        wxNotebookPage *m_rigControlTab; // Rig Control
-        wxNotebookPage *m_displayTab; // Waterfall color, other display config
-        wxNotebookPage *m_rxAudioTab; // Receive Audio devices
-        wxNotebookPage *m_txAudioTab; // Transmit Audio devices
-        wxNotebookPage *m_voiceKeyerTab; // Voice Keyer / Quick Record
-        wxNotebookPage *m_modemTab; // 700/OFDM/duplex
-        wxNotebookPage *m_debugTab; // Debug
+        wxSimplebook *m_notebook;
+        PageButtons *m_pageButtons; // (which choose the page it shows)
+        wxScrolledWindow *m_radioTab; // Radio (CAT/PTT Config)
+        wxScrolledWindow *m_reportingTab; // txt msg/PSK Reporter
+        wxScrolledWindow *m_rigControlTab; // Rig Control
+        wxScrolledWindow *m_displayTab; // Waterfall color, other display config
+        wxScrolledWindow *m_rxAudioTab; // Receive Audio devices
+        wxScrolledWindow *m_txAudioTab; // Transmit Audio devices
+        wxScrolledWindow *m_voiceKeyerTab; // Voice Keyer / Quick Record
+        wxScrolledWindow *m_modemTab; // 700/OFDM/duplex
+        wxScrolledWindow *m_debugTab; // Debug
 
         /* Radio tab - VOX PTT Settings */
         wxCheckBox* m_ckLeftChannelVoxTone;

@@ -25,6 +25,7 @@
 #include <wx/bookctrl.h>
 #include <wx/clrpicker.h>
 #include <wx/combo.h>
+#include <wx/odcombo.h>
 #include <wx/dataview.h>
 #include <wx/clipbrd.h>
 #include <wx/evtloop.h>
@@ -840,6 +841,7 @@ yyjson_mut_val* TestAgent::describeWindow_(yyjson_mut_doc* doc, wxWindow* window
         // Whether its list has finished opening: until then (while it slides
         // open, on Windows) it ignores the mouse.
         yyjson_mut_obj_add_bool(doc, obj, "popupShown", comboCtrl->IsPopupShown());
+        container = wxDynamicCast(window, wxOwnerDrawnComboBox);
     }
     else if (auto listBox = wxDynamicCast(window, wxListBox))
     {
@@ -1273,7 +1275,9 @@ void TestAgent::commandSetValue_(yyjson_val* id, yyjson_val* request)
     auto comboBox = wxDynamicCast(window, wxComboBox);
     auto choice = wxDynamicCast(window, wxChoice);
     auto listBox = wxDynamicCast(window, wxListBox);
+    auto drawnComboBox = wxDynamicCast(window, wxOwnerDrawnComboBox);
     wxItemContainer* container = comboBox;
+    if (container == nullptr) container = drawnComboBox;
     if (container == nullptr) container = choice;
     if (container == nullptr) container = listBox;
 
@@ -1363,7 +1367,7 @@ void TestAgent::commandSetValue_(yyjson_val* id, yyjson_val* request)
         }
         SendCommandEvent_(
             window,
-            (comboBox != nullptr) ? wxEVT_COMBOBOX : ((listBox != nullptr) ? wxEVT_LISTBOX : wxEVT_CHOICE),
+            (comboBox != nullptr || drawnComboBox != nullptr) ? wxEVT_COMBOBOX : ((listBox != nullptr) ? wxEVT_LISTBOX : wxEVT_CHOICE),
             selection, container->GetString(selection));
     }
     else if (auto comboCtrl = wxDynamicCast(window, wxComboCtrl))

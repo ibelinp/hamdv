@@ -100,6 +100,9 @@ public:
     ConfigurationDataElement<unsigned int> statsResetTimeSecs;
         
     ConfigurationDataElement<int> currentSpectrumAveraging;
+    ConfigurationDataElement<bool> spectrumAutoScale;
+    ConfigurationDataElement<int> spectrumShiftDb;
+    ConfigurationDataElement<int> spectrumRangeDb;
     
     ConfigurationDataElement<bool> experimentalFeatures;
     ConfigurationDataElement<wxString> tabLayout;

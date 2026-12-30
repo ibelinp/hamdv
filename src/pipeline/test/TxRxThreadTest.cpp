@@ -100,6 +100,7 @@ std::atomic<float> g_SquelchLevel(0.0f);
 float g_sig_pwr_av = 0.0f;
 
 GenericFIFO<float> g_avmag(2000);
+GenericFIFO<short> g_waterfallFifo(8000);
 GenericFIFO<short> g_plotSpeechInFifoBeforeEQ(8000);
 GenericFIFO<short> g_plotSpeechInFifoAfterAGC(8000);
 GenericFIFO<short> g_levelMeterTxVkFifo(8000);

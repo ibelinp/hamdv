@@ -1871,15 +1871,15 @@ msgid "Spectrum"
 msgstr ""
 
 #: src/main.cpp
-msgid "Frm Radio"
+msgid "From Radio"
 msgstr ""
 
 #: src/main.cpp
-msgid "Frm Mic"
+msgid "From Mic"
 msgstr ""
 
 #: src/main.cpp
-msgid "Frm Decoder"
+msgid "From Decoder"
 msgstr ""
 
 #: src/main.cpp
