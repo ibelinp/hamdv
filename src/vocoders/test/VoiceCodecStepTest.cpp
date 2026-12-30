@@ -263,8 +263,9 @@ bool staysQuietOnNoise(VoiceMode const& mode)
 bool missingWeightsAreNoticed(VoiceMode const& mode)
 {
     VoiceModes::SetWeightsDir(VOCODER_SOURCE_DIR "/no_such_folder");
-    return checkTrue("available without weights", !VoiceModes::IsAvailable(mode)) &
-        checkTrue("opens without weights", VoiceModes::OpenCodec(mode) == nullptr);
+    bool result = checkTrue("available without weights", !VoiceModes::IsAvailable(mode));
+    result &= checkTrue("opens without weights", VoiceModes::OpenCodec(mode) == nullptr);
+    return result;
 }
 
 } // namespace
@@ -281,9 +282,10 @@ int main(int argc, char** argv)
     }
 
     executeTestCase("radeIsTheDefault", []() {
-        return checkTrue("default isn't RADE V2", std::string(VoiceModes::Default().id) == "RADEV2") &
-            checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default())) &
-            checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
+        bool result = checkTrue("default isn't RADE V2", std::string(VoiceModes::Default().id) == "RADEV2");
+        result &= checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default()));
+        result &= checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
+        return result;
     });
 
     const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "MONDRIAN1", "mondrian" } };
