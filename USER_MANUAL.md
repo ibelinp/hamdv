@@ -959,7 +959,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.1.3 TBD
+## HamDV V3.1.3 December 2026
 
 1. Bugfixes:
     * PACE V1: no more burst of noise at the start of an over. Works with stations on the earlier version.
