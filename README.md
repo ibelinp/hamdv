@@ -9,8 +9,10 @@ put it on the air with the radio and sound card you already use.
 HamDV is a fork of [FreeDV GUI](https://github.com/freedv/freedv-gui). It keeps FreeDV's radio control, push-to-talk
 and sound card handling, and adds more modes and a selector to switch between them.
 
+![HamDV receiving NR6Q on 40 metres with RADE V2 N4IP](contrib/hamdv.png)
+
 > [!NOTE]
-> HamDV is new. Some of its automated tests have run, but this version hasn't been tried on the air yet.
+> HamDV is new. Version 1.0 has been tried on the air, receiving RADE V2 stations.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes
@@ -42,8 +44,10 @@ frequency, mode and status message are public.
 
 ## Getting it
 
-There is no release yet. When there is, it will be on the [Releases](https://github.com/ibelinp/hamdv/releases) page.
-Until then, you can [build it yourself](BUILDING.md).
+**[Download the latest version](https://github.com/ibelinp/hamdv/releases/latest)** for Windows PCs with an Intel or AMD processor.
+The installer isn't signed, so Windows may warn about it: click *More info*, then *Run anyway*.
+
+For macOS and Linux there's no download yet, but you can [build it yourself](BUILDING.md).
 
 HamDV can be installed next to FreeDV. It has its own settings, so set up your sound cards and radio the first time
 you start it. To reuse FreeDV's, export them there with *Settings > Export Configuration* and open that
