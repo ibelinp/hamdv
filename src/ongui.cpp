@@ -395,7 +395,8 @@ void MainFrame::OnHelpAbout(wxCommandEvent& event)
 
     // TRANSLATORS: The first two %s are the FreeDV version, the third is the git
     // commit hash and the fourth is the Hamlib version.
-    msg.Printf( _("HamDV %s\n\n"
+    msg.Printf( _("HamDV %s\n"
+                "by Pieter Ibelings, N4IP\n\n"
                 "For Help and Support visit: https://github.com/ibelinp/hamdv\n\n"
                 "HamDV is based on FreeDV GUI (https://freedv.org), but is not made or supported by the FreeDV project.\n\n"
 

@@ -27,6 +27,8 @@
 
 #include "plot.h"
 #include "../../defines.h"
+#include "waterfall_colors.h"
+#include "waterfall_levels.h"
 
 #if defined(__APPLE__)
 struct WaterfallCanvas;
@@ -63,7 +65,10 @@ class PlotWaterfall : public PlotPanel
             }
         }
         void setFs(int fs) { m_modem_stats_max_f_hz = fs/2; }
-        void setColor(int color) { m_colour = color; }
+        void setColor(int color);
+
+        // From 0 to 100 (see waterfallRangeDb()).
+        void setContrast(int contrast) { m_contrast = contrast; }
 
         // Label frequencies from the centre of the passband (-1.5k..+1.5k)
         // rather than across it (0..3k): with centre frequencies shown.
@@ -72,10 +77,6 @@ class PlotWaterfall : public PlotPanel
         virtual void refreshData() override;
         
     protected:
-        unsigned    m_heatmap_lut[256];
-
-        unsigned    heatmap(float val, float min, float max);
-
         void        OnSize(wxSizeEvent& event) override;
         void        OnShow(wxShowEvent& event) override;
         void        drawGraticule(wxGraphicsContext* ctx);
@@ -94,9 +95,10 @@ class PlotWaterfall : public PlotPanel
         float       m_dT;
         float       m_rxFreq;
         bool        m_graticule;
-        float       m_min_mag;
-        float       m_max_mag;
+        WaterfallLevels m_levels;
+        int         m_contrast;
         int         m_colour;
+        WaterfallColors m_colors;
         int         m_modem_stats_max_f_hz;
         unsigned char* dyImageData_;
         // The row buffer is dy_ rows of baseRowWidthPx_ pixels, so a paint has

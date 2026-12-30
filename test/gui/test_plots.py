@@ -260,7 +260,7 @@ def test_waterfall_colours():
     and a loud signal in each scheme without anything going wrong."""
     plot = PLOTS["Waterfall"]
     with audio_devices():
-        for scheme in (1, 2, 3):
+        for scheme in (0, 1, 4):
             with freedvtest.start(settings=settings(Waterfall__Color=scheme)) as app:
                 app.wait_for_window("main")
                 start_modem(app)

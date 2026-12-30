@@ -96,6 +96,7 @@ public:
     ConfigurationDataElement<bool> debugVerbose;
     
     ConfigurationDataElement<int> waterfallColor;
+    ConfigurationDataElement<int> waterfallContrast;
     ConfigurationDataElement<unsigned int> statsResetTimeSecs;
         
     ConfigurationDataElement<int> currentSpectrumAveraging;

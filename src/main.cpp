@@ -2240,6 +2240,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
               m_panelWaterfall->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
               m_panelWaterfall->m_newdata = true;
               m_panelWaterfall->setColor(wxGetApp().appConfiguration.waterfallColor);
+              m_panelWaterfall->setContrast(wxGetApp().appConfiguration.waterfallContrast);
               m_panelWaterfall->addOffset(freedvInterface.getCurrentRxModemOffset());
               m_panelWaterfall->setMistuneState(plotMistuneState_());
               m_panelWaterfall->setSync(syncState ? true : false);
@@ -2252,6 +2253,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
     
           // Note: each element in this combo box is a numeric value starting from 1,
           // so just incrementing the selected index should get us the correct results.
+          m_panelSpectrum->setColor(wxGetApp().appConfiguration.waterfallColor);
           m_panelSpectrum->setNumAveraging(wxGetApp().appConfiguration.currentSpectrumAveraging + 1);
           m_panelSpectrum->addOffset(freedvInterface.getCurrentRxModemOffset());
           m_panelSpectrum->setSync(syncState ? true : false);

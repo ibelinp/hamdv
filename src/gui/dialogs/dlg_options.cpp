@@ -701,15 +701,35 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     //----------------------------------------------------------
     // Waterfall color 
     //----------------------------------------------------------
-    wxStaticBox* sb_waterfall = new wxStaticBox(m_displayTab, wxID_ANY, _("Waterfall Style"));
-    wxStaticBoxSizer* sbSizer_waterfallColor =  new wxStaticBoxSizer(sb_waterfall, wxHORIZONTAL);
-    
-    m_waterfallColorScheme1 = new wxRadioButton(sb_waterfall, wxID_ANY, _("Multicolor"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
-    sbSizer_waterfallColor->Add(m_waterfallColorScheme1, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
-    m_waterfallColorScheme2 = new wxRadioButton(sb_waterfall, wxID_ANY, _("Black && White"), wxDefaultPosition, wxDefaultSize);
-    sbSizer_waterfallColor->Add(m_waterfallColorScheme2, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
-    m_waterfallColorScheme3 = new wxRadioButton(sb_waterfall, wxID_ANY, _("Blue Tint"), wxDefaultPosition, wxDefaultSize);
-    sbSizer_waterfallColor->Add(m_waterfallColorScheme3, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    wxStaticBox* sb_waterfall = new wxStaticBox(m_displayTab, wxID_ANY, _("Waterfall and spectrum colors"));
+    wxStaticBoxSizer* sbSizer_waterfallColor =  new wxStaticBoxSizer(sb_waterfall, wxVERTICAL);
+
+    wxBoxSizer* sizerWaterfallColors = new wxBoxSizer(wxHORIZONTAL);
+    wxStaticText* labelWaterfallColors = new wxStaticText(sb_waterfall, wxID_ANY, _("Colors:"), wxDefaultPosition, wxDefaultSize, 0);
+    sizerWaterfallColors->Add(labelWaterfallColors, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    wxArrayString waterfallSchemes;
+    for (int scheme = 0; scheme < waterfallSchemeCount(); scheme++)
+    {
+        waterfallSchemes.Add(wxGetTranslation(wxString::FromUTF8(waterfallSchemeName(scheme))));
+    }
+    m_cbxWaterfallColors = new wxComboBox(sb_waterfall, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, waterfallSchemes, wxCB_DROPDOWN | wxCB_READONLY);
+    m_cbxWaterfallColors->SetSelection(WATERFALL_DEFAULT_SCHEME);
+    m_cbxWaterfallColors->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& event) {
+        showWaterfallColors_();
+        event.Skip();
+    });
+    sizerWaterfallColors->Add(m_cbxWaterfallColors, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    m_waterfallColorsPreview = new wxStaticBitmap(sb_waterfall, wxID_ANY, waterfallColorsBitmap_(WATERFALL_DEFAULT_SCHEME));
+    sizerWaterfallColors->Add(m_waterfallColorsPreview, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    sbSizer_waterfallColor->Add(sizerWaterfallColors, 0, static_cast<int>(wxEXPAND), 0);
+
+    wxBoxSizer* sizerWaterfallContrast = new wxBoxSizer(wxHORIZONTAL);
+    wxStaticText* labelWaterfallContrast = new wxStaticText(sb_waterfall, wxID_ANY, _("Contrast:"), wxDefaultPosition, wxDefaultSize, 0);
+    sizerWaterfallContrast->Add(labelWaterfallContrast, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    m_waterfallContrast = new wxSlider(sb_waterfall, wxID_ANY, WATERFALL_DEFAULT_CONTRAST, WATERFALL_MIN_CONTRAST, WATERFALL_MAX_CONTRAST, wxDefaultPosition, wxSize(250, -1));
+    m_waterfallContrast->SetToolTip(_("Further right makes weak signals stand out more. Further left shows more of the difference between strong ones."));
+    sizerWaterfallContrast->Add(m_waterfallContrast, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    sbSizer_waterfallColor->Add(sizerWaterfallContrast, 0, static_cast<int>(wxEXPAND), 0);
     
     sizerDisplay->Add(sbSizer_waterfallColor, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
 
@@ -1192,8 +1212,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_ckboxFreeDVReporterEnable->MoveBeforeInTabOrder(m_freedvReporterHostname);
     m_freedvReporterHostname->MoveBeforeInTabOrder(m_useMetricDistances);
     
-    m_waterfallColorScheme1->MoveBeforeInTabOrder(m_waterfallColorScheme2);
-    m_waterfallColorScheme2->MoveBeforeInTabOrder(m_waterfallColorScheme3);
+    m_cbxWaterfallColors->MoveBeforeInTabOrder(m_waterfallContrast);
     
     m_txtCtrlVoiceKeyerWaveFilePath->MoveBeforeInTabOrder(m_buttonChooseVoiceKeyerWaveFilePath);
     m_buttonChooseVoiceKeyerWaveFilePath->MoveBeforeInTabOrder(m_txtCtrlVoiceKeyerRxPause);
@@ -1276,9 +1295,8 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_rbFrequencyCentre->SetName("settings.rbFrequencyCentre");
     m_ckboxTOTTimerEnabled->SetName("settings.ckboxTOTTimerEnabled");
     m_txtTOTTimerSecs->SetName("settings.txtTOTTimerSecs");
-    m_waterfallColorScheme1->SetName("settings.waterfallColorScheme1");
-    m_waterfallColorScheme2->SetName("settings.waterfallColorScheme2");
-    m_waterfallColorScheme3->SetName("settings.waterfallColorScheme3");
+    m_cbxWaterfallColors->SetName("settings.cbxWaterfallColors");
+    m_waterfallContrast->SetName("settings.waterfallContrast");
     m_freedvReporterTxBackgroundColor->SetName("settings.freedvReporterTxBackgroundColor");
     m_freedvReporterTxForegroundColor->SetName("settings.freedvReporterTxForegroundColor");
     m_freedvReporterRxBackgroundColor->SetName("settings.freedvReporterRxBackgroundColor");
@@ -1759,38 +1777,11 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         m_statsResetTime->SetValue(wxString::Format(wxT("%i"), editedConfig_.statsResetTimeSecs.get()));
         
         // Waterfall color
-        switch (editedConfig_.waterfallColor)
-        {
-            case 1:
-                m_waterfallColorScheme1->SetValue(false);
-                m_waterfallColorScheme2->SetValue(true);
-                m_waterfallColorScheme3->SetValue(false);
-                break;
-            case 2:
-                m_waterfallColorScheme1->SetValue(false);
-                m_waterfallColorScheme2->SetValue(false);
-                m_waterfallColorScheme3->SetValue(true);
-                break;
-            case 0:
-            default:
-                m_waterfallColorScheme1->SetValue(true);
-                m_waterfallColorScheme2->SetValue(false);
-                m_waterfallColorScheme3->SetValue(false);
-                break;
-        };
+        editedConfig_.waterfallColor = validWaterfallScheme(editedConfig_.waterfallColor);
+        m_cbxWaterfallColors->SetSelection(editedConfig_.waterfallColor);
+        showWaterfallColors_();
+        m_waterfallContrast->SetValue(std::clamp(editedConfig_.waterfallContrast.get(), WATERFALL_MIN_CONTRAST, WATERFALL_MAX_CONTRAST));
         
-        if (m_waterfallColorScheme1->GetValue())
-        {
-            editedConfig_.waterfallColor = 0;
-        }
-        else if (m_waterfallColorScheme2->GetValue())
-        {
-            editedConfig_.waterfallColor = 1;
-        }
-        else if (m_waterfallColorScheme3->GetValue())
-        {
-            editedConfig_.waterfallColor = 2;
-        }
         
         // (Says "center" when the list shows centre frequencies, as set above.)
         if (freqListOffsetHz_ != 0)
@@ -2039,18 +2030,8 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         editedConfig_.reportingConfiguration.useUTCForReporting = m_ckbox_use_utc_time->GetValue();
         
         // Waterfall color
-        if (m_waterfallColorScheme1->GetValue())
-        {
-            editedConfig_.waterfallColor = 0;
-        }
-        else if (m_waterfallColorScheme2->GetValue())
-        {
-            editedConfig_.waterfallColor = 1;
-        }
-        else if (m_waterfallColorScheme3->GetValue())
-        {
-            editedConfig_.waterfallColor = 2;
-        }
+        editedConfig_.waterfallColor = m_cbxWaterfallColors->GetSelection();
+        editedConfig_.waterfallContrast = m_waterfallContrast->GetValue();
         
         // Stats reset time
         if (ReadWholeNumber(m_statsResetTime->GetValue(), number))
@@ -2520,6 +2501,26 @@ void OptionsDlg::fitNotebookToPages_()
     m_notebook->SetMinSize(wxDefaultSize);
     m_notebook->SetMinSize(m_notebook->CalcSizeFromPage(biggest));
     m_notebook->InvalidateBestSize();
+}
+
+wxBitmap OptionsDlg::waterfallColorsBitmap_(int scheme)
+{
+    WaterfallColors colors = waterfallColors(scheme);
+    wxImage image((int)colors.size(), 18);
+    for (int x = 0; x < image.GetWidth(); x++)
+    {
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            image.SetRGB(x, y, colors[x][0], colors[x][1], colors[x][2]);
+        }
+    }
+    return wxBitmap(image);
+}
+
+void OptionsDlg::showWaterfallColors_()
+{
+    m_waterfallColorsPreview->SetBitmap(waterfallColorsBitmap_(m_cbxWaterfallColors->GetSelection()));
+    m_waterfallColorsPreview->Refresh();
 }
 
 wxStaticText* OptionsDlg::addRunningNote_(wxWindow* page, wxString const& text, const char* name)

@@ -165,9 +165,9 @@ class OptionsDlg : public wxDialog
         wxTextCtrl    *m_txtTOTTimerSecs;
         
         /* Waterfall color */
-        wxRadioButton *m_waterfallColorScheme1; // Multicolored
-        wxRadioButton *m_waterfallColorScheme2; // Black & white
-        wxRadioButton *m_waterfallColorScheme3; // Blue tint?
+        wxComboBox      *m_cbxWaterfallColors;
+        wxStaticBitmap  *m_waterfallColorsPreview;
+        wxSlider        *m_waterfallContrast;
 
         /* FreeDV Reporter colors */
         wxColourPickerCtrl* m_freedvReporterTxBackgroundColor;
@@ -358,6 +358,8 @@ class OptionsDlg : public wxDialog
              int wrappedWidth; // what the label is wrapped to now, or -1
          };
          std::vector<RunningNote> runningNotes_;
+         static wxBitmap waterfallColorsBitmap_(int scheme);
+         void showWaterfallColors_();
          wxStaticText* addRunningNote_(wxWindow* page, wxString const& text, const char* name);
          void wrapRunningNote_(RunningNote& entry);
          void fitNotebookToPages_();

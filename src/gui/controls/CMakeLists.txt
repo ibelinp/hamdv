@@ -3,6 +3,7 @@ add_library(fdv_gui_controls STATIC
     plot_scalar.cpp
     plot_spectrum.cpp
     plot_waterfall.cpp
+    waterfall_colors.cpp
     MsgListPopup.cpp
     LevelMeterLed.cpp)
 
@@ -52,6 +53,9 @@ endif(LINUX)
 
 if(UNITTEST)
     # Header-only logic, so the tests need none of the plot classes.
+    DefineFreeDVUnitTest(gui_controls WaterfallColorsTest)
+    target_sources(WaterfallColorsTest PRIVATE waterfall_colors.cpp)
+    DefineFreeDVUnitTest(gui_controls WaterfallLevelsTest)
     DefineFreeDVUnitTest(gui_controls WaterfallRowTest)
     DefineFreeDVUnitTest(gui_controls WaterfallScaleTest)
     DefineFreeDVUnitTest(gui_controls PlotSamplesTest FreeDVBackend::fdv_util)

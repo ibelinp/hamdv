@@ -77,17 +77,10 @@ PlotWaterfall::PlotWaterfall(wxWindow* parent, float* magDb, bool graticule, int
 {
     WXWIDGETS_SET_LAYOUT_DIRECTION;
     
-    // Note the bound: plotPixelData() clamps intensity to 255 and reaches it whenever a
-    // bin sits at the top of the current range, which happens on essentially every frame
-    // carrying signal. Filling only 0..254 left the last entry holding indeterminate
-    // memory, and the hottest pixels took their colour from it.
-    for(int i = 0; i < 256; i++)
-    {
-        m_heatmap_lut[i] = heatmap((float)i, 0.0, 255.0);
-    }
     m_magDb         = magDb;
     m_graticule     = graticule;
     m_colour        = colour;
+    m_colors        = waterfallColors(colour);
     m_Bufsz         = GetMaxClientSize();
     m_newdata       = false;
     m_firstPass     = true;
@@ -108,8 +101,7 @@ PlotWaterfall::PlotWaterfall(wxWindow* parent, float* magDb, bool graticule, int
 
     SetLabelSize(10.0);
 
-    m_max_mag = MAX_MAG_DB;
-    m_min_mag = MIN_MAG_DB;
+    m_contrast = WATERFALL_DEFAULT_CONTRAST;
     sync_ = false;
 }
 
@@ -174,40 +166,13 @@ PlotWaterfall::~PlotWaterfall()
     cleanupSlices_();
 }
 
-//----------------------------------------------------------------
-// heatmap()
-// map val to a rgb colour
-// from http://eddiema.ca/2011/01/21/c-sharp-heatmaps/
-//----------------------------------------------------------------
-unsigned PlotWaterfall::heatmap(float val, float min, float max)
+void PlotWaterfall::setColor(int color)
 {
-    unsigned r = 0;
-    unsigned g = 0;
-    unsigned b = 0;
-
-    val = (val - min) / (max - min);
-    if(val <= 0.2)
+    if (color != m_colour)
     {
-        b = (unsigned)((val / 0.2) * 255);
+        m_colour = color;
+        m_colors = waterfallColors(color);
     }
-    else if(val >  0.2 &&  val <= 0.7)
-    {
-        b = (unsigned)((1.0 - ((val - 0.2) / 0.5)) * 255);
-    }
-    if(val >= 0.2 &&  val <= 0.6)
-    {
-        g = (unsigned)(((val - 0.2) / 0.4) * 255);
-    }
-    else if(val >  0.6 &&  val <= 0.9)
-    {
-        g = (unsigned)((1.0 - ((val - 0.6) / 0.3)) * 255);
-    }
-    if(val >= 0.5)
-    {
-        r = (unsigned)(((val - 0.5) / 0.5) * 255);
-    }
-    //printf("%f %x %x %x\n", val, r, g, b);
-    return  (b << 16) + (g << 8) + r;
 }
 
 bool PlotWaterfall::checkDT(void)
@@ -687,12 +652,10 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
 //-------------------------------------------------------------------------
 void PlotWaterfall::plotPixelData(wxGraphicsContext* gc)
 {
-    float       intensity_per_dB;
     float       px_per_sec;
     int         index;
     int         dy;
     int         px;
-    int         intensity;
 
     /*
       Design Notes:
@@ -709,38 +672,24 @@ void PlotWaterfall::plotPixelData(wxGraphicsContext* gc)
     px_per_sec = Y_PER_SECOND;
     dy = m_dT * px_per_sec;
 
-    // update min and max amplitude estimates
-    float max_mag = MIN_MAG_DB;
-
     WaterfallScale scale = waterfallScaleFor(m_modem_stats_max_f_hz, MODEM_STATS_NSPEC, MAX_F_HZ);
     int min_fft_bin = scale.firstBin;
     int max_fft_bin = scale.lastBin;
 
-    for(int i=min_fft_bin; i<max_fft_bin; i++)
-    {
-        if (m_magDb[i] > max_mag)
-        {
-            max_mag = m_magDb[i];
-        }
-    }
-
     // A row with every bin sitting exactly at the display floor is the
     // synthetic "blanked" placeholder fed in during half-duplex TX (see
     // IsBlankedWaterfallRow()), not real spectrum data. Render it
-    // as plain black and leave the auto-ranging baseline (m_max_mag)
-    // untouched, rather than running it through the normal relative
-    // intensity scale below, which treats *any* perfectly flat row as "at
-    // its own peak" and paints it full-scale regardless of the row's
-    // actual absolute level -- confirmed live: filling the placeholder with
-    // MIN_MAG_DB alone still produced a colour ramp (green fading to red)
-    // as m_max_mag caught up to the new flat level, not the intended blank.
+    // as plain black. The averaged spectrum then climbs back from there, so
+    // the noise level is worked out afresh too.
     bool silentRow = IsBlankedWaterfallRow(m_magDb, min_fft_bin, max_fft_bin, (float)MIN_MAG_DB);
-    if (!silentRow)
+    if (silentRow)
     {
-        m_max_mag = BETA*m_max_mag + (1 - BETA)*max_mag;
+        m_levels.restart();
     }
-    m_min_mag = max_mag - 20.0;
-    intensity_per_dB  = (float)256 /(m_max_mag - m_min_mag);
+    else
+    {
+        m_levels.update(m_magDb, min_fft_bin, max_fft_bin, m_dT);
+    }
 
     // Draw last line of blocks using latest amplitude data ------------------
     int baseRowWidthPixels = scale.rowWidthPx;
@@ -770,31 +719,12 @@ void PlotWaterfall::plotPixelData(wxGraphicsContext* gc)
         index = px;
         assert(index < MODEM_STATS_NSPEC);
 
-        intensity = silentRow ? 0 : (int)std::clamp((intensity_per_dB * (m_magDb[index] - m_min_mag)), 0.f, 255.f);
-
         int pixelPos = (px * 3);
             
-        switch (m_colour) {
-        case 0:
-            dyImageData_[pixelPos] = m_heatmap_lut[intensity] & 0xff;
-            dyImageData_[pixelPos + 1] = (m_heatmap_lut[intensity] >> 8) & 0xff;
-            dyImageData_[pixelPos + 2] = (m_heatmap_lut[intensity] >> 16) & 0xff;
-            break;
-        case 1:
-            dyImageData_[pixelPos] = intensity;
-            dyImageData_[pixelPos + 1] = intensity;
-            dyImageData_[pixelPos + 2] = intensity;       
-            break;
-        case 2:
-            dyImageData_[pixelPos] = intensity;
-            dyImageData_[pixelPos + 1] = intensity;
-            if (intensity < 127)
-                dyImageData_[pixelPos + 2] = intensity*2;
-            else
-                dyImageData_[pixelPos + 2] = 255;
-                    
-            break;
-        }
+        // (Not every scheme starts from black.)
+        std::array<unsigned char, 3> color = { 0, 0, 0 };
+        if (!silentRow) color = m_colors[m_levels.intensity(m_magDb[index], m_contrast)];
+        std::copy(color.begin(), color.end(), &dyImageData_[pixelPos]);
     }
     
     for (int row = 1; row < dy; row++)

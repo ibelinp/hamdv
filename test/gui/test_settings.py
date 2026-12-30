@@ -1041,8 +1041,7 @@ def test_frequency_list():
         check_equal(label(app, "labelEnterFreq"), "Enter frequency (kHz):", "Frequency entry label")
         check_equal(frequencies(app), ["3625.0", "14236.0"], "Frequencies listed")
         go_to_tab(app, "Display")
-        check_values(app, {"waterfallColorScheme1": False, "waterfallColorScheme2": False,
-                           "waterfallColorScheme3": True})
+        check_values(app, {"cbxWaterfallColors": "Blue Tint"})
         press_cancel(app)
         quit_and_check_log(app)
 
@@ -1524,20 +1523,20 @@ def test_display():
         "freedvReporterMsgBackgroundColor": ("/Reporting/FreeDV/MsgRowBackgroundColor", "#E58BE5", "#708090"),
         "freedvReporterMsgForegroundColor": ("/Reporting/FreeDV/MsgRowForegroundColor", "#000000", "#00FFFF"),
     }
-    waterfall = ["waterfallColorScheme1", "waterfallColorScheme2", "waterfallColorScheme3"]
 
     with freedvtest.start(settings={}) as app:
         open_settings(app, "Display")
-        check_values(app, {"waterfallColorScheme1": True, "waterfallColorScheme2": False,
-                           "waterfallColorScheme3": False})
+        check_values(app, {"cbxWaterfallColors": "Blue to Yellow", "waterfallContrast": 50})
         check_values(app, {control: default for control, (_, default, _) in colors.items()})
 
         # Waterfall colors
-        for scheme, control in enumerate(waterfall):
-            app.click(name(control))
-            check_values(app, {other: other == control for other in waterfall})
+        schemes = app.get(name("cbxWaterfallColors"))["items"]
+        check(len(schemes) > 50, "Only %d waterfall color schemes offered" % len(schemes))
+        for scheme in ["Multicolor", "N4IP", "Viridis", "Black & White"]:
+            set_value(app, "cbxWaterfallColors", scheme)
             press_apply(app)
-            check_saved(app, {"/Waterfall/Color": scheme})
+            check_saved(app, {"/Waterfall/Color": schemes.index(scheme)})
+        set_value(app, "waterfallContrast", 80)
 
         # Spectrum averaging
         averaging = app.get(name("cbxNumSpectrumAveraging"))
@@ -1552,13 +1551,14 @@ def test_display():
 
         press_ok(app)
         expected = {key: new_color for key, _, new_color in colors.values()}
-        expected["/Waterfall/Color"] = 2
+        expected["/Waterfall/Color"] = schemes.index("Black & White")
+        expected["/Waterfall/Contrast"] = 80
         expected["/Plot/Spectrum/CurrentAveraging"] = len(averaging["items"]) - 1
         check_saved(app, expected)
 
         open_settings(app, "Display")
-        check_values(app, {"waterfallColorScheme1": False, "waterfallColorScheme2": False,
-                           "waterfallColorScheme3": True, "cbxNumSpectrumAveraging": chosen_averaging})
+        check_values(app, {"cbxWaterfallColors": "Black & White", "waterfallContrast": 80,
+                           "cbxNumSpectrumAveraging": chosen_averaging})
         check_values(app, {control: new_color for control, (_, _, new_color) in colors.items()})
         press_cancel(app)
 

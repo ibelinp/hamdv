@@ -23,8 +23,12 @@
 
 #include <wx/graphics.h>
 
+#include <chrono>
+#include <vector>
+
 #include "plot.h"
 #include "../../defines.h"
+#include "waterfall_colors.h"
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class Waterfall
@@ -37,6 +41,10 @@ class PlotSpectrum : public PlotPanel
         ~PlotSpectrum();
         void setRxFreq(float rxFreq) { m_rxFreq = rxFreq; }
         void setFreqScale(int n_magdB) { m_n_magdB = n_magdB; }
+
+        // Fills the spectrum in with one of the waterfall's colour schemes. It's
+        // a plain line until this is called.
+        void setColor(int scheme);
 
         void setNumAveraging(int n) { m_numSampleAveraging = n; }
 
@@ -59,6 +67,18 @@ class PlotSpectrum : public PlotPanel
         void        OnKeyDown(wxKeyEvent& event);
 
    private:
+        static constexpr float PEAK_FALL_DB_PER_SEC = 6.0f;
+
+        void        updateLevels_();
+        void        drawLine_(wxGraphicsContext* ctx);
+        void        drawFilled_(wxGraphicsContext* ctx);
+        float       magStepDb_() const { return m_scheme < 0 ? STEP_MAG_DB : 2 * STEP_MAG_DB; }
+
+        int         m_scheme = -1; // or -1 for a plain line
+        WaterfallColors m_colors;
+        std::vector<float> m_levels;
+        std::vector<float> m_peaks;
+        std::chrono::steady_clock::time_point m_peaksUpdated;
         float       m_rxFreq;
         float       m_max_mag_db;
         float       m_min_mag_db;
@@ -84,12 +104,13 @@ class PlotSpectrum : public PlotPanel
             float maxMagDb = 0;
             int leftOffset = 0;
             int bottomOffset = 0;
+            bool filled = false;
 
             bool operator==(const GraticuleKey& other) const
             {
                 return size == other.size && scale == other.scale && lineColour == other.lineColour &&
                     minMagDb == other.minMagDb && maxMagDb == other.maxMagDb &&
-                    leftOffset == other.leftOffset && bottomOffset == other.bottomOffset;
+                    leftOffset == other.leftOffset && bottomOffset == other.bottomOffset && filled == other.filled;
             }
         };
         GraticuleKey graticuleKey_;

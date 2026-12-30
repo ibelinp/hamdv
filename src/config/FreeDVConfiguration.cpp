@@ -88,7 +88,8 @@ FreeDVConfiguration::FreeDVConfiguration()
     // Also RADE's own verbosity, which it only takes when the modem is opened.
     , debugVerbose("/Debug/verbose", false, ConfigChange::RESTARTS_AUDIO)
         
-    , waterfallColor("/Waterfall/Color", 0)
+    , waterfallColor("/Waterfall/Color", 3)
+    , waterfallContrast("/Waterfall/Contrast", 50)
     , statsResetTimeSecs("/Stats/ResetTime", 10)
         
     , currentSpectrumAveraging("/Plot/Spectrum/CurrentAveraging", 0)
@@ -217,6 +218,7 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     load_(config, debugVerbose);
     
     load_(config, waterfallColor);
+    load_(config, waterfallContrast);
     
     load_(config, statsResetTimeSecs);
     
@@ -305,6 +307,7 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     save_(config, debugVerbose);
     
     save_(config, waterfallColor);
+    save_(config, waterfallContrast);
     
     save_(config, statsResetTimeSecs);
     

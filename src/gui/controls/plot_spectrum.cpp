@@ -19,6 +19,7 @@
 //
 //==========================================================================
 
+#include <algorithm>
 #include <atomic>
 #include <string.h>
 #include <wx/wx.h>
@@ -151,12 +152,56 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
     ctx->SetPen(wxPen(BLACK_COLOR, 0));
     ctx->DrawRectangle(PLOT_BORDER + leftOffset_, PLOT_BORDER + bottomOffset_, m_rGrid.GetWidth(), m_rGrid.GetHeight());
 
-    // draw spectrum
-
-    int   x, y, prev_x, index;
-    float index_to_px, mag_dB_to_py, mag;
-
     m_newdata = false;
+
+    updateLevels_();
+    if (m_scheme < 0) drawLine_(ctx);
+    else drawFilled_(ctx);
+
+    // and finally draw Graticule
+    drawGraticuleFast(ctx, repaintDataOnly);
+}
+
+//----------------------------------------------------------------
+// updateLevels_(): averages the levels as set, within the range shown
+//----------------------------------------------------------------
+void PlotSpectrum::updateLevels_()
+{
+    m_levels.resize(m_n_magdB);
+    for (int index = 0; index < m_n_magdB; index++)
+    {
+        float mag;
+        switch(m_numSampleAveraging)
+        {
+            case 1:
+                mag = m_magdB[index];
+                break;
+            case 2:
+                mag = (m_magdB[index] + m_prevMagDB[index]) / 2;
+                break;
+            case 3:
+                mag = (m_magdB[index] + m_prevMagDB[index] + m_nextPrevMagDB[index]) / 3;
+                break;
+            default:
+                assert(0);
+                mag = m_magdB[index]; // assume m_numSampleAveraging = 1
+                break;
+        }
+
+        m_nextPrevMagDB[index] = m_prevMagDB[index];
+        m_prevMagDB[index] = m_magdB[index];
+
+        m_levels[index] = std::clamp(mag, m_min_mag_db, m_max_mag_db);
+    }
+}
+
+//----------------------------------------------------------------
+// drawLine_(): a plain line (the equalizers')
+//----------------------------------------------------------------
+void PlotSpectrum::drawLine_(wxGraphicsContext* ctx)
+{
+    int   x, y, prev_x, index;
+    float index_to_px, mag_dB_to_py;
 
     wxPen pen;
     pen.SetColour(DARK_GREEN_COLOR);
@@ -174,30 +219,7 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
     for(index = 0; index < m_n_magdB; index++)
     {
         x = index*index_to_px;
-
-        switch(m_numSampleAveraging)
-        {
-            case 1:
-                mag = m_magdB[index];
-                break;
-            case 2:
-                mag = (m_magdB[index] + m_prevMagDB[index]) / 2;
-                break;
-            case 3:
-                mag = (m_magdB[index] + m_prevMagDB[index] + m_nextPrevMagDB[index]) / 3;
-                break;
-            default:
-                assert(0);
-                mag = m_magdB[index]; // assume m_numSampleAveraging = 1
-                break;
-        }
-        
-        m_nextPrevMagDB[index] = m_prevMagDB[index];
-        m_prevMagDB[index] = m_magdB[index];
-        
-        if (mag > m_max_mag_db) mag = m_max_mag_db;
-        if (mag < m_min_mag_db) mag = m_min_mag_db;
-        y = -(mag - m_max_mag_db) * mag_dB_to_py;
+        y = -(m_levels[index] - m_max_mag_db) * mag_dB_to_py;
 
         x += PLOT_BORDER + leftOffset_;
         y += PLOT_BORDER + bottomOffset_;
@@ -217,9 +239,81 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
         }
     }
     ctx->StrokePath(path);
+}
 
-    // and finally draw Graticule
-    drawGraticuleFast(ctx, repaintDataOnly);
+//----------------------------------------------------------------
+// drawFilled_(): filled in with the waterfall's colours, below where
+// the levels have recently peaked
+//----------------------------------------------------------------
+void PlotSpectrum::drawFilled_(wxGraphicsContext* ctx)
+{
+    if (m_n_magdB < 2 || m_rGrid.GetWidth() <= 0 || m_rGrid.GetHeight() <= 0) return;
+
+    // By the clock, as resizing the window etc. redraws it too.
+    auto now = std::chrono::steady_clock::now();
+    float fall = PEAK_FALL_DB_PER_SEC * std::chrono::duration<float>(now - m_peaksUpdated).count();
+    m_peaksUpdated = now;
+    m_peaks.resize(m_n_magdB, m_min_mag_db);
+    for (int index = 0; index < m_n_magdB; index++)
+    {
+        m_peaks[index] = std::max(m_levels[index], m_peaks[index] - fall);
+    }
+
+    double left = PLOT_BORDER + leftOffset_;
+    double top = PLOT_BORDER + bottomOffset_;
+    double right = left + m_rGrid.GetWidth();
+    double bottom = top + m_rGrid.GetHeight();
+    double pxPerBin = (double)m_rGrid.GetWidth() / m_n_magdB;
+    double pxPerDb = (double)m_rGrid.GetHeight() / (m_max_mag_db - m_min_mag_db);
+
+    auto trace = [&](std::vector<float> const& levels) {
+        wxGraphicsPath path = ctx->CreatePath();
+        path.MoveToPoint(left, top + (m_max_mag_db - levels[0]) * pxPerDb);
+        for (int index = 1; index < m_n_magdB; index++)
+        {
+            path.AddLineToPoint(left + index * pxPerBin, top + (m_max_mag_db - levels[index]) * pxPerDb);
+        }
+        path.AddLineToPoint(right, top + (m_max_mag_db - levels.back()) * pxPerDb);
+        return path;
+    };
+
+    wxGraphicsPath line = trace(m_levels);
+    wxGraphicsPath area = trace(m_levels);
+    area.AddLineToPoint(right, bottom);
+    area.AddLineToPoint(left, bottom);
+    area.CloseSubpath();
+
+    // (The darkest colours would hardly show, so they're left out.)
+    constexpr int DARKEST = 50;
+    constexpr int NUM_STEPS = 12;
+    auto color = [&](int step) {
+        auto const& rgb = m_colors[DARKEST + (255 - DARKEST) * step / NUM_STEPS];
+        return wxColour(rgb[0], rgb[1], rgb[2], 200);
+    };
+    wxGraphicsGradientStops stops(color(0), color(NUM_STEPS));
+    for (int step = 1; step < NUM_STEPS; step++)
+    {
+        stops.Add(color(step), (float)step / NUM_STEPS);
+    }
+    // (A little past both ends, where Windows starts the colours over.)
+    ctx->SetBrush(ctx->CreateLinearGradientBrush(left, bottom + 1, left, top - 1, stops));
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    ctx->FillPath(area);
+
+    ctx->SetPen(wxPen(wxColour(150, 170, 190, 130), 1));
+    ctx->StrokePath(trace(m_peaks));
+
+    ctx->SetPen(wxPen(wxColour(240, 246, 255), 1));
+    ctx->StrokePath(line);
+}
+
+void PlotSpectrum::setColor(int scheme)
+{
+    if (scheme != m_scheme)
+    {
+        m_scheme = scheme;
+        m_colors = waterfallColors(scheme);
+    }
 }
 
 //-------------------------------------------------------------------------
@@ -245,7 +339,9 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // Vertical gridlines
 
-    ctx->SetPen(m_penShortDash);
+    // (Plain and faint over the filled spectrum, to not compete with it.)
+    wxPen faint(wxColour(255, 255, 255, 45), 1);
+    ctx->SetPen(m_scheme < 0 ? m_penShortDash : faint);
     for(f=STEP_F_HZ; f<MAX_F_HZ; f+=STEP_F_HZ) {
         x = f*freq_hz_to_px;
         x += PLOT_BORDER + leftOffset_;
@@ -263,8 +359,8 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // Horizontal gridlines
 
-    ctx->SetPen(m_penDotDash);
-    for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=STEP_MAG_DB) {
+    ctx->SetPen(m_scheme < 0 ? m_penDotDash : faint);
+    for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=magStepDb_()) {
         y = -(mag - m_max_mag_db) * mag_dB_to_py;
         y += PLOT_BORDER + bottomOffset_;
         ctx->StrokeLine(PLOT_BORDER + leftOffset_, y,
@@ -290,7 +386,7 @@ void PlotSpectrum::drawGraticuleLabels_(wxGraphicsContext* ctx)
     // Check if small screen size means text will overlap
 
     int textXStep = STEP_F_HZ*freq_hz_to_px;
-    int textYStep = STEP_MAG_DB*mag_dB_to_py;
+    int textYStep = magStepDb_()*mag_dB_to_py;
     // (The widest label: the top one, or the lowest, with its minus sign.)
     snprintf(buf, STR_LENGTH, "%.1fk", (m_centredLabels ? (float)STEP_F_HZ - CENTRE_F_HZ : (float)MAX_F_HZ - STEP_F_HZ)/1000.0f);
     GetTextExtent(buf, &text_w, &text_h);
@@ -319,7 +415,7 @@ void PlotSpectrum::drawGraticuleLabels_(wxGraphicsContext* ctx)
 
     if (!overlappedY)
     {
-        for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=STEP_MAG_DB) {
+        for(mag=m_min_mag_db; mag<=m_max_mag_db; mag+=magStepDb_()) {
             y = -(mag - m_max_mag_db) * mag_dB_to_py;
             y += PLOT_BORDER + bottomOffset_;
 
@@ -355,6 +451,7 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
     key.maxMagDb = m_max_mag_db;
     key.leftOffset = leftOffset_;
     key.bottomOffset = bottomOffset_;
+    key.filled = (m_scheme >= 0);
     if (graticuleBitmap_.IsNull() || !(key == graticuleKey_))
     {
         graticuleBitmap_ = wxGraphicsBitmap();
