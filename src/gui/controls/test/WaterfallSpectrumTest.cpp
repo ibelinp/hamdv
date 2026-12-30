@@ -3,6 +3,7 @@
 #include <random>
 #include <vector>
 
+#include "../waterfall_levels.h"
 #include "../waterfall_spectrum.h"
 #include "../../../test/UnitTestCommon.h"
 
@@ -168,6 +169,80 @@ bool oddSizesAreHarmless()
     return result && rows.size() == 1 && rows[0].size() == 10;
 }
 
+
+std::vector<short> noise(float amplitude, float secs)
+{
+    static std::mt19937 random(5);
+    std::normal_distribution<float> spread(0.0f, amplitude);
+    std::vector<short> samples((std::size_t)(secs * WaterfallSpectrum::SAMPLES_PER_SEC));
+    for (short& sample : samples) sample = (short)std::lround(spread(random));
+    return samples;
+}
+
+// Shows the audio as the waterfall does, and returns how bright its brightest
+// and last rows are on average.
+struct Brightness { float most; float last; };
+Brightness brightnessOf(std::vector<std::vector<short>> const& parts)
+{
+    constexpr int FROM = 200 * WIDTH / (int)MAX_F;
+    constexpr int TO = 2800 * WIDTH / (int)MAX_F;
+    constexpr int BINS_PER_KHZ = WaterfallSpectrum::FFT_SAMPLES / (WaterfallSpectrum::SAMPLES_PER_SEC / 1000);
+    constexpr int NUM_NEW = WaterfallSpectrum::SAMPLES_PER_SEC / 30;
+    WaterfallSpectrum spectrum;
+    WaterfallLevels levels;
+    Rows rows;
+    Brightness result = { 0.0f, 0.0f };
+    for (auto const& part : parts)
+    {
+        for (std::size_t at = 0; at + NUM_NEW <= part.size(); at += NUM_NEW)
+        {
+            spectrum.addSamples(&part[at], NUM_NEW);
+            spectrum.takeRows(spectrum.numReady(60), 60, WIDTH, MAX_F, rows);
+            levels.update(spectrum.slowLevels().data(), BINS_PER_KHZ / 5, BINS_PER_KHZ * 14 / 5, 1.0f / 30);
+            for (auto const& row : rows)
+            {
+                float sum = 0;
+                for (int i = FROM; i < TO; i++) sum += (float)levels.intensity(row[i], WATERFALL_DEFAULT_CONTRAST);
+                result.last = sum / (float)(TO - FROM);
+                result.most = std::max(result.most, result.last);
+            }
+        }
+    }
+    return result;
+}
+
+// Squelch, or a program that stops playing: rows used to turn all white as
+// the audio stopped, and again when it came back.
+bool gapsAreNotWhite()
+{
+    bool result = true;
+    for (float gapSecs : { 0.1f, 0.4f, 1.5f, 5.0f })
+    {
+        for (float gapAmplitude : { 0.0f, 0.6f }) // (complete silence, and next to it)
+        {
+            for (float amplitude : { 20.0f, 1000.0f })
+            {
+                Brightness brightness = brightnessOf({ noise(amplitude, 4), noise(gapAmplitude, gapSecs), noise(amplitude, 3) });
+                result &= brightness.most < 130 && brightness.last > 15 && brightness.last < 70;
+            }
+        }
+    }
+    return result;
+}
+
+bool completeSilenceKeepsTheLevels()
+{
+    WaterfallSpectrum spectrum;
+    Rows rows;
+    show(spectrum, noise(1000, 1), 60, WIDTH, rows);
+    std::vector<float> before = spectrum.slowLevels();
+    show(spectrum, noise(0, 1), 60, WIDTH, rows);
+    bool result = spectrum.slowLevels() == before;
+    spectrum.clear();
+    result &= spectrum.slowLevels()[500] < -200;
+    return result;
+}
+
 }
 
 int main()
@@ -180,5 +255,7 @@ int main()
     executeTestCase("clearingForgetsTheAudio", clearingForgetsTheAudio);
     executeTestCase("noiseIsThreeDbBelowTheOtherDisplays", noiseIsThreeDbBelowTheOtherDisplays);
     executeTestCase("oddSizesAreHarmless", oddSizesAreHarmless);
+    executeTestCase("gapsAreNotWhite", gapsAreNotWhite);
+    executeTestCase("completeSilenceKeepsTheLevels", completeSilenceKeepsTheLevels);
     return testResult();
 }

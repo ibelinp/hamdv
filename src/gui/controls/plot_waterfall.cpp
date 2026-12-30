@@ -651,8 +651,10 @@ void PlotWaterfall::advance(float secs)
       WaterfallSpectrum), and rows are added at an even rate, whenever the audio
       for them came in (see WaterfallPacer).
 
-      m_magDb, the averaged spectrum of MODEM_STATS_NSPEC samples, only
-      decides which levels the colours stand for.
+      The same audio decides which levels the colours stand for. (m_magDb, the
+      averaged spectrum the other displays use, doesn't change along with the
+      rows: whenever the audio paused, they turned white.) m_magDb only tells
+      when there's nothing to show.
 
     */
     if (m_imgWidth <= 0 || m_imgHeight <= 0) return; // (no size yet)
@@ -687,10 +689,13 @@ void PlotWaterfall::advance(float secs)
     }
     else
     {
-        m_levels.update(m_magDb, scale.firstBin, scale.lastBin, secs);
         numRows = m_pacer.advance(secs, m_spectrum.numReady(rowsPerSec), rowsPerSec);
         m_spectrum.takeRows(numRows, rowsPerSec, widthPx, (float)MAX_F_HZ, m_rows);
         numRows = (int)m_rows.size();
+
+        constexpr int NUM_LEVELS = WaterfallSpectrum::NUM_BINS - 1;
+        WaterfallScale levelsScale = waterfallScaleFor(WaterfallSpectrum::SAMPLES_PER_SEC / 2, NUM_LEVELS, MAX_F_HZ);
+        m_levels.update(m_spectrum.slowLevels().data(), levelsScale.firstBin, levelsScale.lastBin, secs);
     }
     if (numRows == 0) return;
 

@@ -41,6 +41,9 @@ public:
     // take the graininess out of the noise.
     static constexpr float AVERAGING_SECS = 0.12f;
 
+    // How long the spectrum that the colours are chosen by is averaged over.
+    static constexpr float SLOW_AVERAGING_SECS = 0.25f;
+
     // Padding the audio with silence puts the values closer together, for
     // smooth shapes rather than steps.
     static constexpr int FFT_SAMPLES = 2 * WINDOW_SAMPLES;
@@ -67,10 +70,18 @@ public:
     // strong as there, and noise is 3 dB weaker.
     void takeRows(int numRows, float rowsPerSec, int numPixels, float maxFHertz, std::vector<std::vector<float>>& rows);
 
+    // The spectrum up to the last row, averaged for longer, for the colours to
+    // follow (see WaterfallLevels): NUM_BINS levels in dB, from 0 Hz to half
+    // of SAMPLES_PER_SEC. It rises about as quickly as the rows do and falls
+    // more slowly, so rows are never far brighter than it, and it stays as it
+    // was through complete silence.
+    std::vector<float> const& slowLevels();
+
 private:
     // Audio waiting for more than this is skipped.
     static constexpr int MAX_PENDING_SAMPLES = SAMPLES_PER_SEC;
 
+    float slowAveragingAmount_(const float* audio, std::size_t numNew);
     void computeRow_(std::size_t end, std::size_t numNew, int numPixels, float maxFHertz, std::vector<float>& row);
 
     kiss_fftr_cfg fft_;
@@ -79,6 +90,10 @@ private:
     std::vector<kiss_fft_cpx> fftOut_;
     std::vector<float> power_;  // averaged
     std::vector<float> levels_; // in dB
+    std::vector<float> slowPower_;
+    std::size_t numSinceSilence_ = 0; // samples (at most WINDOW_SAMPLES)
+    std::size_t numAveraged_ = 0;     // samples in slowPower_
+    std::vector<float> slowLevels_;
 
     // The last WINDOW_SAMPLES already shown, then the ones still to be.
     std::vector<float> audio_;
