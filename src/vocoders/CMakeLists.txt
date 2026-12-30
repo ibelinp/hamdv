@@ -65,6 +65,12 @@ if(UNITTEST)
     DefineVocoderReferenceTest(mondrian test_mondrian mondrian.bin)
 
     DefineFreeDVUnitTest(vocoders VoiceCodecStepTest fdv_vocoders)
-    target_compile_definitions(VoiceCodecStepTest PRIVATE
-        VOCODER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    if(WIN32)
+        # Not run where it's built: collect_unit_tests puts copies of the
+        # files it needs next to it.
+        set(_vocoder_test_dir "vocoders")
+    else(WIN32)
+        set(_vocoder_test_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif(WIN32)
+    target_compile_definitions(VoiceCodecStepTest PRIVATE VOCODER_SOURCE_DIR="${_vocoder_test_dir}")
 endif(UNITTEST)

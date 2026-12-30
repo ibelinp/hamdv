@@ -899,6 +899,10 @@ if(UNITTEST AND WIN32)
     configure_file(cmake/CollectUnitTests.cmake.in cmake/CollectUnitTests.cmake @ONLY)
     add_custom_target(collect_unit_tests
         COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake/CollectUnitTests.cmake
+        # What VoiceCodecStepTest reads.
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/weights
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/test/testdata ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/test/testdata
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/mondrian/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/mondrian/weights
         DEPENDS unit_tests)
 endif(UNITTEST AND WIN32)
 
