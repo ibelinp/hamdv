@@ -3,9 +3,11 @@
  * Purpose:         Gives this receiver's functions names of their own.
  *                  FreeDV also contains RADE's library, the origin of
  *                  rx/src, which has functions of the same names.
+ *                  libsndfile has an rx2_open() too.
  *
  *                  Included ahead of every file here (see ../CMakeLists.txt),
- *                  so that they can stay as they came. A function that's
+ *                  so that they can stay as they came, and ahead of rx2.h
+ *                  wherever that's used. A function that's
  *                  missing below shows up as defined twice when linking.
  *
  * License:         BSD 2-clause, as the rest of FreeDV.
@@ -37,6 +39,15 @@
 #define rade_v2_ofdm_get_eoo n4ip_rade_v2_ofdm_get_eoo
 #define rade_v2_ofdm_init n4ip_rade_v2_ofdm_init
 #define rade_v2_ofdm_mod_frame n4ip_rade_v2_ofdm_mod_frame
+#define rx2_close n4ip_rx2_close
+#define rx2_nin n4ip_rx2_nin
+#define rx2_open n4ip_rx2_open
+#define rx2_process n4ip_rx2_process
+#define rx2_snr n4ip_rx2_snr
+#define rx2_start n4ip_rx2_start
+#define rx2_sync n4ip_rx2_sync
+#define rx2_text n4ip_rx2_text
+#define rx2_tuning n4ip_rx2_tuning
 #define text_frame n4ip_text_frame
 #define text_init n4ip_text_init
 #define voice_close n4ip_voice_close

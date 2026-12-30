@@ -21,6 +21,7 @@
 
 extern "C"
 {
+#include "rade_v2_n4ip/names.h"
 #include "rx2.h"
 }
 

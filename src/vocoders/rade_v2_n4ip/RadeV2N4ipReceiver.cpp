@@ -13,6 +13,7 @@
 
 extern "C"
 {
+#include "names.h"
 #include "rx2.h"
 }
 
