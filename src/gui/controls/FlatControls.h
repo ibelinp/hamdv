@@ -139,17 +139,17 @@ class FlatGauge : public wxGauge
 public:
     FlatGauge(wxWindow* parent, int range, const wxSize& size);
 
-    // Drawn as a row of blocks (on Windows), each perBlock wide: red to amber
+    // Drawn as a row of blocks (on Windows and macOS), each perBlock wide: red to amber
     // below lower, up to a brighter green from upper on. The ones not reached
     // are dimmed, for the scale to be seen.
     void SetBlocks(int perBlock, int lower, int upper);
 
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
     void SetValue(int value) override;
 
 private:
     void onPaint_(wxPaintEvent& event);
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
 
 private:
     int perBlock_ = 1;

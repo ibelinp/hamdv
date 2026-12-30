@@ -576,10 +576,10 @@ void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea)
 FlatGauge::FlatGauge(wxWindow* parent, int range, const wxSize& size)
     : wxGauge(parent, wxID_ANY, range, wxDefaultPosition, size, wxGA_SMOOTH)
 {
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     Bind(wxEVT_PAINT, &FlatGauge::onPaint_, this);
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
     SetForegroundColour(DarkTheme::selectedBorder());
 }
 
@@ -591,7 +591,7 @@ void FlatGauge::SetBlocks(int perBlock, int lower, int upper)
     Refresh(false);
 }
 
-#if defined(__WXMSW__)
+#if defined(FLAT_CONTROLS_DRAWN)
 namespace {
 
 // From one colour (0) to the other (1).
@@ -641,4 +641,4 @@ void FlatGauge::onPaint_(wxPaintEvent&)
         dc.DrawRectangle(left, 0, lit, size.y);
     }
 }
-#endif // defined(__WXMSW__)
+#endif // defined(FLAT_CONTROLS_DRAWN)
