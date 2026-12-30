@@ -124,6 +124,15 @@ public:
 
     bool Enable(bool enable = true) override;
 
+#if defined(__APPLE__)
+    // Makes it as wide as this text needs, and as tall as its font does:
+    // macOS gives it the same height whatever its font.
+    void SetRoomFor(const wxString& text);
+
+protected:
+    void PositionTextCtrl(int textCtrlXAdjust = 0, int textCtrlYAdjust = 0) override;
+#endif // defined(__APPLE__)
+
 private:
     bool showsAsText_ = false;
 

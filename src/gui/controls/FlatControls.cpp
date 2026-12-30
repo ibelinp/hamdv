@@ -484,7 +484,11 @@ void FlatComboCtrl::onPaint_(wxPaintEvent&)
         DrawFlatCombo(dc, this, m_btnArea);
     }
 
-    if (GetTextCtrl() == nullptr || !GetTextCtrl()->IsShown()) // (it draws its own)
+    bool drawsText = GetTextCtrl() == nullptr || !GetTextCtrl()->IsShown(); // (it draws its own)
+#if defined(__APPLE__)
+    drawsText = drawsText || (showsAsText_ && !GetTextCtrl()->HasFocus()); // (see PositionTextCtrl())
+#endif // defined(__APPLE__)
+    if (drawsText)
     {
         wxRect textRect = m_tcArea;
         textRect.x += FromDIP(TEXT_LEFT_DIP);
@@ -496,10 +500,66 @@ void FlatComboCtrl::onPaint_(wxPaintEvent&)
     }
 }
 
+#if defined(__APPLE__)
+void FlatComboCtrl::SetRoomFor(const wxString& text)
+{
+    constexpr int SIDES_DIP = 24; // the text field's own margins, and ours
+    constexpr int ABOVE_AND_BELOW_DIP = 10;
+
+    wxSize size = GetTextExtent(text);
+    SetMinSize(wxSize(size.x + m_btnArea.width + FromDIP(SIDES_DIP), size.y + FromDIP(ABOVE_AND_BELOW_DIP)));
+}
+
+void FlatComboCtrl::PositionTextCtrl(int textCtrlXAdjust, int textCtrlYAdjust)
+{
+    wxComboCtrl::PositionTextCtrl(textCtrlXAdjust, textCtrlYAdjust);
+
+    // Until it's typed in, onPaint_() draws the text instead, without the box
+    // that macOS puts around it. It's out of view rather than hidden, for it
+    // to still get the focus from Tab.
+    wxTextCtrl* text = GetTextCtrl();
+    if (showsAsText_ && text != nullptr && !text->HasFocus())
+    {
+        text->Move(0, -2 * std::max(GetSize().y, text->GetSize().y));
+    }
+}
+#endif // defined(__APPLE__)
+
 void FlatComboCtrl::ShowAsText()
 {
     showsAsText_ = true;
     DarkTheme::apply(this, DarkTheme::card(), DarkTheme::text());
+
+#if defined(__APPLE__)
+    if (wxTextCtrl* text = GetTextCtrl())
+    {
+        auto reposition = [this](wxFocusEvent& event) {
+            CallAfter([this]() {
+                PositionTextCtrl();
+                Refresh();
+            });
+            event.Skip();
+        };
+        text->Bind(wxEVT_SET_FOCUS, reposition);
+        text->Bind(wxEVT_KILL_FOCUS, reposition);
+        text->Bind(wxEVT_TEXT, [this](wxCommandEvent& event) {
+            Refresh();
+            event.Skip();
+        });
+        Bind(wxEVT_LEFT_DOWN, [this, text](wxMouseEvent& event) {
+            if (IsEnabled() && !m_btnArea.Contains(event.GetPosition()) && !text->HasFocus())
+            {
+                text->SetFocus();
+                text->SelectAll();
+            }
+            else
+            {
+                event.Skip();
+            }
+        });
+    }
+    PositionTextCtrl();
+#endif // defined(__APPLE__)
 
     // (Whichever of the two the pointer or the focus is on.)
     auto redraw = [this](wxEvent& event) {
@@ -540,8 +600,14 @@ void FlatComboCtrl::drawAsText_(wxDC& dc)
     bool isTypedIn = focus != nullptr && (focus == this || focus == GetTextCtrl());
     bool isUnderPointer = IsEnabled() && GetClientRect().Contains(ScreenToClient(wxGetMousePosition()));
 
+#if defined(__APPLE__)
+    // (The card isn't quite the colour that was asked for there.)
+    dc.SetPen(isTypedIn ? wxPen(DarkTheme::selectedBorder()) : isUnderPointer ? wxPen(DarkTheme::border()) : *wxTRANSPARENT_PEN);
+    dc.SetBrush(*wxTRANSPARENT_BRUSH);
+#else
     dc.SetPen(wxPen(isTypedIn ? DarkTheme::selectedBorder() : isUnderPointer ? DarkTheme::border() : DarkTheme::card()));
     dc.SetBrush(wxBrush(DarkTheme::card()));
+#endif // defined(__APPLE__)
     dc.DrawRectangle(GetClientSize());
 
     int arrow = FromDIP(ARROW_DIP);

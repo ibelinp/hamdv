@@ -562,7 +562,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // order that Tab goes through them in.
     constexpr int GAP_DIP = 6;
     constexpr int RIGHT_COLUMN_DIP = 190;
+#if !defined(__APPLE__)
     constexpr int FREQUENCY_WIDTH_DIP = 204; // room for "10489.5400"
+#endif // !defined(__APPLE__)
     constexpr int TRANSMIT_HEIGHT_DIP = 56;
     constexpr int BUTTON_HEIGHT_DIP = 38;
     constexpr int ACTION_WIDTH_DIP = 84;
@@ -625,7 +627,11 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_cboReportFrequency->SetPopupMaxHeight(300);
     m_cboReportFrequency->SetFont(normalFont.Bold().Scaled(FREQUENCY_FONT_SCALE));
     frequencyCombo->ShowAsText();
+#if defined(__APPLE__)
+    frequencyCombo->SetRoomFor("10489.5400");
+#else
     m_cboReportFrequency->SetMinSize(wxSize(FromDIP(FREQUENCY_WIDTH_DIP), -1));
+#endif // defined(__APPLE__)
     reportFrequencySizer->Add(m_cboReportFrequency, 1, centred | sides, gap);
 
     topSizer->Add(reportFrequencySizer, 0, centred);
