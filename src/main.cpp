@@ -1354,6 +1354,7 @@ void MainFrame::loadConfiguration_()
     m_sliderSpectrumRange->SetValue(wxGetApp().appConfiguration.spectrumRangeDb);
     showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
     m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
+    m_panelSpectrum->setColor(wxGetApp().appConfiguration.waterfallColor); // (for its look before the modem's started)
 
     // Adjust frequency entry labels
     wxListItem colInfo;
@@ -1645,6 +1646,10 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
 
     tools->Append(m_menuItemToolsConfigDelete);
     
+    // Quiet until the modem's started (0 is the loudest).
+    std::fill_n(g_avmag_waterfall, MODEM_STATS_NSPEC, MIN_MAG_DB);
+    std::fill_n(g_avmag_spectrum, MODEM_STATS_NSPEC, MIN_MAG_DB);
+
     // Add Waterfall Plot window
     m_panelWaterfall = new PlotWaterfall(m_auiNbookCtrl, g_avmag_waterfall, false, 0);
     m_panelWaterfall->SetToolTip(_("Double click to tune, middle click to re-center"));
