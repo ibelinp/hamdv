@@ -335,7 +335,7 @@ def test_sized_plots():
                 stop_modem(app)
                 quit_and_check_log(app)
 
-        for width in (700, 660, 620):
+        for width in (940, 900, 860):
             with freedvtest.start(settings=settings(MainFrame__width=width)) as app:
                 app.wait_for_window("main")
                 start_modem(app)

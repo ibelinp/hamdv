@@ -258,15 +258,15 @@ bool csvLogPathDefaultsToXdgDataHome()
 
     bool result = true;
     result &= check("CSV log path", reporting.csvLogFilePath.get(),
-                    tmpDir + "/freedv/freedv_rx_log.csv");
-    if (!wxDirExists(tmpDir + "/freedv"))
+                    tmpDir + "/hamdv/freedv_rx_log.csv");
+    if (!wxDirExists(tmpDir + "/hamdv"))
     {
-        std::cout << "[load() did not create the freedv folder] ";
+        std::cout << "[load() did not create the hamdv folder] ";
         result = false;
     }
 
     if (hadXdg) wxSetEnv("XDG_DATA_HOME", savedXdg); else wxUnsetEnv("XDG_DATA_HOME");
-    wxFileName::Rmdir(tmpDir + "/freedv", wxPATH_RMDIR_RECURSIVE);
+    wxFileName::Rmdir(tmpDir + "/hamdv", wxPATH_RMDIR_RECURSIVE);
     wxFileName::Rmdir(tmpDir);
     return result;
 }
@@ -293,10 +293,10 @@ bool csvLogPathFallsBackToHomeLocalShare()
 
     bool result = true;
     result &= check("CSV log path", reporting.csvLogFilePath.get(),
-                    tmpDir + "/.local/share/freedv/freedv_rx_log.csv");
-    if (!wxDirExists(tmpDir + "/.local/share/freedv"))
+                    tmpDir + "/.local/share/hamdv/freedv_rx_log.csv");
+    if (!wxDirExists(tmpDir + "/.local/share/hamdv"))
     {
-        std::cout << "[load() did not create the .local/share/freedv folder] ";
+        std::cout << "[load() did not create the .local/share/hamdv folder] ";
         result = false;
     }
 
@@ -306,7 +306,7 @@ bool csvLogPathFallsBackToHomeLocalShare()
     return result;
 }
 #else
-// Everywhere but Linux, the default CSV log path is a "freedv" folder inside
+// Everywhere but Linux, the default CSV log path is a "hamdv" folder inside
 // the user's Documents folder, which load() creates as a side effect.
 bool csvLogPathDefaultsToDocumentsFolder()
 {
@@ -314,12 +314,12 @@ bool csvLogPathDefaultsToDocumentsFolder()
     ReportingConfiguration reporting;
     reporting.load(config.get());
 
-    wxString expectedDir = wxStandardPaths::Get().GetDocumentsDir() + wxFILE_SEP_PATH + "freedv";
+    wxString expectedDir = wxStandardPaths::Get().GetDocumentsDir() + wxFILE_SEP_PATH + "hamdv";
     bool result = check("CSV log path", reporting.csvLogFilePath.get(),
                         expectedDir + wxFILE_SEP_PATH + "freedv_rx_log.csv");
     if (!wxDirExists(expectedDir))
     {
-        std::cout << "[load() did not create the freedv folder] ";
+        std::cout << "[load() did not create the hamdv folder] ";
         result = false;
     }
     return result;
