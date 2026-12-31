@@ -57,8 +57,8 @@ Escher n'est pas encore dans le logiciel.
 > Le site de HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), affiche les stations dans **tous les modes du logiciel, y compris RADE V2**.
 > [FreeDV Reporter](https://qso.freedv.org) n'affiche que RADE V2. Chacun a sa propre option, et vous pouvez utiliser les deux.
 
-L'envoi de rapports à la carte HamDV est désactivé tant que vous ne l'activez pas dans *Settings > Edit Settings > Reporting*,
-à côté de l'option FreeDV Reporter. Tant qu'il est activé, votre indicatif, votre locator, votre fréquence, votre mode et votre
+L'envoi de rapports à la carte HamDV est désactivé tant que vous ne l'activez pas avec le bouton *HamDV* du cadre *Reporting* de la
+fenêtre principale, sous celui de FreeDV. Tant qu'il est activé, votre indicatif, votre locator, votre fréquence, votre mode et votre
 message d'état sont publics. Si vous l'aviez déjà activé, vous apparaissez maintenant aussi sur cette carte en RADE V2.
 
 ## Téléchargement

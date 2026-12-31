@@ -57,8 +57,8 @@ Escher is not in the app yet.
 > The HamDV site, [hamdv.rfcake.com](https://hamdv.rfcake.com), shows stations using **every mode in the app, RADE V2 included**.
 > [FreeDV Reporter](https://qso.freedv.org) shows RADE V2 only. Each has its own switch, and you can use both.
 
-Reporting to the HamDV map is off until you turn it on, in *Settings > Edit Settings > Reporting*, next to the FreeDV
-Reporter switch. While it's on, your callsign, grid square, frequency, mode and status message are public. If you already
+Reporting to the HamDV map is off until you turn it on with the *HamDV* button in the main window's *Reporting* box, below the
+FreeDV one. While it's on, your callsign, grid square, frequency, mode and status message are public. If you already
 had it on, you're now on that map while using RADE V2 too.
 
 ## Getting it

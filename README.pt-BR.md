@@ -57,8 +57,8 @@ O Escher ainda não está no programa.
 > O site do HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), mostra as estações em **todos os modos do programa, incluindo o RADE V2**.
 > O [FreeDV Reporter](https://qso.freedv.org) mostra apenas o RADE V2. Cada um tem sua própria opção, e você pode usar os dois.
 
-O envio de reportes para o mapa do HamDV fica desligado até você ligá-lo em *Settings > Edit Settings > Reporting*, ao lado da
-opção do FreeDV Reporter. Enquanto estiver ligado, seu indicativo, grid locator, frequência, modo e mensagem de status são
+O envio de reportes para o mapa do HamDV fica desligado até você ligá-lo com o botão *HamDV* do quadro *Reporting* da janela
+principal, abaixo do botão do FreeDV. Enquanto estiver ligado, seu indicativo, grid locator, frequência, modo e mensagem de status são
 públicos. Se você já o tinha ligado, agora também aparece nesse mapa ao usar o RADE V2.
 
 ## Download

@@ -57,7 +57,7 @@ Escherにはまだ対応していません。
 > HamDVのサイト[hamdv.rfcake.com](https://hamdv.rfcake.com)には、**RADE V2を含む、このアプリのすべてのモード**の局が表示されます。
 > [FreeDV Reporter](https://qso.freedv.org)に表示されるのはRADE V2だけです。それぞれ別のスイッチがあり、両方使うこともできます。
 
-HamDVマップへのレポートは初期状態ではオフです。*Settings > Edit Settings > Reporting*の、FreeDV Reporterのスイッチの隣でオンにできます。
+HamDVマップへのレポートは初期状態ではオフです。メイン画面の*Reporting*欄にある*HamDV*ボタン（FreeDVのボタンの下）でオンにできます。
 オンの間は、コールサイン、グリッドロケーター、周波数、モード、ステータスメッセージが公開されます。
 すでにオンにしている場合は、RADE V2の使用中もこのマップに表示されるようになります。
 
