@@ -25,7 +25,7 @@ This document describes how to build the FreeDV GUI program for various operatin
   $ sudo apt install portaudio19-dev
   ```
 
-  (Depending on release you may need to use `libwxgtk3.0-gtk3-dev` instead of `libwxgtk3.2-dev`.)
+  (On Ubuntu 22.04, use `libgtk-3-dev` instead of `libwxgtk3.2-dev`: wxWidgets is then built from source.)
   
 ## Installing prerequisites on Fedora Linux
 

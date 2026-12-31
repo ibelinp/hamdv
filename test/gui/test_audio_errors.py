@@ -444,7 +444,7 @@ def test_receive_only_device_moved():
             check_equal(freedvtest.read_config(app.config_path).get("/Audio/soundCard1OutDeviceName"), OTHER_OUTPUT,
                         "Saved device for the speaker")
             wait_for_move_message(app, "soundCard1Out", SPEAKER, OTHER_OUTPUT, "the speaker",
-                                  description="FreeDV to Speaker")
+                                  description="HamDV to Speaker")
             check_equal(app.state()["running"], True, "Running after moving the devices")
 
             # It's the new devices that are then used: what comes in through
