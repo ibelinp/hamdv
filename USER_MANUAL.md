@@ -959,6 +959,12 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.1.6 December 2026
+
+1. Enhancements:
+    * Add NORA V1, for talking to stations that only have it. It and NORA V2 can't hear each other.
+    * The mode buttons go without their colored dots in narrow windows, to make room for it.
+
 ## HamDV V3.1.5 December 2026
 
 1. Enhancements:
