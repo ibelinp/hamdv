@@ -353,6 +353,21 @@ def noise(app, amplitude):
             app.path_dialogs(clear=True)
 
 
+def settled(app, name, seconds=4):
+    """The control's value once it's been the same for a while. (The file's
+    noise can arrive several seconds late, and the spectrum and waterfall then
+    take a few more to follow it, not equally quickly.)"""
+    end = time.monotonic() + 30
+    value, since = app.get(name)["value"], time.monotonic()
+    while time.monotonic() - since < seconds:
+        check(time.monotonic() < end, "%s keeps moving" % name)
+        time.sleep(0.2)
+        latest = app.get(name)["value"]
+        if latest != value:
+            value, since = latest, time.monotonic()
+    return value
+
+
 def test_auto_level():
     """"Auto level" and "Level", which the spectrum and waterfall share: Level
     follows along while it's on, and nothing moves by itself once it's off."""
@@ -375,7 +390,7 @@ def test_auto_level():
                 # Back on, it follows the noise again, until Level is moved.
                 app.set_value(auto, True)
                 app.wait_until(lambda: app.get(level)["value"] < quiet - 10, description="Level to follow the noise")
-                loud = app.get(level)["value"]
+                loud = settled(app, level)
                 app.set_value(level, loud + 7)
                 check_equal(app.get(auto)["value"], False, "Auto level after moving Level")
                 time.sleep(1)
