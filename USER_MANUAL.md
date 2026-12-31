@@ -977,6 +977,10 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.1.9 December 2026
+
+1. Same as 3.1.8, for Windows, Mac and Linux.
+
 ## HamDV V3.1.8 December 2026
 
 1. Enhancements:
