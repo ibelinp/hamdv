@@ -50,11 +50,18 @@ std::vector<short> loadSpeech()
     return speech;
 }
 
+std::vector<std::string> roomForCallsigns()
+{
+    std::vector<std::string> callsigns;
+    callsigns.reserve(1000);
+    return callsigns;
+}
+
 // What the receive step reported.
 struct Received
 {
     std::vector<short> speech;
-    std::vector<std::string> callsigns;
+    std::vector<std::string> callsigns = roomForCallsigns(); // (nothing's allocated while receiving)
     int syncBlocks = 0;
     int numLocks = 0;
     bool inSync = false;
