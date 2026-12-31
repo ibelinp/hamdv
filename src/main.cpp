@@ -1450,33 +1450,9 @@ void MainFrame::loadConfiguration_()
     restoreCallsignListFromCsv_();
     m_logQSO->Enable(canLogQso_());
 
-    // Show/hide callsign combo box based on reporting enablement
-    if (wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
-    {
-        m_cboLastReportedCallsigns->Show();
-        m_txtCtrlCallSign->Hide();
-        m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
-    }
-    else
-    {
-        m_cboLastReportedCallsigns->Hide();
-        m_txtCtrlCallSign->Show();
-    }
-
-    // Enable/disable FreeDV Reporter quick options
-    m_reporterHidden->Enable(
-        wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled &&
-        wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled);
-    m_reporterHidden->SetValue(
-        wxGetApp().appConfiguration.reportingConfiguration.freedvReporterForcedOff);
-    if (wxGetApp().appConfiguration.reportingConfiguration.freedvReporterForcedOff)
-    {
-        m_reporterHidden->SetLabel(_("Turn On"));
-    }
-    else
-    {
-        m_reporterHidden->SetLabel(_("Turn Off"));
-    }
+    showCallsignListOrBox_();
+    m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
+    updateReportingButtons_();
     
     // Ensure that sound card count is correct. Otherwise the Audio Options won't show
     // the correct devices prior to start.
@@ -1749,7 +1725,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         wxGetApp().appConfiguration.detectMode = isDetecting;
         wxGetApp().appConfiguration.save(pConfig);
     };
-    m_hamdvReporting->Bind(wxEVT_UPDATE_UI, &MainFrame::OnHamDVReportingUI, this);
+    m_hamdvReporting->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateReportingButtons_(); });
     m_mapStatusButton->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateMapStatus_(); });
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
@@ -3655,11 +3631,7 @@ void MainFrame::startReporting_()
                 if (usesFreeDVReporter_() && wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
                 {
                     wxGetApp().m_reporters.push_back(wxGetApp().m_sharedReporterObject);
-
-                    if (!m_reporterHidden->GetValue())
-                    {
-                        wxGetApp().m_sharedReporterObject->showOurselves();
-                    }
+                    wxGetApp().m_sharedReporterObject->showOurselves();
                 }
 
                 // Enable FreeDV Reporter timer (every 5 minutes).

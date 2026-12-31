@@ -901,13 +901,13 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
         reportingSizer->Add(row, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
         return button;
     };
-    m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
+    m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Shows your station on FreeDV Reporter (qso.freedv.org) while using RADE V2, or hides it. Asks for your callsign and grid square if need be."));
     wxButton* openHamDVSite = new FlatButton(reportingBox, _("Open"), wxBU_EXACTFIT);
     openHamDVSite->SetToolTip(_("Opens hamdv.rfcake.com, the map of stations using HamDV's modes, in your web browser."));
     openHamDVSite->SetMinSize(wxSize(openHamDVSite->GetTextExtent(openHamDVSite->GetLabelText()).x + FromDIP(12), -1));
     openHamDVSite->SetName("main.btnOpenHamDVSite");
     openHamDVSite->Bind(wxEVT_BUTTON, [](wxCommandEvent&) { LaunchBrowser("https://hamdv.rfcake.com/"); });
-    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map, in every mode, RADE included. Reporting has to be enabled in Tools->Settings->Reporting."), openHamDVSite);
+    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map, in every mode, RADE included. Asks for your callsign and grid square if need be."), openHamDVSite);
     wxBoxSizer* mapStatusRow = new wxBoxSizer(wxHORIZONTAL);
     wxStaticText* mapStatusName = new wxStaticText(reportingBox, wxID_ANY, _("On the map"));
     mapStatusName->SetForegroundColour(DarkTheme::text());

@@ -9,6 +9,7 @@
 #include <locale>
 #include <cmath>
 #include <cstring>
+#include <algorithm>
 #include <vector>
 
 #include "main.h"
@@ -25,7 +26,11 @@
 #include "gui/dialogs/freedv_reporter.h"
 #include "gui/dialogs/monitor_volume_adj.h"
 #include "gui/dialogs/log_entry.h"
+#include "gui/util/Callsign.h"
+#include "gui/util/CallsignEntry.h"
 #include "gui/util/FrequencyOps.h"
+#include "gui/util/GridSquare.h"
+#include "gui/util/GridSquareEntry.h"
 
 #if defined(WIN32)
 #include "rig_control/omnirig/OmniRigController.h"
@@ -220,10 +225,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
     int result = optionsDlg->ShowModal();
     if (result == wxOK || optionsDlg->changesApplied())
     {
-        // Enable/disable FreeDV Reporter quick options
-        m_reporterHidden->Enable(
-            wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled &&
-            wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled);
+        updateReportingButtons_();
 
         // Update reporting list.
         updateReportingFreqList_();
@@ -265,17 +267,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
             fitWindow_();
         });
 
-        // Show/hide callsign combo box based on reporting Status
-        if (wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
-        {
-            m_cboLastReportedCallsigns->Show();
-            m_txtCtrlCallSign->Hide();
-        }
-        else
-        {
-            m_cboLastReportedCallsigns->Hide();
-            m_txtCtrlCallSign->Show();
-        }
+        showCallsignListOrBox_();
         
         // Update voice keyer file if different
         wxFileName fullVKPath(wxGetApp().appConfiguration.voiceKeyerWaveFilePath, wxGetApp().appConfiguration.voiceKeyerWaveFile);
@@ -2028,10 +2020,7 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
             continue;
         }
 
-        if (obj != wxGetApp().m_sharedReporterObject || !m_reporterHidden->GetValue())
-        {
-            obj->inAnalogMode(g_analog.load(std::memory_order_relaxed));
-        }
+        obj->inAnalogMode(g_analog.load(std::memory_order_relaxed));
     }
     
     auto rigController = snapshotRigFrequencyController();
@@ -2062,10 +2051,7 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
                 // the server where the radio actually is.
                 for (auto& obj : wxGetApp().m_reporters)
                 {
-                    if (obj != wxGetApp().m_sharedReporterObject || !m_reporterHidden->GetValue())
-                    {
-                        obj->freqChange(reportingFrequency);
-                    }
+                    obj->freqChange(reportingFrequency);
                 }
             }
         }
@@ -2660,63 +2646,172 @@ void MainFrame::OnResetMicSpkrLevel(wxMouseEvent&)
     m_sliderMicSpkrLevel->SetValue(sliderLevel);
 }
 
+// The same setting as "Report to FreeDV Reporter" in Settings. The HamDV map
+// doesn't notice. (The button's value is the other way around: up is on.)
 void MainFrame::OnToggleReporterVisibility (wxCommandEvent&)
 {
-    if (m_RxRunning.load(std::memory_order_acquire) && usesFreeDVReporter_() && !g_analog.load(std::memory_order_relaxed) && wxGetApp().appConfiguration.reportingConfiguration.freedvReporterEnabled)
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    if (!reporting.reportingEnabled)
     {
-        if (m_reporterHidden->GetValue())
-        {
-            wxGetApp().m_sharedReporterObject->hideFromView();
-        }
-        else
-        {
-            wxGetApp().m_sharedReporterObject->showOurselves();
-        }
-    }
-
-    if (m_reporterHidden->GetValue())
-    {
-        m_reporterHidden->SetLabel(_("Turn On"));
+        startReportingTo_(reporting.freedvReporterEnabled);
     }
     else
     {
-        m_reporterHidden->SetLabel(_("Turn Off"));
+        reporting.freedvReporterEnabled = !reporting.freedvReporterEnabled;
+        if (onOffInProgress_ || applyingSettings_)
+        {
+            onSettingsChanged_(ConfigChange::RESTARTS_REPORTING);
+        }
+        else if (m_RxRunning.load(std::memory_order_acquire) && usesFreeDVReporter_())
+        {
+            // It stays connected, for the list of stations.
+            auto& reporter = wxGetApp().m_sharedReporterObject;
+            auto& reporters = wxGetApp().m_reporters;
+            reporters.erase(std::remove(reporters.begin(), reporters.end(), reporter), reporters.end());
+            if (reporting.freedvReporterEnabled)
+            {
+                reporters.push_back(reporter);
+                reporter->transmit(freedvInterface.getCurrentTxModeStr(), g_tx.load(std::memory_order_acquire) && reportsTransmitTo_(reporter));
+                reporter->freqChange(reporting.reportingFrequency);
+                reporter->sidebandChange(reportedSideband_);
+                if (!g_analog.load(std::memory_order_relaxed)) reporter->showOurselves();
+            }
+            else
+            {
+                reporter->hideFromView();
+            }
+        }
     }
-    
-    wxGetApp().appConfiguration.reportingConfiguration.freedvReporterForcedOff = m_reporterHidden->GetValue();
+    wxGetApp().appConfiguration.save(pConfig);
+    updateReportingButtons_();
 }
 
 // The same setting as "Report to HamDV" in Settings. FreeDV Reporter doesn't
 // notice.
 void MainFrame::OnToggleHamDVReporting(wxCommandEvent&)
 {
-    wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled = m_hamdvReporting->GetValue();
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    if (!reporting.reportingEnabled)
+    {
+        startReportingTo_(reporting.hamdvReporterEnabled);
+    }
+    else
+    {
+        reporting.hamdvReporterEnabled = !reporting.hamdvReporterEnabled;
+        if (onOffInProgress_ || applyingSettings_)
+        {
+            onSettingsChanged_(ConfigChange::RESTARTS_REPORTING);
+        }
+        else if (m_RxRunning.load(std::memory_order_acquire))
+        {
+            stopHamDVReporting_();
+            startHamDVReporting_();
+        }
+    }
     wxGetApp().appConfiguration.save(pConfig);
-    if (onOffInProgress_ || applyingSettings_)
-    {
-        onSettingsChanged_(ConfigChange::RESTARTS_REPORTING);
-    }
-    else if (m_RxRunning.load(std::memory_order_acquire))
-    {
-        stopHamDVReporting_();
-        startHamDVReporting_();
-    }
+    updateReportingButtons_();
 }
 
-// Keeps the button showing the setting, however that was changed.
-void MainFrame::OnHamDVReportingUI(wxUpdateUIEvent& event)
+// Turns on reporting as a whole, which was off, for one site: nobody should
+// show up somewhere they didn't ask for. False if that's been cancelled.
+bool MainFrame::startReportingTo_(ConfigurationDataElement<bool>& site)
 {
-    bool isOn = wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled;
-    if (m_hamdvReporting->GetValue() != isOn)
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    if (!askWhoIsReporting_()) return false;
+
+    reporting.pskReporterEnabled = false;
+    reporting.freedvReporterEnabled = false;
+    reporting.hamdvReporterEnabled = false;
+    site = true;
+    reporting.reportingEnabled = true;
+
+    showCallsignListOrBox_();
+    m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
+    m_panel->Layout();
+
+    if (m_RxRunning.load(std::memory_order_acquire) || onOffInProgress_ || applyingSettings_)
     {
-        m_hamdvReporting->SetValue(isOn);
+        onSettingsChanged_(ConfigChange::RESTARTS_AUDIO | ConfigChange::RESTARTS_REPORTING | ConfigChange::RECONNECTS_FREEDV_REPORTER);
     }
-    wxString label = isOn ? _("Turn Off") : _("Turn On");
-    if (m_hamdvReporting->GetLabel() != label)
+    else
     {
-        m_hamdvReporting->SetLabel(label);
+        initializeFreeDVReporter_();
     }
-    event.Enable(wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled);
+    return true;
+}
+
+// Only if there's no callsign or grid square yet. False if there still isn't.
+bool MainFrame::askWhoIsReporting_()
+{
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    if (Callsign::IsValid(reporting.reportingCallsign) && GridSquare::IsValid(reporting.reportingGridSquare)) return true;
+
+    wxDialog dialog(this, wxID_ANY, _("Reporting"));
+    dialog.SetName("whoIsReporting");
+    const int gap = FromDIP(8);
+    wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
+    sizer->Add(new wxStaticText(&dialog, wxID_ANY, _("Everyone can see these on the map.")), 0, static_cast<int>(wxALL), gap);
+    wxFlexGridSizer* grid = new wxFlexGridSizer(2, gap, gap);
+    grid->AddGrowableCol(1);
+    auto addField = [&](wxString const& label, wxString const& value, wxValidator const& validator, wxString const& name) {
+        grid->Add(new wxStaticText(&dialog, wxID_ANY, label), 0, wxALIGN_CENTER_VERTICAL);
+        wxTextCtrl* field = new wxTextCtrl(&dialog, wxID_ANY, wxEmptyString, wxDefaultPosition, FromDIP(wxSize(160, -1)), 0, validator);
+        field->SetValue(value);
+        field->SetName(name);
+        grid->Add(field, 1, wxEXPAND);
+        return field;
+    };
+    wxTextCtrl* callsign = addField(_("Callsign:"), reporting.reportingCallsign, CallsignEntry::Validator(), "whoIsReporting.callsign");
+    callsign->SetMaxLength(REPORTING_CALLSIGN_MAX_LENGTH);
+    wxTextCtrl* gridSquare = addField(_("Grid square:"), reporting.reportingGridSquare, wxTextValidator(wxFILTER_ALPHANUMERIC), "whoIsReporting.gridSquare");
+    sizer->Add(grid, 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT), gap);
+    sizer->Add(dialog.CreateStdDialogButtonSizer(static_cast<long>(wxOK) | static_cast<long>(wxCANCEL)), 0, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), gap);
+
+    auto trimmed = [](wxTextCtrl* field) { return field->GetValue().Trim(true).Trim(false); };
+    wxWindow* ok = dialog.FindWindow(wxID_OK);
+    ok->SetName("whoIsReporting.ok");
+    dialog.FindWindow(wxID_CANCEL)->SetName("whoIsReporting.cancel");
+    auto check = [&]() { ok->Enable(Callsign::IsValid(trimmed(callsign)) && GridSquare::IsValid(trimmed(gridSquare))); };
+    callsign->Bind(wxEVT_TEXT, [&](wxCommandEvent& event) { CallsignEntry::ShowValidity(callsign); check(); event.Skip(); });
+    gridSquare->Bind(wxEVT_TEXT, [&](wxCommandEvent& event) { ShowGridSquareValidity(gridSquare); check(); event.Skip(); });
+    check();
+    dialog.SetSizerAndFit(sizer);
+    dialog.CentreOnParent();
+    callsign->SetFocus();
+    if (dialog.ShowModal() != wxID_OK) return false;
+
+    reporting.reportingCallsign = Callsign::AcceptedValue(callsign->GetValue().Upper(), reporting.reportingCallsign);
+    reporting.reportingGridSquare = GridSquare::AcceptedValue(gridSquare->GetValue(), reporting.reportingGridSquare);
+    return true;
+}
+
+bool MainFrame::isReportingToFreeDV_() const
+{
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    return reporting.reportingEnabled && reporting.freedvReporterEnabled;
+}
+
+// Has them show what's on, however that was changed.
+void MainFrame::updateReportingButtons_()
+{
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    auto show = [](wxToggleButton* button, bool isOn, bool value) {
+        if (button->GetValue() != value) button->SetValue(value);
+        wxString label = isOn ? _("Turn Off") : _("Turn On");
+        if (button->GetLabel() != label) button->SetLabel(label);
+    };
+    bool isOnFreeDV = isReportingToFreeDV_();
+    show(m_reporterHidden, isOnFreeDV, !isOnFreeDV);
+    bool isOnHamDV = reporting.reportingEnabled && reporting.hamdvReporterEnabled;
+    show(m_hamdvReporting, isOnHamDV, isOnHamDV);
+}
+
+// With reporting there's a list of the callsigns heard.
+void MainFrame::showCallsignListOrBox_()
+{
+    bool isReporting = wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled;
+    m_cboLastReportedCallsigns->Show(isReporting);
+    m_txtCtrlCallSign->Show(!isReporting);
 }
 
 // It never transmits; it only says something on the map.

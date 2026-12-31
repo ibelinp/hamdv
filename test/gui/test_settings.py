@@ -1327,7 +1327,7 @@ def test_reporting():
         # last callsign received.
         check_equal(app.get("main.textCallSign")["shown"], True, "Callsign box shown")
         check_equal(app.get("main.cboLastReportedCallsigns")["shown"], False, "Callsign list shown")
-        check_equal(app.get("main.btnReporterHidden")["enabled"], False, "FreeDV Reporter button enabled")
+        check_equal(app.get("main.btnReporterHidden")["label"], "Turn On", "FreeDV Reporter button")
 
         open_settings(app, "Reporting")
         check_values(app, {"ckboxReportingEnable": False, "txt_callsign": "", "txt_grid_square": "",
@@ -1411,7 +1411,7 @@ def test_reporting():
         # hide FreeDV from FreeDV Reporter.
         check_equal(app.get("main.textCallSign")["shown"], False, "Callsign box shown")
         check_equal(app.get("main.cboLastReportedCallsigns")["shown"], True, "Callsign list shown")
-        check_equal(app.get("main.btnReporterHidden")["enabled"], True, "FreeDV Reporter button enabled")
+        check_equal(app.get("main.btnReporterHidden")["label"], "Turn Off", "FreeDV Reporter button")
 
         # The FreeDV Reporter window follows the units chosen.
         app.menu("Tools/FreeDV Reporter")
@@ -1437,7 +1437,7 @@ def test_reporting():
         set_value(app, "ckboxFreeDVReporterEnable", False)
         press_ok(app)
         check_saved(app, {"/Reporting/Enable": 1, "/Reporting/FreeDV/Enable": 0})
-        check_equal(app.get("main.btnReporterHidden")["enabled"], False, "FreeDV Reporter button enabled")
+        check_equal(app.get("main.btnReporterHidden")["label"], "Turn On", "FreeDV Reporter button")
 
         # Turning reporting off keeps who it was reporting as.
         open_settings(app, "Reporting")

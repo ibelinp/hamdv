@@ -625,7 +625,6 @@ class MainFrame : public TopFrame
         void OnToggleReporterVisibility (wxCommandEvent& event) override;
         void OnToggleHamDVReporting(wxCommandEvent& event) override;
         void OnMapStatus(wxCommandEvent& event) override;
-        void OnHamDVReportingUI(wxUpdateUIEvent& event);
         void OnChooseMode( wxCommandEvent& event ) override;
         void OnChooseModeUI( wxUpdateUIEvent& event ) override;
         void OnStateBarUI( wxUpdateUIEvent& event );
@@ -843,6 +842,11 @@ class MainFrame : public TopFrame
         std::vector<std::shared_ptr<IReporter>> liveReporters_() const;
         void stopReporting_();
         void startHamDVReporting_();
+        bool startReportingTo_(ConfigurationDataElement<bool>& site);
+        bool askWhoIsReporting_();
+        bool isReportingToFreeDV_() const;
+        void updateReportingButtons_();
+        void showCallsignListOrBox_();
         void stopHamDVReporting_();
         void openRigControllers_();
         void closeRigControllers_();

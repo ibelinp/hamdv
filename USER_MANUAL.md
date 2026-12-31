@@ -473,6 +473,10 @@ along with the reporting feature as a whole:
 * [FreeDV Reporter](https://qso.freedv.org/) -- also accessible via the Tools->FreeDV Reporter menu option.
 * [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using any of HamDV's modes. Off unless turned on.
 
+The quickest way to turn reporting on or off is the **FreeDV** and **HamDV** buttons in the main window's **Reporting** box.
+If reporting is off altogether, they turn it on for that site only, and ask for your callsign and grid square if need be.
+They change the same settings as Settings->Edit Settings->Reporting.
+
 HamDV gets reports in every mode except analog. PSK Reporter and FreeDV Reporter only get them for RADE V2. RADE V2 N4IP is RADE V2
 on the air, and is reported as that. FreeDV Reporter and HamDV are turned on and off separately: hiding from one doesn't hide you from the other.
 
@@ -513,8 +517,7 @@ Reporter users. Type a message and click **Send** to broadcast it, or **Clear** 
 the current message. With reporting to HamDV turned on, the same
 message is shown on the HamDV map (up to 100 characters).
 
-*Note: messages are only broadcast when reporting is enabled in Settings->Edit Settings->Reporting
-and the **Reporting** toggle button in the main window is on.*
+*Note: messages are only broadcast to the sites turned on in the main window's **Reporting** box.*
 
 Messages are not saved automatically. To save a message for later reuse, right-click the
 **Send** button to open a context menu with the following options:
@@ -978,6 +981,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 1. Enhancements:
     * RADE V2 is reported to the HamDV map too. **If you already have reporting to HamDV turned on, you now appear on that public map while using RADE V2.** Turn off "HamDV" in the Reporting box if you don't want that. FreeDV Reporter and PSK Reporter work as before.
+    * The FreeDV and HamDV buttons in the Reporting box now turn reporting on and off by themselves, with no need to go to Settings first.
 
 ## HamDV V3.1.7 December 2026
 

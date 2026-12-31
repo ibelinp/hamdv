@@ -727,6 +727,74 @@ def test_analog():
             quit_and_check_log(app)
 
 
+def test_reporting_buttons():
+    """The Reporting box's buttons turn reporting on and off by themselves,
+    without a visit to Settings."""
+    hamdv, freedv = "main.btnHamDVReporting", "main.btnReporterHidden"
+
+    def reporting(app):
+        config = app.state()["config"]["reporting"]
+        return tuple(config[x] for x in ("reportingEnabled", "freedvReporterEnabled", "pskReporterEnabled",
+                                         "hamdvReporterEnabled"))
+
+    def check_reporting(app, expected, what):
+        app.wait_until(lambda: reporting(app) == expected,
+                       description="%s: reporting, FreeDV, PSK Reporter, HamDV to be %r" % (what, expected))
+        app.wait_until(lambda: (label(app, freedv), label(app, hamdv)) ==
+                       tuple("Turn Off" if expected[0] and on else "Turn On" for on in (expected[1], expected[3])),
+                       description="%s: the buttons to say so" % what)
+
+    nowhere = dict(Reporting__PSKReporter__Enable=True, Reporting__FreeDV__Hostname=NOWHERE, Reporting__FreeDV__UseTls=False,
+                   Reporting__HamDV__Hostname=NOWHERE, Reporting__HamDV__UseTls=False)
+
+    # As installed: nobody to report as yet.
+    with freedvtest.start(settings=settings(**nowhere)) as app:
+        app.wait_for_window("main")
+        check_reporting(app, (False, True, True, False), "To begin with")
+        for button in (hamdv, freedv):
+            check_equal(app.get(button)["enabled"], True, button + " enabled")
+
+        app.click(hamdv)
+        app.wait_for_window("whoIsReporting")
+        check_equal(app.get("whoIsReporting.ok")["enabled"], False, "OK enabled with nothing filled in")
+        app.set_value("whoIsReporting.callsign", CALLSIGN)
+        app.set_value("whoIsReporting.gridSquare", "DM1")
+        check_equal(app.get("whoIsReporting.ok")["enabled"], False, "OK enabled with half a grid square")
+        app.click("whoIsReporting.cancel")
+        app.wait_for_window_closed("whoIsReporting")
+        check_reporting(app, (False, True, True, False), "Cancelled")
+
+        # Only the site asked for.
+        app.click(hamdv)
+        app.wait_for_window("whoIsReporting")
+        app.set_value("whoIsReporting.callsign", CALLSIGN)
+        app.set_value("whoIsReporting.gridSquare", "DM12")
+        app.click("whoIsReporting.ok")
+        app.wait_for_window_closed("whoIsReporting")
+        check_reporting(app, (True, False, False, True), "HamDV turned on")
+        app.click(freedv)
+        check_reporting(app, (True, True, False, True), "FreeDV turned on too")
+        app.click(hamdv)
+        check_reporting(app, (True, True, False, False), "HamDV turned off")
+        app.click(freedv)
+        check_reporting(app, (True, False, False, False), "FreeDV turned off")
+        app.click(freedv)
+        check_reporting(app, (True, True, False, False), "FreeDV turned on again")
+        quit_and_check_log(app)
+        saved = freedvtest.read_config(app.config_path)
+        check_equal([saved.get("/Reporting/" + x) for x in ("Enable", "Callsign", "GridSquare", "FreeDV/Enable",
+                                                              "PSKReporter/Enable", "HamDV/Enable")],
+                    ["1", CALLSIGN, "DM12", "1", "0", "0"], "Saved")
+
+    # Known already, so nothing's asked.
+    with freedvtest.start(settings=settings(Reporting__Callsign=CALLSIGN, Reporting__GridSquare="DM12",
+                                            **nowhere)) as app:
+        app.wait_for_window("main")
+        app.click(freedv)
+        check_reporting(app, (True, True, False, False), "FreeDV turned on")
+        quit_and_check_log(app)
+
+
 def test_play_file():
     """Tools > Play File - From Radio, which stands a file in for the radio."""
     start_item = "Tools/Start Play File - From Radio..."
@@ -3697,6 +3765,7 @@ SCENARIOS = {
     "receive": test_receive,
     "mode_heard": test_mode_heard,
     "analog": test_analog,
+    "reporting_buttons": test_reporting_buttons,
     "play_file": test_play_file,
     "voice_keyer": test_voice_keyer,
     "voice_keyer_reply": test_voice_keyer_reply,

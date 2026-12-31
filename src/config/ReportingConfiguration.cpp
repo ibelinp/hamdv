@@ -206,6 +206,12 @@ void ReportingConfiguration::load(wxConfigBase* config)
 
     load_(config, freedvReporterEnabled);
     load_(config, freedvReporterForcedOff);
+    if (freedvReporterForcedOff)
+    {
+        // The main window's button had a setting of its own until 3.1.8.
+        freedvReporterEnabled = false;
+        freedvReporterForcedOff = false;
+    }
     load_(config, freedvReporterHostname);
     load_(config, freedvReporterUseTls);
     load_(config, freedvReporterBandFilter);

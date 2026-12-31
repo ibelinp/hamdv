@@ -1317,7 +1317,7 @@ def test_turn_off():
             app.click(button)
             check_equal((label(app, button), app.get(button)["value"]), ("Turn On", True), "Button once turned off")
             app.wait_until(lambda: not listed(), timeout=15, description="FreeDV to leave the server's list")
-            check_equal(app.state()["config"]["reporting"]["freedvReporterForcedOff"], True, "Turned off")
+            check_equal(app.state()["config"]["reporting"]["freedvReporterEnabled"], False, "Reporting to FreeDV Reporter")
 
             app.click(button)
             check_equal((label(app, button), app.get(button)["value"]), ("Turn Off", False), "Button once back on")
