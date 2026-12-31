@@ -1,0 +1,94 @@
+# HamDV
+
+<p><a href="README.md"><img src="https://img.shields.io/badge/English-2b3240?style=for-the-badge" alt="English"></a>
+<a href="README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-2b3240?style=for-the-badge" alt="Español"></a>
+<a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-2b3240?style=for-the-badge" alt="Português"></a>
+<a href="README.fr.md"><img src="https://img.shields.io/badge/Fran%C3%A7ais-3d6fb4?style=for-the-badge" alt="Français"></a>
+<a href="README.ja.md"><img src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-2b3240?style=for-the-badge" alt="日本語"></a></p>
+
+Voix numérique pour la radio HF, sous Windows, macOS et Linux.
+
+**Le but de HamDV est de mettre rapidement les nouveaux codecs vocaux et autoencodeurs radio à la disposition des radioamateurs,
+sans devoir attendre que d'autres logiciels les intègrent.** Dès qu'un nouveau mode est prêt, il est ajouté ici, et vous pouvez
+l'utiliser sur l'air avec l'émetteur-récepteur et la carte son que vous avez déjà.
+
+HamDV est dérivé de [FreeDV GUI](https://github.com/freedv/freedv-gui). Il en conserve le contrôle de l'émetteur-récepteur, le PTT
+et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur pour passer de l'un à l'autre.
+
+<img src="contrib/hamdv-window.jpg" width="760" alt="HamDV en réception de NORA V1">
+
+> [!NOTE]
+> Nouveau dans la version 3.1.6 : NORA V1. Vos retours d'essais sur l'air sont les bienvenus.
+> Dites-nous ce qui marche et ce qui ne marche pas dans les [Issues](https://github.com/ibelinp/hamdv/issues). Vous pouvez écrire en français.
+
+## Modes
+
+<img src="contrib/modes.fr.jpg" width="600" alt="Largeur de chaque mode : PACE V1 600 Hz, NORA V2 800 Hz, RADE V2 820 Hz, NORA V1 1,4 kHz, MONDRIAN 2,3 kHz">
+
+| Mode | Largeur | Plage audio | Idéal pour | Affiché sur |
+|---|---|---|---|---|
+| **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 800 Hz | 1100 à 1900 Hz | les signaux faibles, peu de place | carte HamDV |
+| **[NORA V1](https://github.com/ibelinp/nora-vocoder/blob/main/V1.md)** | 1,4 kHz | 800 à 2200 Hz | un son légèrement meilleur que V2, avec de la place | carte HamDV |
+| **[PACE V1](https://github.com/ibelinp/pace-vocoder)** | 600 Hz | 1200 à 1800 Hz | les signaux les plus faibles, le moins de place | carte HamDV |
+| **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2,3 kHz | 350 à 2650 Hz | un meilleur son, avec de la place et un bon signal | carte HamDV |
+| **RADE V2** | 820 Hz | 1060 à 1880 Hz | parler avec les stations FreeDV | FreeDV Reporter |
+| **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060 à 1880 Hz | la même chose, reçu avec le récepteur neuronal de N4IP | FreeDV Reporter, comme RADE V2 |
+
+### Quel mode choisir ?
+
+Voici ce que rapportent de nombreux opérateurs après leurs essais sur l'air :
+
+- **NORA V2** offre le meilleur équilibre entre qualité de la voix, tenue face au fading et largeur de bande. Commencez par lui.
+- **NORA V1** a un son légèrement meilleur et prend plus de place.
+- **MONDRIAN** est le fleuron pour la qualité de la voix, mais demande de meilleurs signaux.
+- **PACE V1** est très bon pour les signaux faibles quand il y a peu de fading sélectif.
+- **RADE V2** est le mode commun, partagé avec les stations FreeDV.
+- **RADE V2 N4IP** rend RADE V2 plus naturel et utilisable à des SNR plus bas, grâce au récepteur neuronal de N4IP. Ce que vous émettez est identique dans les deux cas.
+
+Les deux stations doivent utiliser le même mode : les modes ne sont pas compatibles entre eux, y compris NORA V1 et NORA V2. Seule exception,
+les deux entrées RADE V2 : elles émettent le même signal, et seule change la façon dont vous recevez les autres. NORA V2, NORA V1, PACE V1 et MONDRIAN
+envoient aussi votre indicatif et votre locator avec votre voix.
+
+Escher n'est pas encore dans le logiciel.
+
+## Cartes : qui apparaît où
+
+> [!IMPORTANT]
+> Pour le moment, le site de HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), n'accepte que les rapports de **NORA, MONDRIAN, Escher
+> et PACE**. Les modes de FreeDV, dont RADE V2, n'y sont pas affichés : leur place est sur
+> [FreeDV Reporter](https://qso.freedv.org).
+
+Le logiciel choisit le bon site selon le mode utilisé. L'envoi de rapports à la carte HamDV est désactivé tant que vous ne l'activez pas dans
+*Settings > Edit Settings > Reporting*, à côté de l'option FreeDV Reporter. Tant qu'il est activé, votre indicatif, votre locator,
+votre fréquence, votre mode et votre message d'état sont publics.
+
+## Téléchargement
+
+**[Télécharger la dernière version](https://github.com/ibelinp/hamdv/releases/latest)** pour Windows ou Mac :
+
+- **Windows** (le fichier `.exe`) : pour les PC à processeur Intel ou AMD. Le programme d'installation n'est pas signé, Windows peut donc afficher un avertissement : cliquez sur *Informations complémentaires*, puis sur *Exécuter quand même*.
+- **Mac** (le fichier `.dmg`) : pour Apple Silicon et Intel, avec macOS 11 ou plus récent. Ouvrez-le et faites glisser HamDV dans Applications.
+
+Il n'y a pas encore de téléchargement pour Linux, mais vous pouvez [le compiler vous-même](BUILDING.md) (en anglais).
+
+HamDV peut être installé à côté de FreeDV. Il a ses propres réglages : configurez donc vos cartes son et votre émetteur-récepteur au premier
+démarrage. Pour reprendre ceux de FreeDV, exportez-les dans FreeDV avec *Settings > Export Configuration*, puis ouvrez ce
+fichier dans HamDV avec *Settings > Use Configuration*.
+
+## En savoir plus (en anglais)
+
+  * [Manuel de l'utilisateur](USER_MANUAL.md)
+  * [Compiler HamDV](BUILDING.md)
+  * [Ajouter un mode vocal](src/vocoders/README.md)
+
+## Crédits et licence
+
+HamDV est réalisé par Pieter Ibelings (N4IP). Il est basé sur FreeDV GUI, créé par David Witten KD0EAG et David Rowe VK5DGR
+et maintenu par Mooneer Salem K6AQ et David Rowe VK5DGR. Le projet FreeDV ne développe pas HamDV et n'en assure pas l'assistance : merci de signaler
+les problèmes [ici](https://github.com/ibelinp/hamdv/issues), et non auprès de lui.
+
+Le code de FreeDV GUI est sous licence LGPL 2.1 : voir [COPYING](COPYING). NORA V2, NORA V1, PACE V1 et MONDRIAN sont sous licence MIT, et le
+récepteur RADE V2 N4IP, qui contient des parties de RADE par David Rowe et Peter B Marks, est sous licence BSD à 2 clauses : voir
+le fichier `LICENSE` dans le dossier de chacun, sous [src/vocoders](src/vocoders).
+
+*Cette page est une traduction. En cas de différence, la [version anglaise](README.md) fait foi.*

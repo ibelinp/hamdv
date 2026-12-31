@@ -1,5 +1,11 @@
 # HamDV
 
+<p><a href="README.md"><img src="https://img.shields.io/badge/English-3d6fb4?style=for-the-badge" alt="English"></a>
+<a href="README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-2b3240?style=for-the-badge" alt="Español"></a>
+<a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-2b3240?style=for-the-badge" alt="Português"></a>
+<a href="README.fr.md"><img src="https://img.shields.io/badge/Fran%C3%A7ais-2b3240?style=for-the-badge" alt="Français"></a>
+<a href="README.ja.md"><img src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-2b3240?style=for-the-badge" alt="日本語"></a></p>
+
 Digital voice for HF radio, on Windows, macOS and Linux.
 
 **The goal of HamDV is to get new voice codecs and radio autoencoders to the amateur radio community quickly,
@@ -9,24 +15,37 @@ put it on the air with the radio and sound card you already use.
 HamDV is a fork of [FreeDV GUI](https://github.com/freedv/freedv-gui). It keeps FreeDV's radio control, push-to-talk
 and sound card handling, and adds more modes and a selector to switch between them.
 
-![HamDV receiving NR6Q on 40 metres with RADE V2 N4IP](contrib/hamdv.png)
+<img src="contrib/hamdv-window.jpg" width="760" alt="HamDV receiving NORA V1">
 
 > [!NOTE]
-> HamDV is new. Version 3.1 adds PACE V1, so reports about it from the air are very welcome.
+> New in 3.1.6: NORA V1. Reports from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes
 
-| Mode | Audio range | Good for | Reported to |
-|---|---|---|---|
-| **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 1100 to 1900 Hz | weak signals, narrow space | HamDV map |
-| **[NORA V1](https://github.com/ibelinp/nora-vocoder/blob/main/V1.md)** | 800 to 2200 Hz | talking to stations that only have NORA V1 | HamDV map |
-| **[PACE V1](https://github.com/ibelinp/pace-vocoder)** | 1200 to 1800 Hz | the weakest signals, the narrowest space | HamDV map |
-| **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
-| **RADE V2** | set by FreeDV | talking to FreeDV stations | FreeDV Reporter |
-| **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | set by FreeDV | the same, received with N4IP's neural receiver | FreeDV Reporter, as RADE V2 |
+<img src="contrib/modes.jpg" width="600" alt="How wide each mode is: PACE V1 600 Hz, NORA V2 800 Hz, RADE V2 820 Hz, NORA V1 1.4 kHz, MONDRIAN 2.3 kHz">
 
-Both stations must use the same mode: the modes can't talk to each other. The two RADE V2 entries are the exception:
+| Mode | Width | Audio range | Good for | Reported to |
+|---|---|---|---|---|
+| **[NORA V2](https://github.com/ibelinp/nora-vocoder)** | 800 Hz | 1100 to 1900 Hz | weak signals, narrow space | HamDV map |
+| **[NORA V1](https://github.com/ibelinp/nora-vocoder/blob/main/V1.md)** | 1.4 kHz | 800 to 2200 Hz | slightly better sound than V2, when there's room | HamDV map |
+| **[PACE V1](https://github.com/ibelinp/pace-vocoder)** | 600 Hz | 1200 to 1800 Hz | the weakest signals, the narrowest space | HamDV map |
+| **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2.3 kHz | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
+| **RADE V2** | 820 Hz | 1060 to 1880 Hz | talking to FreeDV stations | FreeDV Reporter |
+| **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060 to 1880 Hz | the same, received with N4IP's neural receiver | FreeDV Reporter, as RADE V2 |
+
+### Which mode should I use?
+
+This is what many operators report from the air:
+
+- **NORA V2** is the best balance of voice quality, performance in fading and bandwidth. Start here.
+- **NORA V1** sounds slightly better, and takes more room.
+- **MONDRIAN** is the flagship for voice quality, but needs better signals.
+- **PACE V1** is very good for weak signals when there's little selective fading.
+- **RADE V2** is the common mode, shared with FreeDV stations.
+- **RADE V2 N4IP** makes RADE V2 sound more natural and work at lower SNRs, with N4IP's neural receiver. What you transmit is the same for both.
+
+Both stations must use the same mode: the modes can't talk to each other, and that includes NORA V1 and NORA V2. The two RADE V2 entries are the exception:
 they send the same signal and only differ in how you hear others. NORA V2, NORA V1, PACE V1 and MONDRIAN also send your
 callsign and grid square along with your voice.
 
