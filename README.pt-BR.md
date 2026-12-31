@@ -18,7 +18,7 @@ e o uso das placas de som, e acrescenta mais modos e um seletor para alternar en
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recebendo NORA V1">
 
 > [!NOTE]
-> Novidade na 3.1.6: NORA V1. Relatos de uso no ar são muito bem-vindos.
+> Novidade na 3.1.7: mostra qual modo está sendo ouvido, seja qual for o modo em uso. Relatos de uso no ar são muito bem-vindos.
 > Conte o que funciona e o que não funciona em [Issues](https://github.com/ibelinp/hamdv/issues). Você pode escrever em português.
 
 ## Modos
@@ -64,12 +64,11 @@ frequência, modo e mensagem de status são públicos.
 
 ## Download
 
-**[Baixe a versão mais recente](https://github.com/ibelinp/hamdv/releases/latest)** para Windows ou Mac:
+**[Baixe a versão mais recente](https://github.com/ibelinp/hamdv/releases/latest)** para Windows, Mac ou Linux:
 
 - **Windows** (o arquivo `.exe`): para PCs com processador Intel ou AMD. O instalador não é assinado, então o Windows pode mostrar um aviso: clique em *Mais informações* e depois em *Executar assim mesmo*.
 - **Mac** (o arquivo `.dmg`): para Apple Silicon e Intel, com macOS 11 ou mais recente. Abra-o e arraste o HamDV para Aplicativos.
-
-Para Linux ainda não há download, mas você pode [compilar por conta própria](BUILDING.md) (em inglês).
+- **Linux** (o arquivo `.AppImage`): `x86_64` para Intel ou AMD, `aarch64` para ARM de 64 bits. Dê permissão de execução com `chmod +x HamDV-*.AppImage` e abra-o. Você também pode [compilar por conta própria](BUILDING.md) (em inglês).
 
 O HamDV pode ser instalado junto com o FreeDV. Ele tem suas próprias configurações, então ajuste as placas de som e o rádio na primeira vez
 que abrir o programa. Para aproveitar as do FreeDV, exporte-as lá com *Settings > Export Configuration* e abra esse

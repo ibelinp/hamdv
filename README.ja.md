@@ -18,7 +18,7 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 <img src="contrib/hamdv-window.jpg" width="760" alt="NORA V1を受信中のHamDV">
 
 > [!NOTE]
-> 3.1.6の新機能：NORA V1を追加しました。運用レポートをお待ちしています。
+> 3.1.7の新機能：使用中のモードに関係なく、聞こえている信号のモードを表示します。運用レポートをお待ちしています。
 > 動作状況や不具合は[Issues](https://github.com/ibelinp/hamdv/issues)へお寄せください。日本語でもかまいません。
 
 ## モード
@@ -63,12 +63,11 @@ Escherにはまだ対応していません。
 
 ## ダウンロード
 
-**[最新版をダウンロード](https://github.com/ibelinp/hamdv/releases/latest)**（Windows / Mac）
+**[最新版をダウンロード](https://github.com/ibelinp/hamdv/releases/latest)**（Windows / Mac / Linux）
 
 - **Windows**（`.exe`）：IntelまたはAMDのプロセッサーを搭載したPC用です。インストーラーは署名されていないため、Windowsの警告が表示されることがあります。その場合は「詳細情報」をクリックし、「実行」を選んでください。
 - **Mac**（`.dmg`）：AppleシリコンとIntelの両方に対応し、macOS 11以降で動作します。ファイルを開き、HamDVを「アプリケーション」にドラッグしてください。
-
-Linux用のダウンロードはまだありませんが、[ご自身でビルド](BUILDING.md)できます（英語）。
+- **Linux**（`.AppImage`）：IntelまたはAMDは`x86_64`、64ビットARMは`aarch64`です。`chmod +x HamDV-*.AppImage`で実行を許可してから開いてください。[ご自身でビルド](BUILDING.md)することもできます（英語）。
 
 HamDVはFreeDVと同じPCにインストールできます。設定は別々に保存されるので、初回起動時にサウンドカードと無線機を設定してください。
 FreeDVの設定を使うには、FreeDVの*Settings > Export Configuration*で書き出し、そのファイルをHamDVの*Settings > Use Configuration*で開きます。

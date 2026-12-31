@@ -18,7 +18,7 @@ et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur po
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV en réception de NORA V1">
 
 > [!NOTE]
-> Nouveau dans la version 3.1.6 : NORA V1. Vos retours d'essais sur l'air sont les bienvenus.
+> Nouveau dans la version 3.1.7 : HamDV affiche le mode entendu, quel que soit le mode choisi. Vos retours d'essais sur l'air sont les bienvenus.
 > Dites-nous ce qui marche et ce qui ne marche pas dans les [Issues](https://github.com/ibelinp/hamdv/issues). Vous pouvez écrire en français.
 
 ## Modes
@@ -64,12 +64,11 @@ votre fréquence, votre mode et votre message d'état sont publics.
 
 ## Téléchargement
 
-**[Télécharger la dernière version](https://github.com/ibelinp/hamdv/releases/latest)** pour Windows ou Mac :
+**[Télécharger la dernière version](https://github.com/ibelinp/hamdv/releases/latest)** pour Windows, Mac ou Linux :
 
 - **Windows** (le fichier `.exe`) : pour les PC à processeur Intel ou AMD. Le programme d'installation n'est pas signé, Windows peut donc afficher un avertissement : cliquez sur *Informations complémentaires*, puis sur *Exécuter quand même*.
 - **Mac** (le fichier `.dmg`) : pour Apple Silicon et Intel, avec macOS 11 ou plus récent. Ouvrez-le et faites glisser HamDV dans Applications.
-
-Il n'y a pas encore de téléchargement pour Linux, mais vous pouvez [le compiler vous-même](BUILDING.md) (en anglais).
+- **Linux** (le fichier `.AppImage`) : `x86_64` pour Intel ou AMD, `aarch64` pour ARM 64 bits. Rendez-le exécutable avec `chmod +x HamDV-*.AppImage`, puis ouvrez-le. Vous pouvez aussi [le compiler vous-même](BUILDING.md) (en anglais).
 
 HamDV peut être installé à côté de FreeDV. Il a ses propres réglages : configurez donc vos cartes son et votre émetteur-récepteur au premier
 démarrage. Pour reprendre ceux de FreeDV, exportez-les dans FreeDV avec *Settings > Export Configuration*, puis ouvrez ce
