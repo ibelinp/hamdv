@@ -587,6 +587,21 @@ repeating yourself.  The numbers above are on channels without fading
 is a few dB higher. The Fading column shows how robust the mode is to
 HF Fading channels, higher is more robust.
 
+## Which Mode Is Heard
+
+While listening, HamDV shows which digital voice mode is on the air next to "Listening", even if it isn't the
+one in use: "Hearing MONDRIAN", for example. That mode's button gets a colored edge as well. *Switch* changes to
+it; HamDV never changes the mode by itself. For 30 seconds after the station stops, it shows how long ago it was heard.
+
+* **Score** is how sure it is of the mode: 8 is just enough, and 20 is beyond doubt.
+* **Offset** is how far the station is above (+) or below (-) its place, in Hz. With "~" in front it's less certain.
+  In narrow windows, these two are left out.
+* RADE V1 is recognized too, but HamDV can't receive it.
+* RADE V2 and RADE V2 N4IP are the same signal. *Switch* chooses the one you used last.
+
+It needs a few seconds of signal, and weak signals may not be recognized. *Detect mode*, on the right of the same
+line, turns it off and on. It doesn't work in analog mode or while transmitting.
+
 ## FreeDV RADEV2
 
 RADE is a new mode with state-of-the-art performance, it is a contraction of Radio AutoencoDEr so-named because the modulation encoding uses a Machine-Learning method where the modulation and demodulation are achieved by training on a large number of speech samples over a modelled radio channel with typical propagation disturbances in phase and amplitude as found in HF radio. The speech is synthesised using the FARGAN neural vocoder (Frame-wise Auto-Regressive GAN) where GAN is a Generative Adversarial Network).
@@ -958,6 +973,13 @@ FEC | Forward Error Correction - extra bits to we send to protect the speech cod
 LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
+
+## HamDV V3.1.7 December 2026
+
+1. Enhancements:
+    * Show which digital voice mode is heard, whatever mode is in use, with a button to switch to it. "Detect mode" turns it off.
+2. Build system:
+    * Linux: Build wxWidgets from source where the system's is older than 3.1.6 (Ubuntu 22.04).
 
 ## HamDV V3.1.6 December 2026
 
