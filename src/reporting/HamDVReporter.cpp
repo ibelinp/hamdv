@@ -23,6 +23,9 @@
 #include <cstdlib>
 #include <utility>
 
+// Windows' own headers define a few of the names in LibreSSL's, which is what
+// it would warn about (an error here). Nothing here uses either's.
+#define LIBRESSL_DISABLE_OVERRIDE_WINCRYPT_DEFINES_WARNING
 #include "SocketIoClient.h"
 #include "logging/ulog.h"
 #include "os/os_interface.h"
