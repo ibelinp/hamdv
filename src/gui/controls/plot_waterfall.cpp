@@ -710,6 +710,11 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
         int left = std::clamp(x - text_w / 2, chart.x, std::max(chart.x, chart.x + chart.width - text_w));
         ctx->DrawText(label, left, PLOT_BORDER + YBOTTOM_OFFSET / 2 - text_h + 1);
     }
+    // Its name, just before the first. (The frequencies' end at 2.5k, so there's room.)
+    int name_w, name_h;
+    wxString name = _("SNR");
+    GetTextExtent(name, &name_w, &name_h);
+    ctx->DrawText(name, chart.x - name_w - FromDIP(6), PLOT_BORDER + YBOTTOM_OFFSET / 2 - name_h + 1);
 
     // Y axis labels
     for (const auto& label : timeLabels_)
