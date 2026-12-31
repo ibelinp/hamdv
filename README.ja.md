@@ -18,7 +18,7 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 <img src="contrib/hamdv-window.jpg" width="760" alt="NORA V1を受信中のHamDV">
 
 > [!NOTE]
-> 3.1.7の新機能：使用中のモードに関係なく、聞こえている信号のモードを表示します。運用レポートをお待ちしています。
+> 3.1.8の新機能：メイン画面のボタンでレポート送信をオン・オフできます。RADE V2もHamDVマップに表示されます。運用レポートをお待ちしています。
 > 動作状況や不具合は[Issues](https://github.com/ibelinp/hamdv/issues)へお寄せください。日本語でもかまいません。
 
 ## モード
@@ -54,12 +54,12 @@ Escherにはまだ対応していません。
 ## レポート：どの局がどこに表示されるか
 
 > [!IMPORTANT]
-> HamDVのサイト[hamdv.rfcake.com](https://hamdv.rfcake.com)が現在受け付けているのは、**NORA、MONDRIAN、Escher、PACEのみ**です。
-> RADE V2を含むFreeDVのモードは表示されません。これらは[FreeDV Reporter](https://qso.freedv.org)に表示されます。
+> HamDVのサイト[hamdv.rfcake.com](https://hamdv.rfcake.com)には、**RADE V2を含む、このアプリのすべてのモード**の局が表示されます。
+> [FreeDV Reporter](https://qso.freedv.org)に表示されるのはRADE V2だけです。それぞれ別のスイッチがあり、両方使うこともできます。
 
-使用中のモードに合わせて、送信先のサイトは自動的に選ばれます。HamDVマップへのレポートは初期状態ではオフです。
-*Settings > Edit Settings > Reporting*の、FreeDV Reporterのスイッチの隣でオンにできます。オンの間は、コールサイン、グリッドロケーター、
-周波数、モード、ステータスメッセージが公開されます。
+HamDVマップへのレポートは初期状態ではオフです。*Settings > Edit Settings > Reporting*の、FreeDV Reporterのスイッチの隣でオンにできます。
+オンの間は、コールサイン、グリッドロケーター、周波数、モード、ステータスメッセージが公開されます。
+すでにオンにしている場合は、RADE V2の使用中もこのマップに表示されるようになります。
 
 ## ダウンロード
 

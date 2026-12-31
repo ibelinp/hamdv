@@ -18,7 +18,7 @@ e o uso das placas de som, e acrescenta mais modos e um seletor para alternar en
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recebendo NORA V1">
 
 > [!NOTE]
-> Novidade na 3.1.7: mostra qual modo está sendo ouvido, seja qual for o modo em uso. Relatos de uso no ar são muito bem-vindos.
+> Novidade na 3.1.8: ligue e desligue o envio de relatórios pelos botões da janela principal, e RADE V2 no mapa do HamDV. Relatos de uso no ar são muito bem-vindos.
 > Conte o que funciona e o que não funciona em [Issues](https://github.com/ibelinp/hamdv/issues). Você pode escrever em português.
 
 ## Modos
@@ -54,13 +54,12 @@ O Escher ainda não está no programa.
 ## Mapas: quem aparece onde
 
 > [!IMPORTANT]
-> O site do HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), por enquanto só aceita reportes de **NORA, MONDRIAN, Escher
-> e PACE**. Os modos do FreeDV, incluindo o RADE V2, não são mostrados lá: o lugar deles é o
-> [FreeDV Reporter](https://qso.freedv.org).
+> O site do HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), mostra as estações em **todos os modos do programa, incluindo o RADE V2**.
+> O [FreeDV Reporter](https://qso.freedv.org) mostra apenas o RADE V2. Cada um tem sua própria opção, e você pode usar os dois.
 
-O programa escolhe o site certo conforme o modo em uso. O envio de reportes para o mapa do HamDV fica desligado até você ligá-lo em
-*Settings > Edit Settings > Reporting*, ao lado da opção do FreeDV Reporter. Enquanto estiver ligado, seu indicativo, grid locator,
-frequência, modo e mensagem de status são públicos.
+O envio de reportes para o mapa do HamDV fica desligado até você ligá-lo em *Settings > Edit Settings > Reporting*, ao lado da
+opção do FreeDV Reporter. Enquanto estiver ligado, seu indicativo, grid locator, frequência, modo e mensagem de status são
+públicos. Se você já o tinha ligado, agora também aparece nesse mapa ao usar o RADE V2.
 
 ## Download
 

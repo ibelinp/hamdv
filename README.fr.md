@@ -18,7 +18,7 @@ et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur po
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV en réception de NORA V1">
 
 > [!NOTE]
-> Nouveau dans la version 3.1.7 : HamDV affiche le mode entendu, quel que soit le mode choisi. Vos retours d'essais sur l'air sont les bienvenus.
+> Nouveau dans la version 3.1.8 : les boutons de la fenêtre principale activent et désactivent le signalement de votre station, et RADE V2 apparaît sur la carte HamDV. Vos retours d'essais sur l'air sont les bienvenus.
 > Dites-nous ce qui marche et ce qui ne marche pas dans les [Issues](https://github.com/ibelinp/hamdv/issues). Vous pouvez écrire en français.
 
 ## Modes
@@ -54,13 +54,12 @@ Escher n'est pas encore dans le logiciel.
 ## Cartes : qui apparaît où
 
 > [!IMPORTANT]
-> Pour le moment, le site de HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), n'accepte que les rapports de **NORA, MONDRIAN, Escher
-> et PACE**. Les modes de FreeDV, dont RADE V2, n'y sont pas affichés : leur place est sur
-> [FreeDV Reporter](https://qso.freedv.org).
+> Le site de HamDV, [hamdv.rfcake.com](https://hamdv.rfcake.com), affiche les stations dans **tous les modes du logiciel, y compris RADE V2**.
+> [FreeDV Reporter](https://qso.freedv.org) n'affiche que RADE V2. Chacun a sa propre option, et vous pouvez utiliser les deux.
 
-Le logiciel choisit le bon site selon le mode utilisé. L'envoi de rapports à la carte HamDV est désactivé tant que vous ne l'activez pas dans
-*Settings > Edit Settings > Reporting*, à côté de l'option FreeDV Reporter. Tant qu'il est activé, votre indicatif, votre locator,
-votre fréquence, votre mode et votre message d'état sont publics.
+L'envoi de rapports à la carte HamDV est désactivé tant que vous ne l'activez pas dans *Settings > Edit Settings > Reporting*,
+à côté de l'option FreeDV Reporter. Tant qu'il est activé, votre indicatif, votre locator, votre fréquence, votre mode et votre
+message d'état sont publics. Si vous l'aviez déjà activé, vous apparaissez maintenant aussi sur cette carte en RADE V2.
 
 ## Téléchargement
 

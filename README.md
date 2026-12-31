@@ -18,7 +18,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV receiving NORA V1">
 
 > [!NOTE]
-> New in 3.1.7: see which mode is on the air, whatever mode you're in. Reports from the air are very welcome.
+> New in 3.1.8: turn reporting on and off with the buttons in the main window, and RADE V2 on the HamDV map. Reports from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes
@@ -54,13 +54,12 @@ Escher is not in the app yet.
 ## Reporting: who shows up where
 
 > [!IMPORTANT]
-> The HamDV site, [hamdv.rfcake.com](https://hamdv.rfcake.com), currently takes reports for **NORA, MONDRIAN, Escher
-> and PACE only**. FreeDV modes, RADE V2 included, are not shown there: they belong on
-> [FreeDV Reporter](https://qso.freedv.org).
+> The HamDV site, [hamdv.rfcake.com](https://hamdv.rfcake.com), shows stations using **every mode in the app, RADE V2 included**.
+> [FreeDV Reporter](https://qso.freedv.org) shows RADE V2 only. Each has its own switch, and you can use both.
 
-The app picks the right site from the mode you're using. Reporting to the HamDV map is off until you turn it on, in
-*Settings > Edit Settings > Reporting*, next to the FreeDV Reporter switch. While it's on, your callsign, grid square,
-frequency, mode and status message are public.
+Reporting to the HamDV map is off until you turn it on, in *Settings > Edit Settings > Reporting*, next to the FreeDV
+Reporter switch. While it's on, your callsign, grid square, frequency, mode and status message are public. If you already
+had it on, you're now on that map while using RADE V2 too.
 
 ## Getting it
 
