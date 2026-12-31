@@ -884,7 +884,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(micSpeakerLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Reporting quick options: FreeDV Reporter's for FreeDV's own mode, and
-    // the HamDV map's for the others.
+    // the HamDV map's for all of them.
     wxStaticBox* reportingBox = new CardBox(m_panel, _("Reporting"));
     wxStaticBoxSizer* reportingSizer = new wxStaticBoxSizer(reportingBox, wxVERTICAL);
     constexpr int REPORTING_WIDTH_DIP = 72;
@@ -903,11 +903,22 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     };
     m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
     wxButton* openHamDVSite = new FlatButton(reportingBox, _("Open"), wxBU_EXACTFIT);
-    openHamDVSite->SetToolTip(_("Opens hamdv.rfcake.com, the map of stations using NORA, PACE and MONDRIAN, in your web browser."));
+    openHamDVSite->SetToolTip(_("Opens hamdv.rfcake.com, the map of stations using HamDV's modes, in your web browser."));
     openHamDVSite->SetMinSize(wxSize(openHamDVSite->GetTextExtent(openHamDVSite->GetLabelText()).x + FromDIP(12), -1));
     openHamDVSite->SetName("main.btnOpenHamDVSite");
     openHamDVSite->Bind(wxEVT_BUTTON, [](wxCommandEvent&) { LaunchBrowser("https://hamdv.rfcake.com/"); });
-    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA, PACE or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."), openHamDVSite);
+    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map, in every mode, RADE included. Reporting has to be enabled in Tools->Settings->Reporting."), openHamDVSite);
+    wxBoxSizer* mapStatusRow = new wxBoxSizer(wxHORIZONTAL);
+    wxStaticText* mapStatusName = new wxStaticText(reportingBox, wxID_ANY, _("On the map"));
+    mapStatusName->SetForegroundColour(DarkTheme::text());
+    mapStatusRow->Add(mapStatusName, 1, centred);
+    m_mapStatusButton = new FlatButton(reportingBox, wxT("TRX"));
+    m_mapStatusButton->SetToolTip(_("Shows on the HamDV map if you would like a call (CQ), would like to join the conversation (BK) or are only listening (RX). It does not transmit."));
+    m_mapStatusButton->SetMinSize(FromDIP(wxSize(REPORTING_WIDTH_DIP, -1)));
+    m_mapStatusButton->SetName("main.btnMapStatus");
+    m_mapStatusButton->Disable();
+    mapStatusRow->Add(m_mapStatusButton, 0, centred);
+    reportingSizer->Add(mapStatusRow, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
     rightSizer->Add(reportingSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // What the spectrum shows
@@ -1009,6 +1020,14 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     m_btnCenterRx = new FlatButton(m_panel, _("C&enter RX"));
     addAction(m_btnCenterRx, wxEmptyString, ACTION_WIDTH_DIP);
+
+    // Who'd like to join the conversation, according to the HamDV map.
+    m_textWouldLikeToJoin = new wxStaticText(m_panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+                                             static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_textWouldLikeToJoin->SetFont(normalFont.Bold());
+    m_textWouldLikeToJoin->SetForegroundColour(wxColour(0x7f, 0xe3, 0xff));
+    m_textWouldLikeToJoin->SetName("main.textWouldLikeToJoin");
+    actionSizer->Add(m_textWouldLikeToJoin, 1, centred | static_cast<int>(wxRIGHT), gap);
 
     rootSizer->Add(actionSizer, 0, expanded | static_cast<int>(wxLEFT) | static_cast<int>(wxBOTTOM), gap);
     
@@ -1217,6 +1236,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     m_reporterHidden->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnToggleReporterVisibility), NULL, this);
     m_hamdvReporting->Bind(wxEVT_TOGGLEBUTTON, &TopFrame::OnToggleHamDVReporting, this);
+    m_mapStatusButton->Bind(wxEVT_BUTTON, &TopFrame::OnMapStatus, this);
 
     m_btnTogTune->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnTune), NULL, this);
 }

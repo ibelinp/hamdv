@@ -156,6 +156,8 @@ class TopFrame : public wxFrame
 
         wxToggleButton *m_reporterHidden;
         wxToggleButton *m_hamdvReporting;
+        wxButton *m_mapStatusButton;
+        wxStaticText *m_textWouldLikeToJoin;
         wxCheckBox *m_ckboxSpectrumAuto;
         wxButton *m_btnSpectrumAdjust;
         wxSlider *m_sliderSpectrumLevel;
@@ -272,6 +274,7 @@ class TopFrame : public wxFrame
 
         virtual void OnToggleReporterVisibility (wxCommandEvent& event) { event.Skip(); }
         virtual void OnToggleHamDVReporting (wxCommandEvent& event) { event.Skip(); }
+        virtual void OnMapStatus (wxCommandEvent& event) { event.Skip(); }
         
         virtual void OnTogBtnTune(wxCommandEvent& event) { event.Skip(); }
 

@@ -2686,14 +2686,20 @@ void MainFrame::OnToggleReporterVisibility (wxCommandEvent&)
     wxGetApp().appConfiguration.reportingConfiguration.freedvReporterForcedOff = m_reporterHidden->GetValue();
 }
 
-// The same setting as "Report to HamDV" in Settings, applied the same way.
+// The same setting as "Report to HamDV" in Settings. FreeDV Reporter doesn't
+// notice.
 void MainFrame::OnToggleHamDVReporting(wxCommandEvent&)
 {
     wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled = m_hamdvReporting->GetValue();
     wxGetApp().appConfiguration.save(pConfig);
-    if (!usesFreeDVReporter_()) // (or it's not reported to now anyway)
+    if (onOffInProgress_ || applyingSettings_)
     {
         onSettingsChanged_(ConfigChange::RESTARTS_REPORTING);
+    }
+    else if (m_RxRunning.load(std::memory_order_acquire))
+    {
+        stopHamDVReporting_();
+        startHamDVReporting_();
     }
 }
 
@@ -2711,6 +2717,96 @@ void MainFrame::OnHamDVReportingUI(wxUpdateUIEvent& event)
         m_hamdvReporting->SetLabel(label);
     }
     event.Enable(wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled);
+}
+
+// It never transmits; it only says something on the map.
+void MainFrame::OnMapStatus(wxCommandEvent&)
+{
+    mapStatus_.click(std::chrono::steady_clock::now());
+    updateMapStatus_();
+}
+
+static const wxColour JOIN_COLOUR(0x7f, 0xe3, 0xff); // as on the map
+
+// Several times a second while running, and whenever the window's updated.
+void MainFrame::updateMapStatus_()
+{
+    auto now = std::chrono::steady_clock::now();
+    auto& reporter = wxGetApp().m_hamdvReporterObject;
+
+    MapStatus::Station station;
+    station.mode = g_analog.load(std::memory_order_relaxed) ? "ANALOG" : freedvInterface.getCurrentModeStr();
+    station.frequencyHz = (int64_t)wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency.get();
+    station.isTransmitting = g_tx.load(std::memory_order_acquire);
+    // (While settings are applied, the modem's briefly stopped.)
+    station.isConnected = (m_RxRunning.load(std::memory_order_acquire) || applyingSettings_) &&
+        wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled &&
+        wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled;
+    if (auto toSend = mapStatus_.update(now, station); toSend && reporter)
+    {
+        reporter->setStatus(MapStatus::name(*toSend));
+    }
+
+    wxString label = wxT("TRX");
+    wxColour background = DarkTheme::button();
+    wxColour text = DarkTheme::text();
+    if (mapStatus_.kind() == MapStatus::Kind::CQ)
+    {
+        label = wxString::Format("CQ %d", mapStatus_.minutesLeft(now));
+        background = DarkTheme::warningText();
+        text = DarkTheme::window();
+    }
+    else if (mapStatus_.kind() == MapStatus::Kind::BK)
+    {
+        label = wxString::Format("BK %d", mapStatus_.minutesLeft(now));
+        background = JOIN_COLOUR;
+        text = DarkTheme::window();
+    }
+    else if (mapStatus_.kind() == MapStatus::Kind::RX)
+    {
+        label = wxT("RX");
+        background = DarkTheme::card(); // (only its outline shows)
+    }
+    if (label != m_mapStatusButton->GetLabel()) m_mapStatusButton->SetLabel(label);
+    if (background != m_mapStatusButton->GetBackgroundColour())
+    {
+        m_mapStatusButton->SetBackgroundColour(background);
+        m_mapStatusButton->SetForegroundColour(text);
+        m_mapStatusButton->Refresh();
+    }
+    bool isActive = station.isConnected && reporter && reporter->isConnected();
+    if (isActive != m_mapStatusButton->IsEnabled()) m_mapStatusButton->Enable(isActive);
+
+    showWouldLikeToJoin_(reporter ? reporter->wouldLikeToJoin() : std::vector<std::string>());
+}
+
+// In a place of its own that's empty otherwise, so that nothing moves.
+void MainFrame::showWouldLikeToJoin_(std::vector<std::string> const& callsigns)
+{
+    int width = m_textWouldLikeToJoin->GetClientSize().x;
+    if (callsigns == shownWouldLikeToJoin_ && width == shownWouldLikeToJoinWidth_) return;
+    shownWouldLikeToJoin_ = callsigns;
+    shownWouldLikeToJoinWidth_ = width;
+
+    // As many as there's room for, and how many more there are.
+    auto sentence = [&](std::size_t count) {
+        wxString names;
+        for (std::size_t index = 0; index < count; index++)
+        {
+            names += (index > 0 ? wxT(", ") : wxT("")) + wxString::FromUTF8(callsigns[index].c_str());
+        }
+        if (count < callsigns.size()) names += wxString::Format(" +%d", (int)(callsigns.size() - count));
+        return wxString::Format(_("%s would like to join"), names);
+    };
+    wxString text;
+    if (!callsigns.empty())
+    {
+        std::size_t count = callsigns.size();
+        while (count > 1 && m_textWouldLikeToJoin->GetTextExtent(sentence(count)).x > width) count--;
+        text = sentence(count);
+    }
+    m_textWouldLikeToJoin->SetLabelText(text);
+    m_textWouldLikeToJoin->SetToolTip(callsigns.empty() ? wxString() : sentence(callsigns.size()));
 }
 
 void MainFrame::OnToolsExportConfigUI(wxUpdateUIEvent& event)

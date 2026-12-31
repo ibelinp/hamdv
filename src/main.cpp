@@ -1750,6 +1750,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         wxGetApp().appConfiguration.save(pConfig);
     };
     m_hamdvReporting->Bind(wxEVT_UPDATE_UI, &MainFrame::OnHamDVReportingUI, this);
+    m_mapStatusButton->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateMapStatus_(); });
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
     m_btnTogPTT->Bind(wxEVT_LEFT_DOWN, &MainFrame::OnTogBtnPTTMouseDown, this);
@@ -2619,12 +2620,20 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         {
             hamdvQuietUntil_ = now + std::chrono::seconds(2);
         }
+        updateMapStatus_();
         if (wxGetApp().m_reporters.size() > 0 && wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
         {
-            auto liveReporter = liveReporter_();
+            bool isHamDVQuiet = now < hamdvQuietUntil_;
             bool holdReports =
                 g_playFileFromRadio.load(std::memory_order_acquire) ||
-                (!usesFreeDVReporter_() && now < hamdvQuietUntil_);
+                (!usesFreeDVReporter_() && isHamDVQuiet);
+            auto reportReceived = [&](std::vector<std::shared_ptr<IReporter>> const& reporters, std::string const& callsign, int64_t freq, int snr) {
+                for (auto& obj : reporters)
+                {
+                    if (obj == wxGetApp().m_hamdvReporterObject && isHamDVQuiet) continue;
+                    obj->addReceiveRecord(callsign, freedvInterface.getCurrentModeStr(), freq, snr);
+                }
+            };
 
             const char* text = freedvInterface.getReliableText();
             assert(text != nullptr);
@@ -2729,23 +2738,11 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                         {
                             lastReportedCallsign_ = pendingCallsign;
                             lastReportedFrequency_ = freq;
-                            for (auto& obj : wxGetApp().m_reporters)
-                            {
-                                obj->addReceiveRecord(
-                                    pendingCallsign,
-                                    freedvInterface.getCurrentModeStr(),
-                                    freq,
-                                    pendingSnr);
-                            }
+                            reportReceived(wxGetApp().m_reporters, pendingCallsign, freq, pendingSnr);
                         }
-                        else if (liveReporter)
+                        else
                         {
-                            liveReporter->addReceiveRecord(
-                                pendingCallsign,
-                                freedvInterface.getCurrentModeStr(),
-                                freq,
-                                pendingSnr
-                            );
+                            reportReceived(liveReporters_(), pendingCallsign, freq, pendingSnr);
                         }
                     }
                 }
@@ -2755,10 +2752,8 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                              (const char*)wxCallsign.ToUTF8());
                 }
             }
-            else if (
-                liveReporter &&
-                syncState)
-            {               
+            else if (syncState && !liveReporters_().empty())
+            {
                 // Special case for RADE: report that we're receiving *something*
                 // while there's sync but no new callsign - as the station
                 // decoded since sync was gained, or '--' if none has been yet.
@@ -2771,13 +2766,8 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                 {
                     wxGetApp().m_reportCounter = 0;
                     if (!holdReports)
-                    {                
-                        liveReporter->addReceiveRecord(
-                            syncedCallsign_,
-                            freedvInterface.getCurrentModeStr(),
-                            freq,
-                            pendingSnr
-                        );
+                    {
+                        reportReceived(liveReporters_(), syncedCallsign_, freq, pendingSnr);
                     }
                 }
             }
@@ -3431,9 +3421,12 @@ bool MainFrame::usesFreeDVReporter_() const
     return freedvInterface.getMode().site == VoiceMode::Site::FREEDV_REPORTER;
 }
 
-std::shared_ptr<FreeDVReporter> MainFrame::liveReporter_() const
+std::vector<std::shared_ptr<IReporter>> MainFrame::liveReporters_() const
 {
-    return usesFreeDVReporter_() ? wxGetApp().m_sharedReporterObject : wxGetApp().m_hamdvReporterObject;
+    std::vector<std::shared_ptr<IReporter>> reporters;
+    if (usesFreeDVReporter_() && wxGetApp().m_sharedReporterObject) reporters.push_back(wxGetApp().m_sharedReporterObject);
+    if (wxGetApp().m_hamdvReporterObject) reporters.push_back(wxGetApp().m_hamdvReporterObject);
+    return reporters;
 }
 
 void MainFrame::OnChooseMode(wxCommandEvent&)
@@ -3669,19 +3662,6 @@ void MainFrame::startReporting_()
                     }
                 }
 
-                if (!usesFreeDVReporter_() && wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterEnabled)
-                {
-                    wxGetApp().m_hamdvReporterObject = std::make_shared<FreeDVReporter>(
-                        wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterHostname.get().ToStdString(),
-                        wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToStdString(),
-                        wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToStdString(),
-                        std::string("HamDV ") + GetFreeDVVersion(),
-                        isReceiveOnly(),
-                        true, // only reports
-                        wxGetApp().appConfiguration.reportingConfiguration.hamdvReporterUseTls);
-                    wxGetApp().m_reporters.push_back(wxGetApp().m_hamdvReporterObject);
-                }
-
                 // Enable FreeDV Reporter timer (every 5 minutes).
                 m_pskReporterTimer.Start(5 * 60 * 1000);
 
@@ -3701,16 +3681,7 @@ void MainFrame::startReporting_()
                     obj->sidebandChange(reportedSideband_);
                 }
 
-                if (wxGetApp().m_hamdvReporterObject)
-                {
-                    // It sends what it's been told here each time it connects,
-                    // the operator's message (from the FreeDV Reporter window)
-                    // included.
-                    wxGetApp().m_hamdvReporterObject->updateMessage(
-                        (const char*)wxGetApp().appConfiguration.reportingConfiguration.freedvReporterStatusText.get().utf8_str());
-                    reportAnalogToHamDV_();
-                    wxGetApp().m_hamdvReporterObject->connect();
-                }
+                startHamDVReporting_();
             });
         }
     }
@@ -3720,6 +3691,40 @@ void MainFrame::startReporting_()
             wxGetApp().m_reporters.clear();
         });
     }
+}
+
+// On the UI thread. The other reporters aren't touched.
+void MainFrame::startHamDVReporting_()
+{
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    if (!reporting.reportingEnabled || !reporting.hamdvReporterEnabled || reporting.reportingCallsign.get().IsEmpty() || reporting.reportingGridSquare.get().IsEmpty()) return;
+
+    auto reporter = std::make_shared<HamDVReporter>(
+        reporting.hamdvReporterHostname.get().ToStdString(),
+        reporting.reportingCallsign.get().ToStdString(),
+        reporting.reportingGridSquare.get().ToStdString(),
+        std::string("HamDV ") + GetFreeDVVersion(),
+        isReceiveOnly(),
+        reporting.hamdvReporterUseTls);
+    wxGetApp().m_hamdvReporterObject = reporter;
+    wxGetApp().m_reporters.push_back(reporter);
+
+    // It sends what it's been told here each time it connects, the operator's
+    // message (from the FreeDV Reporter window) included.
+    reporter->transmit(freedvInterface.getCurrentTxModeStr(), g_tx.load(std::memory_order_acquire) && reportsTransmitTo_(reporter));
+    reporter->freqChange(reporting.reportingFrequency);
+    reporter->sidebandChange(reportedSideband_);
+    reporter->updateMessage((const char*)reporting.freedvReporterStatusText.get().utf8_str());
+    reportAnalogToHamDV_();
+    reporter->setStatus(MapStatus::name(mapStatus_.sent()));
+    reporter->connect();
+}
+
+void MainFrame::stopHamDVReporting_()
+{
+    auto& reporters = wxGetApp().m_reporters;
+    reporters.erase(std::remove(reporters.begin(), reporters.end(), wxGetApp().m_hamdvReporterObject), reporters.end());
+    wxGetApp().m_hamdvReporterObject = nullptr;
 }
 
 void MainFrame::stopReporting_()
@@ -4096,7 +4101,7 @@ void MainFrame::applySettingsWhileRunning_(uint32_t effects)
         if (configuredMode_().site != freedvInterface.getMode().site)
         {
             // Before the mode changes, so that nothing about the new one can
-            // reach the site it isn't shown on.
+            // reach FreeDV Reporter if it isn't shown there.
             stopReporting_();
         }
 

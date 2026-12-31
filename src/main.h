@@ -86,6 +86,8 @@
 #include "rig_control/CallbackGate.h"
 #include "reporting/IReporter.h"
 #include "reporting/FreeDVReporter.h"
+#include "reporting/HamDVReporter.h"
+#include "gui/util/MapStatus.h"
 #include "freedv_interface.h"
 #include "gui/controls/StateBar.h"
 #include "vocoders/ModeDetector.h"
@@ -240,9 +242,8 @@ class MainApp : public wxApp
         // allows us to do so.
         std::shared_ptr<FreeDVReporter> m_sharedReporterObject;
 
-        // The connection to the HamDV map, only while running a mode that's
-        // shown there and if turned on. (Its server speaks the same protocol.)
-        std::shared_ptr<FreeDVReporter> m_hamdvReporterObject;
+        // The connection to the HamDV map, only while running and if turned on.
+        std::shared_ptr<HamDVReporter> m_hamdvReporterObject;
         
         std::vector<std::shared_ptr<IReporter> > m_reporters;
 
@@ -623,6 +624,7 @@ class MainFrame : public TopFrame
 
         void OnToggleReporterVisibility (wxCommandEvent& event) override;
         void OnToggleHamDVReporting(wxCommandEvent& event) override;
+        void OnMapStatus(wxCommandEvent& event) override;
         void OnHamDVReportingUI(wxUpdateUIEvent& event);
         void OnChooseMode( wxCommandEvent& event ) override;
         void OnChooseModeUI( wxUpdateUIEvent& event ) override;
@@ -758,6 +760,13 @@ class MainFrame : public TopFrame
         // after transmitting.
         std::chrono::steady_clock::time_point hamdvQuietUntil_;
 
+        // What the operator says on the HamDV map (see MapStatus).
+        MapStatus mapStatus_;
+        void updateMapStatus_();
+        void showWouldLikeToJoin_(std::vector<std::string> const& callsigns);
+        std::vector<std::string> shownWouldLikeToJoin_;
+        int shownWouldLikeToJoinWidth_ = 0;
+
         // The callsign last reported to the reporting services, and on what
         // frequency: a decode of the same callsign on the same frequency
         // isn't reported to them again during the same over (PSK Reporter
@@ -830,9 +839,11 @@ class MainFrame : public TopFrame
         // Whether the mode in use is shown on FreeDV Reporter; if not,
         // nothing at all about it goes there.
         bool usesFreeDVReporter_() const;
-        // What's told live about what's being received (nullptr if nothing).
-        std::shared_ptr<FreeDVReporter> liveReporter_() const;
+        // What's told live about what's being received.
+        std::vector<std::shared_ptr<IReporter>> liveReporters_() const;
         void stopReporting_();
+        void startHamDVReporting_();
+        void stopHamDVReporting_();
         void openRigControllers_();
         void closeRigControllers_();
         void startSessionTimers_();

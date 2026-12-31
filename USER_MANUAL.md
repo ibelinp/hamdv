@@ -471,10 +471,10 @@ along with the reporting feature as a whole:
 
 * [PSK Reporter](https://pskreporter.info/) (using the "FREEDV" mode)
 * [FreeDV Reporter](https://qso.freedv.org/) -- also accessible via the Tools->FreeDV Reporter menu option.
-* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA, PACE and MONDRIAN. Off unless turned on.
+* [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using any of HamDV's modes. Off unless turned on.
 
-Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
-FreeDV Reporter only, and NORA V2, NORA V1, PACE V1 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
+HamDV gets reports in every mode except analog. PSK Reporter and FreeDV Reporter only get them for RADE V2. RADE V2 N4IP is RADE V2
+on the air, and is reported as that. FreeDV Reporter and HamDV are turned on and off separately: hiding from one doesn't hide you from the other.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
@@ -510,7 +510,7 @@ be disabled by enabling "Manual Frequency Reporting" in Settings->Edit Settings.
 The FreeDV Reporter window includes a **Message:** field that allows you to broadcast a
 short status message (such as your location, antenna, or current activity) to other FreeDV
 Reporter users. Type a message and click **Send** to broadcast it, or **Clear** to remove
-the current message. While using NORA, PACE or MONDRIAN with reporting to HamDV turned on, the same
+the current message. With reporting to HamDV turned on, the same
 message is shown on the HamDV map (up to 100 characters).
 
 *Note: messages are only broadcast when reporting is enabled in Settings->Edit Settings->Reporting
@@ -973,6 +973,11 @@ FEC | Forward Error Correction - extra bits to we send to protect the speech cod
 LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
+
+## HamDV V3.1.8 TBD 2027
+
+1. Enhancements:
+    * RADE V2 is reported to the HamDV map too. **If you already have reporting to HamDV turned on, you now appear on that public map while using RADE V2.** Turn off "HamDV" in the Reporting box if you don't want that. FreeDV Reporter and PSK Reporter work as before.
 
 ## HamDV V3.1.7 December 2026
 

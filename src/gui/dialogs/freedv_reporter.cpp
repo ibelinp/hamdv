@@ -2693,8 +2693,8 @@ void FreeDVReporterDialog::OnStatusTextChange(wxCommandEvent&)
     }
 }
 
-// The HamDV map shows the same message, while a mode that's shown there is in
-// use. (It's given the last one when it's connected to: see startReporting_().)
+// The HamDV map shows the same message. (It's given the last one when it's
+// connected to: see startHamDVReporting_().)
 static void SendMessageToHamDV_(wxString const& statusMsg)
 {
     if (wxGetApp().m_hamdvReporterObject)

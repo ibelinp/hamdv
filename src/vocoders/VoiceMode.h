@@ -18,8 +18,8 @@ class IVoiceCodec;
 
 struct VoiceMode
 {
-    // Where stations using a mode are shown. A mode is never reported to the
-    // other one.
+    // Where stations using a mode are at home. Only FreeDV Reporter's modes are
+    // ever reported there. The HamDV map takes them all.
     enum class Site
     {
         FREEDV_REPORTER, // qso.freedv.org
