@@ -145,7 +145,7 @@ jobs:
 
     - name: Spellcheck codebase
       shell: bash
-      run: codespell --ignore-words-list=floatIn,numer,caf,radae,rade,inout,nin,ontop,parm,tthe,ue `find src -name '*.c*' -o -name '*.h' | grep -vE '3rdparty|vocoders/(nora_v2|nora_v1|pace|mondrian|rade_v2_n4ip)/'`
+      run: codespell --ignore-words-list=floatIn,numer,caf,radae,rade,inout,nin,ontop,parm,tthe,ue `find src -name '*.c*' -o -name '*.h' | grep -vE '3rdparty|vocoders/(dv_detect|nora_v2|nora_v1|pace|mondrian|rade_v2_n4ip)/'`
 
     - name: Install LLVM/Clang >=20.0 (Required for clang-tidy)
       run: |

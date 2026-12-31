@@ -97,6 +97,8 @@ if(UNITTEST)
         add_test(NAME vocoders_${source} COMMAND ${source}
             ${CMAKE_CURRENT_SOURCE_DIR}/${dir}/weights/${weights} ${CMAKE_CURRENT_SOURCE_DIR}/${dir}/test/testdata)
         freedv_set_test_pass_criteria(vocoders_${source} "PASS")
+        # (These programs leave freeing their files to the system.)
+        set_tests_properties(vocoders_${source} PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
     endmacro()
     DefineVocoderReferenceTest(nora_v2 test_nora2 nora2.bin)
     DefineVocoderReferenceTest(nora_v1 test_nora nora.bin)
