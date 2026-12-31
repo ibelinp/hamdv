@@ -79,6 +79,13 @@ class PlotWaterfall : public PlotPanel
         // The received audio (at WaterfallSpectrum::SAMPLES_PER_SEC) to show next.
         void addSamples(const short* samples, int numSamples) { m_spectrum.addSamples(samples, numSamples); }
 
+        // The SNR in dB, charted beside the waterfall at the same speed, or
+        // nothing while there's no signal: that leaves a gap.
+        void setSnr(std::optional<float> snrDb) { m_snrDb = snrDb; }
+
+        // For automated testing: how many of the waterfall's rows have an SNR.
+        int numSnrRows() const;
+
         // From 0 to 100 (see waterfallRangeDb()).
         void setContrast(int contrast) { m_contrast = contrast; }
 
@@ -162,6 +169,9 @@ class PlotWaterfall : public PlotPanel
         double slicesScale_ = 0; // display pixels to a logical one
         void addRows_(const wxImage& block);
 
+        std::optional<float> m_snrDb;
+        std::deque<std::optional<float>> m_snrRows; // the newest first, as high as the waterfall's
+
 #if defined(__APPLE__)
         // On macOS the blocks go into one image instead (see plot_waterfall_osx.mm), and
         // each paint draws just that. With one image per block, CoreGraphics converted
@@ -207,6 +217,8 @@ class PlotWaterfall : public PlotPanel
         void rebuildGraticuleBitmaps_(wxGraphicsContext* ctx);
         void drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphicsFont& font);
         void drawDataGridlines_(wxGraphicsContext* ctx);
+        wxRect snrChart_() const;
+        void drawSnrChart_(wxGraphicsContext* ctx);
         void OnSysColourChanged(wxSysColourChangedEvent& event);
 
         DECLARE_EVENT_TABLE()

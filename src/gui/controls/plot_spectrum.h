@@ -21,6 +21,7 @@
 #ifndef __FDMDV2_PLOT_SPECTRUM__
 #define __FDMDV2_PLOT_SPECTRUM__
 
+#include <optional>
 #include <wx/graphics.h>
 
 #include <chrono>
@@ -45,6 +46,11 @@ class PlotSpectrum : public PlotPanel
         // Fills the spectrum in, for the main window's. It's a plain line until
         // this is called.
         void setFilled();
+
+        // What the meter beside it shows, in dB, or nothing while there's no
+        // signal. (Once it's filled.)
+        void setSnr(std::optional<float> snrDb) { m_snrDb = snrDb; }
+        std::optional<float> snr() const { return m_snrDb; }
 
         // Whether the band the mode takes up is a coloured area, or has a line
         // at both ends as on the waterfall.
@@ -90,9 +96,11 @@ class PlotSpectrum : public PlotPanel
         float       magStepDb_() const;
         float       firstMagDb_() const; // the lowest gridline
         void        updateOffsets_();
+        void        drawSnrMeter_(wxGraphicsContext* ctx);
 
         bool        m_isFilled = false;
         bool        m_isBandFilled = false;
+        std::optional<float> m_snrDb;
         SpectrumScale m_scale;
         SpectrumAverage m_average;
         std::vector<float> m_levels;

@@ -27,6 +27,7 @@
 
 #include "defines.h"
 #include "plot_spectrum.h"
+#include "snr_colors.h"
 #include "waterfall_row.h"
 #include "waterfall_scale.h"
 
@@ -144,6 +145,7 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
 
     m_rGrid  = m_rCtrl;
     m_rGrid = m_rGrid.Deflate(PLOT_BORDER + (leftOffset_/2), (PLOT_BORDER + (bottomOffset_/2)));
+    if (m_isFilled) m_rGrid.SetWidth(std::max(1, m_rGrid.GetWidth() - chartRoom_()));
 
     // black background
 
@@ -166,6 +168,67 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
 
     // and finally draw Graticule
     drawGraticuleFast(ctx, repaintDataOnly);
+    if (m_isFilled && !repaintDataOnly) drawSnrMeter_(ctx);
+}
+
+//----------------------------------------------------------------
+// drawSnrMeter_(): the SNR now, above the waterfall's chart of it
+//----------------------------------------------------------------
+void PlotSpectrum::drawSnrMeter_(wxGraphicsContext* ctx)
+{
+    constexpr int LOWEST = -15;
+    constexpr int HIGHEST = 30;
+    constexpr int BAR_DIP = 14;
+    constexpr double DIMMED = 0.25;
+
+    int top = PLOT_BORDER + bottomOffset_;
+    int height = m_rGrid.GetHeight();
+    int right = PLOT_BORDER + leftOffset_ + m_rGrid.GetWidth() + chartRoom_();
+    int bar = FromDIP(BAR_DIP);
+    int left = right - bar - FromDIP(4);
+    auto toY = [&](float snrDb) { return top + (HIGHEST - std::clamp(snrDb, (float)LOWEST, (float)HIGHEST)) / (HIGHEST - LOWEST) * height; };
+
+    // (A row of the display at a time: the colours change smoothly.)
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    for (int y = 0; y < height; y++)
+    {
+        wxColour colour = snrColour(HIGHEST - (y + 0.5f) / height * (HIGHEST - LOWEST));
+        if (!m_snrDb) colour.Set(colour.Red() * DIMMED, colour.Green() * DIMMED, colour.Blue() * DIMMED);
+        ctx->SetBrush(wxBrush(colour));
+        ctx->DrawRectangle(left, top + y, bar, 1);
+    }
+
+    // As many labels as there's room for
+    int text_w = 0;
+    int text_h = 0;
+    ctx->SetFont(ctx->CreateFont(GetFont(), GetForegroundColour()));
+    GetTextExtent("+30", &text_w, &text_h);
+    int stepDb = height * 15 / (HIGHEST - LOWEST) > text_h ? 15 : 45;
+    wxGraphicsPath ticks = ctx->CreatePath();
+    for (int snrDb = LOWEST; snrDb <= HIGHEST; snrDb += stepDb)
+    {
+        wxString label = snrDb > 0 ? wxString::Format("+%d", snrDb) : wxString::Format("%d", snrDb);
+        GetTextExtent(label, &text_w, &text_h);
+        double y = toY((float)snrDb);
+        ticks.MoveToPoint(left - FromDIP(6), y);
+        ticks.AddLineToPoint(left - FromDIP(2), y);
+        ctx->DrawText(label, left - FromDIP(9) - text_w, y - text_h / 2);
+    }
+    ctx->SetPen(wxPen(labelColour_(), 1));
+    ctx->StrokePath(ticks);
+    GetTextExtent("SNR", &text_w, &text_h);
+    ctx->DrawText("SNR", right - text_w, (top - YBOTTOM_TEXT_OFFSET * 2 - text_h) / 2);
+
+    if (m_snrDb)
+    {
+        double y = toY(*m_snrDb);
+        int half = FromDIP(1);
+        ctx->SetPen(*wxTRANSPARENT_PEN);
+        ctx->SetBrush(wxBrush(BLACK_COLOR));
+        ctx->DrawRectangle(left - 3 * half, y - 2 * half, bar + 6 * half, 4 * half + 1);
+        ctx->SetBrush(*wxWHITE_BRUSH);
+        ctx->DrawRectangle(left - 3 * half, y - half, bar + 6 * half, 2 * half + 1);
+    }
 }
 
 //----------------------------------------------------------------
@@ -344,9 +407,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // Vertical gridlines
 
-    // (Plain and faint over the filled spectrum, to not compete with it.)
-    wxPen faint(wxColour(255, 255, 255, 45), 1);
-    ctx->SetPen(!m_isFilled ? m_penShortDash : faint);
+    ctx->SetPen(m_penGrid);
     for(f=STEP_F_HZ; f<MAX_F_HZ; f+=STEP_F_HZ) {
         x = f*freq_hz_to_px;
         x += PLOT_BORDER + leftOffset_;
@@ -364,7 +425,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // Horizontal gridlines
 
-    ctx->SetPen(!m_isFilled ? m_penDotDash : faint);
+    ctx->SetPen(m_penGrid);
     for(mag=firstMagDb_(); mag<=m_max_mag_db; mag+=magStepDb_()) {
         y = -(mag - m_max_mag_db) * mag_dB_to_py;
         y += PLOT_BORDER + bottomOffset_;

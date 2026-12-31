@@ -158,25 +158,4 @@ private:
 // Draws a combo box in the same way, all but what's chosen.
 void DrawFlatCombo(wxDC& dc, wxWindow* combo, wxRect const& arrowArea);
 
-class FlatGauge : public wxGauge
-{
-public:
-    FlatGauge(wxWindow* parent, int range, const wxSize& size);
-
-    // Drawn as a strip (on Windows and macOS) that goes smoothly from red over amber,
-    // green from good on, to a brighter green, with a marker at the value.
-    // It's dimmed at 0: there's nothing to show.
-    void SetGood(int good);
-
-#if defined(FLAT_CONTROLS_DRAWN)
-    void SetValue(int value) override;
-
-private:
-    void onPaint_(wxPaintEvent& event);
-#endif // defined(FLAT_CONTROLS_DRAWN)
-
-private:
-    int good_ = 1;
-};
-
 #endif // FLAT_CONTROLS_H

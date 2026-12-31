@@ -2526,29 +2526,27 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         // version of SNR.  The "Slow" checkbox controls the amount of
         // filtering.  The filtered snr also controls the squelch
 
-        float snr_limited;
         // some APIs pass us invalid values, so lets trap it rather than bombing
         float snrEstimate = freedvInterface.getSNREstimate();
         if (!(isnan(snrEstimate) || isinf(snrEstimate)) && syncState) {
             g_snr = m_snrBeta*g_snr + (1.0 - m_snrBeta)*snrEstimate;
         }
-        snr_limited = g_snr;
-        // (0 is for no signal.)
-        snr_limited = std::clamp(snr_limited, SNR_BAR_MIN + 1.0f, (float)SNR_BAR_MAX);
         wxString snrString = wxString::Format(SNR_FORMAT_STR, (int)std::lround(g_snr));
 
         if (syncState)
         {
             m_textSNR->SetLabel(snrString);
-            m_gaugeSNR->SetValue((int)std::lround((snr_limited - SNR_BAR_MIN) * SNR_BAR_PER_DB));
+            m_panelSpectrum->setSnr(g_snr);
             showSnrWord_(m_snrStep.update(g_snr));
+            m_panelWaterfall->setSnr(g_snr);
         }
         else
         {
             m_textSNR->SetLabel(NO_SNR_LABEL);
-            m_gaugeSNR->SetValue(0);
+            m_panelSpectrum->setSnr(std::nullopt);
             m_snrStep.reset();
             showSnrWord_(StickyStep::NONE);
+            m_panelWaterfall->setSnr(std::nullopt);
         }
 
         // sync LED (Colours don't work on Windows) ------------------------
@@ -3359,7 +3357,7 @@ void MainFrame::performFreeDVOff_()
 
         // Nothing's being measured any more.
         m_textSNR->SetLabel(NO_SNR_LABEL);
-        m_gaugeSNR->SetValue(0);
+        m_panelSpectrum->setSnr(std::nullopt);
         m_snrStep.reset();
         showSnrWord_(StickyStep::NONE);
         m_gaugeLevel->Reset();

@@ -982,10 +982,16 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Drag the bar between the spectrum and the waterfall to give one of them more room.
     * The mode's width is a colored band on the spectrum. "Band" turns it back into two lines. The waterfall keeps its lines.
     * "Open" in the Reporting box opens the map of stations at hamdv.rfcake.com.
-    * The SNR's bar is a smooth strip from -15 to +15 dB, with a marker.
+    * The SNR over time is charted to the right of the waterfall, on the same time scale.
+    * The SNR's meter is to the right of the spectrum, from -15 to +30 dB.
     * The mode's name beside the SNR is no longer cut off for MONDRIAN.
     * The spectrum has a plain, faint fill. The colors are only the waterfall's now.
-2. Build system:
+    * Plain, faint grid lines in the other graphs too, e.g. the SNR's.
+    * The waterfall's colors are "N4IP" by default. Anyone who used an earlier version keeps the colors they had.
+2. Bugfixes:
+    * PACE V1: Fewer dropouts when the radio's receive filter cuts into the signal.
+    * PACE V1: A grid square is no longer shown with the callsign of the station before.
+3. Build system:
     * Linux: Build wxWidgets from source where the system's is older than 3.1.6 (Ubuntu 22.04).
 
 ## HamDV V3.1.6 December 2026

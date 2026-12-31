@@ -27,7 +27,7 @@ using WaterfallColors = std::array<std::array<unsigned char, 3>, 256>;
 
 // Schemes are known by their number in the settings file, so new ones go at
 // the end.
-constexpr int WATERFALL_DEFAULT_SCHEME = 3;
+constexpr int WATERFALL_DEFAULT_SCHEME = 16; // N4IP
 
 int waterfallSchemeCount();
 

@@ -97,56 +97,11 @@ static double bitmapScaleFactor_(const wxWindow* window)
 #endif // defined(__WXGTK__) && defined(HAS_CAIRO) && wxCHECK_VERSION(3, 2, 0) && wxUSE_CAIRO
 
 #if defined(_WIN32)
-// GDI+ turns every dashed line into a dash pattern again each time it's stroked, which was
-// nearly half the cost of drawing the gridlines, themselves the largest part of drawing the
-// plots. So on Windows the gridlines are built once from solid segments in the same pattern
-// (see drawGraticuleFast()) and reused until the plot is resized.
+// The gridlines are built once and reused until the plot is resized.
 constexpr bool CACHE_GRID_PATHS = true;
 #else
 constexpr bool CACHE_GRID_PATHS = false;
 #endif // defined(_WIN32)
-
-// GDI+'s DashStyleDash and DashStyleDashDot patterns (on, off, ...) for a 1 px pen, which
-// is what wxPENSTYLE_SHORT_DASH and wxPENSTYLE_DOT_DASH map to.
-static const int SHORT_DASH_PATTERN[] = { 3, 1 };
-static const int DOT_DASH_PATTERN[] = { 3, 1, 1, 1 };
-
-// Adds the "on" runs of a horizontal or vertical line drawn with the given dash pattern.
-// GDI+ draws both end points of a 1 px line, so a run of n pixels is a line n - 1 long;
-// it draws nothing for a line with no length, though, so single pixels go into dots
-// as 1x1 squares to fill instead.
-// GCOVR_EXCL_START: only called when CACHE_GRID_PATHS, which is true only on
-// Windows; the coverage job runs the tests on Linux.
-static void addDashedLine_(wxGraphicsPath& path, wxGraphicsPath& dots,
-                           wxDouble x1, wxDouble y1, wxDouble x2, wxDouble y2,
-                           const int* pattern, int patternLength)
-{
-    wxDouble length = std::max(std::fabs(x2 - x1), std::fabs(y2 - y1));
-    if (length <= 0) return;
-    wxDouble dx = (x2 - x1) / length;
-    wxDouble dy = (y2 - y1) / length;
-
-    wxDouble pos = 0;
-    for (int index = 0; pos < length; index = (index + 1) % patternLength)
-    {
-        wxDouble end = std::min(length, pos + pattern[index]);
-        if (index % 2 == 0)
-        {
-            wxDouble last = end - 1;
-            if (last > pos)
-            {
-                path.MoveToPoint(x1 + dx * pos, y1 + dy * pos);
-                path.AddLineToPoint(x1 + dx * last, y1 + dy * last);
-            }
-            else
-            {
-                dots.AddRectangle(x1 + dx * pos, y1 + dy * pos, 1, 1);
-            }
-        }
-        pos = end;
-    }
-}
-// GCOVR_EXCL_STOP
 
 #if defined(_WIN32)
 // Everything drawn directly is opaque and unantialiased, so copying pixels gives the same
@@ -640,7 +595,6 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
         (!CACHE_GRID_PATHS || gridVertical_.IsNull() || gridPathsSize_ != wxSize(plotWidth, plotHeight));
     wxGraphicsPath verticalLines = buildGridPaths ? ctx->CreatePath() : wxGraphicsPath();
     wxGraphicsPath horizontalLines = buildGridPaths ? ctx->CreatePath() : wxGraphicsPath();
-    wxGraphicsPath gridDots = buildGridPaths && CACHE_GRID_PATHS ? ctx->CreatePath() : wxGraphicsPath();
     auto strokeGridLine = [&](wxGraphicsPath& path, wxDouble x1, wxDouble y1, wxDouble x2, wxDouble y2)
     {
         if (DRAW_DIRECTLY)
@@ -649,18 +603,8 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
             {
                 return;
             }
-            if (CACHE_GRID_PATHS)
-            {
-                bool vertical = &path == &verticalLines;
-                addDashedLine_(path, gridDots, x1, y1, x2, y2,
-                               vertical ? SHORT_DASH_PATTERN : DOT_DASH_PATTERN,
-                               vertical ? WXSIZEOF(SHORT_DASH_PATTERN) : WXSIZEOF(DOT_DASH_PATTERN));
-            }
-            else
-            {
-                path.MoveToPoint(x1, y1);
-                path.AddLineToPoint(x2, y2);
-            }
+            path.MoveToPoint(x1, y1);
+            path.AddLineToPoint(x2, y2);
         }
         else
         {
@@ -722,7 +666,7 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
 
     // Vertical gridlines
 
-    if (drawPlotLines && !DRAW_DIRECTLY) plotCtx->SetPen(m_penShortDash);
+    if (drawPlotLines && !DRAW_DIRECTLY) plotCtx->SetPen(m_penGrid);
     for(t=0; t<=m_t_secs; t+=m_graticule_t_step)
     {
         x = t*sec_to_px;
@@ -748,7 +692,6 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
 
     // Horizontal gridlines
 
-    if (drawPlotLines && !DRAW_DIRECTLY) plotCtx->SetPen(m_penDotDash);
     for(a=m_a_min; a<=m_a_max; ) 
     {
         y = plotHeight - a*a_to_py + m_a_min*a_to_py;
@@ -780,35 +723,15 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
        ctx->Translate(plotX, plotY);
        ctx->Clip(0, 0, plotWidth, plotHeight);
        ctx->SetAntialiasMode(wxANTIALIAS_NONE);
-       if (COPY_OPAQUE_DRAWING)
+       ctx->SetCompositionMode(wxCOMPOSITION_OVER); // (they're see-through)
+       if (buildGridPaths)
        {
-           ctx->SetCompositionMode(wxCOMPOSITION_SOURCE);
+           gridVertical_ = verticalLines;
+           gridHorizontal_ = horizontalLines;
+           gridPathsSize_ = wxSize(plotWidth, plotHeight);
        }
-       if (CACHE_GRID_PATHS)
-       {
-           if (buildGridPaths)
-           {
-               gridVertical_ = verticalLines;
-               gridHorizontal_ = horizontalLines;
-               gridDots_ = gridDots;
-               gridPathsSize_ = wxSize(plotWidth, plotHeight);
-           }
-           // Already dashed; see CACHE_GRID_PATHS.
-           ctx->SetPen(wxPen(m_penShortDash.GetColour(), 1));
-           ctx->StrokePath(gridVertical_);
-           ctx->SetPen(wxPen(m_penDotDash.GetColour(), 1));
-           ctx->StrokePath(gridHorizontal_);
-           ctx->SetPen(*wxTRANSPARENT_PEN);
-           ctx->SetBrush(wxBrush(m_penDotDash.GetColour()));
-           ctx->FillPath(gridDots_);
-           ctx->PopState();
-           ctx->SetAntialiasMode(antialiasMode);
-           ctx->SetCompositionMode(compositionMode);
-           return;
-       }
-
-       ctx->SetPen(m_penShortDash);
-       ctx->StrokePath(verticalLines);
+       ctx->SetPen(m_penGrid);
+       ctx->StrokePath(gridVertical_);
 
 #if defined(__APPLE__)
        // In the plotLines_ overlay this replaces, horizontal lines land one point above
@@ -817,8 +740,7 @@ void PlotScalar::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnly)
        // already land where the overlay put them.)
        ctx->Translate(0, -1);
 #endif // defined(__APPLE__)
-       ctx->SetPen(m_penDotDash);
-       ctx->StrokePath(horizontalLines);
+       ctx->StrokePath(gridHorizontal_);
        ctx->PopState();
        ctx->SetAntialiasMode(antialiasMode);
        ctx->SetCompositionMode(compositionMode);

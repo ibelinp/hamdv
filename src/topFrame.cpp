@@ -733,17 +733,11 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     syncSizer->Add(m_textCurrentDecodeMode, 0);
     stationSizer->Add(syncSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
 
-    // S/N ratio: bar graph, number, and how it's smoothed
-    wxBoxSizer* snrBarSizer = new wxBoxSizer(wxVERTICAL);
-    auto snrGauge = new FlatGauge(stationBox, (SNR_BAR_MAX - SNR_BAR_MIN) * SNR_BAR_PER_DB, FromDIP(wxSize(118, 14)));
-    snrGauge->SetGood((SNR_GOOD - SNR_BAR_MIN) * SNR_BAR_PER_DB);
-    m_gaugeSNR = snrGauge;
-    m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio, from -15 to +15 dB."));
-    snrBarSizer->Add(m_gaugeSNR, 0, static_cast<int>(wxBOTTOM), gap / 2);
+    // S/N ratio: how good it is, how it's smoothed, and the number. (Its
+    // meter's beside the spectrum.)
     m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     m_ckboxSNR->SetToolTip(_("Smooth but slow SNR estimation"));
     DarkTheme::apply(m_ckboxSNR, DarkTheme::card(), DarkTheme::text());
-    snrBarSizer->Add(m_ckboxSNR, 0);
 
     wxBoxSizer* snrWordSizer = new wxBoxSizer(wxVERTICAL);
     snrWordSizer->Add(new wxStaticText(stationBox, wxID_ANY, _("SNR")), 0);
@@ -757,7 +751,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_textSNRWord->SetMinSize(wxSize(wordWidth + gap / 2, -1));
     snrWordSizer->Add(m_textSNRWord, 0);
     stationSizer->Add(snrWordSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
-    stationSizer->Add(snrBarSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
+    stationSizer->Add(m_ckboxSNR, 0, centred | static_cast<int>(wxRIGHT), gap);
     m_textSNR = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
                                  static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_textSNR->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
@@ -1032,7 +1026,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // Window names, used by GUI test scripts to find controls (see test/gui).
     //-------------------
     SetName("main");
-    m_gaugeSNR->SetName("main.gaugeSNR");
     m_textSNR->SetName("main.textSNR");
     m_textSNRWord->SetName("main.textSNRWord");
     m_levelBox->SetName("main.boxLevel");
@@ -1346,8 +1339,6 @@ void TopFrame::showSnrWord_(int step)
         wxColour colour = step == 0 ? DarkTheme::warningText() : DarkTheme::goodText();
         m_textSNRWord->SetForegroundColour(colour);
         m_textSNRWord->SetLabelText(word);
-        m_gaugeSNR->SetForegroundColour(colour);
-        m_gaugeSNR->Refresh(false);
     }
 }
 

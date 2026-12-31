@@ -89,7 +89,6 @@ class PlotScalar: public PlotPanel
          // drawGraticuleFast(). Rebuilt when the plot area changes size.
          wxGraphicsPath gridVertical_;
          wxGraphicsPath gridHorizontal_;
-         wxGraphicsPath gridDots_;
          wxSize gridPathsSize_;
 
          // With GTK's cairo renderer, the plot area is kept in a cairo image surface

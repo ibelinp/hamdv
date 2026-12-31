@@ -26,6 +26,7 @@
 #include "FreeDVConfiguration.h"
 #include "../freedv_interface.h"
 #include "../gui/controls/spectrum_scale.h"
+#include "../gui/controls/waterfall_colors.h"
 
 FreeDVConfiguration::FreeDVConfiguration()
     /* First time configuration options */
@@ -89,7 +90,7 @@ FreeDVConfiguration::FreeDVConfiguration()
     // Also RADE's own verbosity, which it only takes when the modem is opened.
     , debugVerbose("/Debug/verbose", false, ConfigChange::RESTARTS_AUDIO)
         
-    , waterfallColor("/Waterfall/Color", 3)
+    , waterfallColor("/Waterfall/Color", WATERFALL_DEFAULT_SCHEME)
     , waterfallContrast("/Waterfall/Contrast", 50)
     , waterfallAboveBottom("/Waterfall/AboveBottomDb", WATERFALL_DEFAULT_ABOVE_BOTTOM)
     , statsResetTimeSecs("/Stats/ResetTime", 10)

@@ -528,7 +528,7 @@ def test_receive():
                 app.wait_until(lambda: snr() is not None and snr() > 10, timeout=15)
             except freedvtest.FreeDVError:
                 check(False, "SNR of a clean signal is " + label(app, "main.textSNR"))
-            check(app.get("main.gaugeSNR")["value"] > 0, "The SNR gauge isn't showing anything")
+            check("snr" in app.get("main.plotSpectrum"), "The SNR's meter isn't showing anything")
             check(label(app, "main.textSNRWord") in ("Good", "Strong"), "SNR in words: " + label(app, "main.textSNRWord"))
             check_equal(label(app, "main.textCurrentDecodeMode"), "Mode: RADEV2", "Mode while receiving")
             time.sleep(3)

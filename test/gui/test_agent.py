@@ -96,8 +96,8 @@ def test_errors():
 
             # Values of the wrong kind, and requests that name something the
             # control has no idea what to do with.
-            expect_error(app, "the value of 'main.gaugeSNR' cannot be set", "set_value",
-                         name="main.gaugeSNR", value=5)
+            expect_error(app, "the value of 'main.plotSpectrum' cannot be set", "set_value",
+                         name="main.plotSpectrum", value=5)
             expect_error(app, "'main.cboReportFrequency' needs a string value", "set_value",
                          name="main.cboReportFrequency", value=12)
             expect_error(app, "'main.ckboxSNR' needs a boolean value", "set_value",
@@ -108,7 +108,7 @@ def test_errors():
 
             # The same kind of request when it can be carried out.
             app.key("main.notebook", "Escape")
-            app.mouse("main.gaugeSNR", "motion")
+            app.mouse("main.plotSpectrum", "motion")
             app.set_value("main.ckboxSNR", True)
             check_equal(app.get("main.ckboxSNR")["value"], True, "Slow SNR checkbox")
             app.set_value("main.ckboxSNR", False)

@@ -44,6 +44,8 @@
 #include "main.h"
 #include "freedv_interface.h"
 #include "gui/controls/LevelMeterLed.h"
+#include "gui/controls/plot_spectrum.h"
+#include "gui/controls/plot_waterfall.h"
 
 extern std::atomic<bool> g_tx;
 extern std::atomic<int> g_analog;
@@ -901,6 +903,15 @@ yyjson_mut_val* TestAgent::describeWindow_(yyjson_mut_doc* doc, wxWindow* window
     else if (auto gauge = wxDynamicCast(window, wxGauge))
     {
         yyjson_mut_obj_add_int(doc, obj, "value", gauge->GetValue());
+    }
+    else if (auto spectrum = dynamic_cast<PlotSpectrum*>(window))
+    {
+        // (Not there: no signal.)
+        if (spectrum->snr()) yyjson_mut_obj_add_real(doc, obj, "snr", *spectrum->snr());
+    }
+    else if (auto waterfall = dynamic_cast<PlotWaterfall*>(window))
+    {
+        yyjson_mut_obj_add_int(doc, obj, "snrRows", waterfall->numSnrRows());
     }
     else if (auto meter = dynamic_cast<LevelMeterLed*>(window))
     {

@@ -20,6 +20,7 @@
 //==========================================================================
 #include <string.h>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <memory>
@@ -29,6 +30,7 @@
 
 #include "defines.h"
 #include "plot_waterfall.h"
+#include "snr_colors.h"
 #include "waterfall_row.h"
 #include "waterfall_scale.h"
 
@@ -50,6 +52,10 @@ constexpr int STR_LENGTH = 15;
 
 extern std::atomic<float> g_RxFreqOffsetHz;
 void clickTune(float frequency); // callback to pass new click freq
+
+// What the chart beside the waterfall shows, in dB.
+constexpr float SNR_CHART_MIN = -15;
+constexpr float SNR_CHART_MAX = 15;
 
 BEGIN_EVENT_TABLE(PlotWaterfall, PlotPanel)
     EVT_PAINT           (PlotWaterfall::OnPaint)
@@ -122,6 +128,7 @@ void PlotWaterfall::OnSize(wxSizeEvent& event)
 
     m_rGrid  = m_rCtrl;
     m_rGrid = m_rGrid.Deflate(PLOT_BORDER + (leftOffset_/2), (PLOT_BORDER + (YBOTTOM_OFFSET/2)));
+    m_rGrid.SetWidth(std::max(1, m_rGrid.GetWidth() - chartRoom_()));
 
     // we want a bit map the size of m_rGrid
 
@@ -260,6 +267,7 @@ void PlotWaterfall::draw(wxGraphicsContext* gc, bool repaintDataOnly)
 
     m_rGrid = m_rCtrl;
     m_rGrid = m_rGrid.Deflate(PLOT_BORDER + (leftOffset_/2), (PLOT_BORDER + (YBOTTOM_OFFSET/2)));
+    m_rGrid.SetWidth(std::max(1, m_rGrid.GetWidth() - chartRoom_()));
 
     // we want a bit map the size of m_rGrid
     wxBrush ltGraphBkgBrush = wxBrush(BLACK_COLOR);
@@ -315,6 +323,7 @@ void PlotWaterfall::draw(wxGraphicsContext* gc, bool repaintDataOnly)
     if (!repaintDataOnly)
     {
         drawGraticule(gc);
+        drawSnrChart_(gc);
     }
 }
 
@@ -527,7 +536,7 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
     // so each starts its dash pattern afresh, as before.
     if (m_graticule)
     {
-        ctx->SetPen(m_penDotDash);
+        ctx->SetPen(m_penGrid);
         for (int y = dataY0; y < dataYEnd; y += Y_PER_SECOND * WATERFALL_SECS_STEP)
         {
             ctx->StrokeLine(dataX0, y, m_rGrid.GetWidth() + dataX0, y);
@@ -539,6 +548,71 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
     drawReadout_(ctx, freq_hz_to_px, data, m_centredLabels ? CENTRE_F_HZ : 0,
         wxString::Format(_("%.1f s ago"), (float)(pointer_.y - dataY0) / Y_PER_SECOND));
 
+    ctx->PopState();
+}
+
+//-------------------------------------------------------------------------
+// drawSnrChart_(): the SNR beside the waterfall, on the same time scale
+//-------------------------------------------------------------------------
+wxRect PlotWaterfall::snrChart_() const
+{
+    return wxRect(PLOT_BORDER + leftOffset_ + m_imgWidth + FromDIP(CHART_GAP_DIP), PLOT_BORDER + YBOTTOM_OFFSET,
+        FromDIP(CHART_WIDTH_DIP), m_imgHeight);
+}
+
+int PlotWaterfall::numSnrRows() const
+{
+    return (int)std::count_if(m_snrRows.begin(), m_snrRows.end(), [](auto const& row) { return row.has_value(); });
+}
+
+void PlotWaterfall::drawSnrChart_(wxGraphicsContext* ctx)
+{
+    constexpr std::size_t NUM_COLORS = 10;
+
+    wxRect chart = snrChart_();
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    ctx->SetBrush(wxBrush(BLACK_COLOR));
+    ctx->DrawRectangle(chart.x, chart.y, chart.width, chart.height);
+
+    // Every 5 dB, and 0 dB more clearly
+    for (int snrDb = (int)SNR_CHART_MIN; snrDb <= (int)SNR_CHART_MAX; snrDb += 5)
+    {
+        double x = chart.x + (snrDb - SNR_CHART_MIN) / (SNR_CHART_MAX - SNR_CHART_MIN) * chart.width;
+        ctx->SetPen(wxPen(wxColour(255, 255, 255, snrDb == 0 ? 90 : 30), 1));
+        ctx->StrokeLine(x, chart.y, x, chart.y + chart.height);
+    }
+    if (slicesScale_ <= 0) return;
+
+    auto toX = [&](float snrDb) {
+        return chart.x + (std::clamp(snrDb, SNR_CHART_MIN, SNR_CHART_MAX) - SNR_CHART_MIN) / (SNR_CHART_MAX - SNR_CHART_MIN) * chart.width;
+    };
+    std::array<wxGraphicsPath, NUM_COLORS> lines;
+    for (auto& line : lines) line = ctx->CreatePath();
+
+    // A step at every change, which is far fewer than there are rows.
+    for (std::size_t from = 0; from < m_snrRows.size(); )
+    {
+        std::size_t to = from + 1;
+        while (to < m_snrRows.size() && m_snrRows[to] == m_snrRows[from]) to++;
+        if (m_snrRows[from])
+        {
+            float level = (std::clamp(*m_snrRows[from], SNR_CHART_MIN, SNR_CHART_MAX) - SNR_CHART_MIN) / (SNR_CHART_MAX - SNR_CHART_MIN);
+            auto& line = lines[std::min((std::size_t)(level * NUM_COLORS), NUM_COLORS - 1)];
+            double x = toX(*m_snrRows[from]);
+            line.MoveToPoint(x, chart.y + from / slicesScale_);
+            line.AddLineToPoint(x, chart.y + to / slicesScale_);
+            if (to < m_snrRows.size() && m_snrRows[to]) line.AddLineToPoint(toX(*m_snrRows[to]), chart.y + to / slicesScale_);
+        }
+        from = to;
+    }
+
+    ctx->PushState();
+    ctx->Clip(chart.x, chart.y, chart.width, chart.height);
+    for (std::size_t index = 0; index < lines.size(); index++)
+    {
+        ctx->SetPen(wxPen(snrColour(SNR_CHART_MIN + (index + 0.5f) / NUM_COLORS * (SNR_CHART_MAX - SNR_CHART_MIN)), FromDIP(2)));
+        ctx->StrokePath(lines[index]);
+    }
     ctx->PopState();
 }
 
@@ -602,7 +676,7 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
     int dataYEnd = dataY0 + m_imgHeight;
 
     // Horizontal gridlines at 5s intervals (graticule mode only)
-    ctx->SetPen(m_penDotDash);
+    ctx->SetPen(m_penGrid);
     for(y = dataY0, time=0;
         y < dataYEnd;
         time += WATERFALL_SECS_STEP, y += Y_PER_SECOND * WATERFALL_SECS_STEP)
@@ -621,6 +695,20 @@ void PlotWaterfall::drawStaticGraticule_(wxGraphicsContext* ctx, const wxGraphic
         bool isMajor = (fmodf(time, (float)WATERFALL_SECS_STEP) < 0.5f);
         ctx->StrokeLine(PLOT_BORDER + leftOffset_, y,
                         PLOT_BORDER + leftOffset_ + (isMajor ? 8 : 4), y);
+    }
+
+    // The SNR chart's
+    wxRect chart = snrChart_();
+    for (int snrDb : { (int)SNR_CHART_MIN, 0, (int)SNR_CHART_MAX })
+    {
+        int text_w, text_h;
+        wxString label = snrDb > 0 ? wxString::Format("+%d", snrDb) : wxString::Format("%d", snrDb);
+        GetTextExtent(label, &text_w, &text_h);
+        x = chart.x + (int)((snrDb - SNR_CHART_MIN) / (SNR_CHART_MAX - SNR_CHART_MIN) * chart.width);
+        ctx->StrokeLine(x, dataY0, x, PLOT_BORDER + YBOTTOM_OFFSET * 3 / 4);
+        // (Within the chart's width, for the first not to reach the frequencies.)
+        int left = std::clamp(x - text_w / 2, chart.x, std::max(chart.x, chart.x + chart.width - text_w));
+        ctx->DrawText(label, left, PLOT_BORDER + YBOTTOM_OFFSET / 2 - text_h + 1);
     }
 
     // Y axis labels
@@ -712,6 +800,9 @@ void PlotWaterfall::advance(float secs)
         }
     }
     addRows_(block);
+
+    m_snrRows.insert(m_snrRows.begin(), (std::size_t)numRows, m_snrDb);
+    m_snrRows.resize(std::min(m_snrRows.size(), (std::size_t)std::lround(m_imgHeight * pixelScale)));
     Refresh();
 }
 
@@ -866,6 +957,7 @@ void PlotWaterfall::OnMouseMiddleDown(wxMouseEvent&)
 
 void PlotWaterfall::cleanupSlices_()
 {
+    m_snrRows.clear();
     waterfallSlices_.clear();
 #if defined(__APPLE__)
     DestroyWaterfallCanvas(canvas_);

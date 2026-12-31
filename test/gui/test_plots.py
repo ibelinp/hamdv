@@ -94,7 +94,7 @@ def test_tuning():
                 # Double-clicking, with either button: further right is higher.
                 tuned = []
                 for event, x in [("left_dclick", 0.25), ("left_dclick", 0.4), ("right_dclick", 0.6),
-                                 ("right_dclick", 0.9)]:
+                                 ("right_dclick", 0.8)]:
                     app.mouse(plot, event, x=x, y=0.5)
                     tuned.append(tuned_to(app))
                 check(LOWEST < tuned[0] < tuned[1] < CENTRE < tuned[2] < tuned[3] < HIGHEST,
@@ -133,7 +133,7 @@ def test_tuning():
                 # There's no going past either end. (Not too near the left
                 # edge, which can be the frequency axis's labels instead.)
                 for rotation, limit in [(1, HIGHEST), (-1, LOWEST)]:
-                    app.mouse(plot, "left_dclick", x=0.95 if rotation > 0 else 0.25, y=0.5)
+                    app.mouse(plot, "left_dclick", x=0.8 if rotation > 0 else 0.25, y=0.5)
                     previous = None
                     for notch in range(200):
                         app.mouse(plot, "wheel", rotation=rotation)
@@ -146,7 +146,7 @@ def test_tuning():
                 # The arrow keys stop at either end as well. (Again not too
                 # near the left edge: on macOS the Spectrum's labels take up
                 # more than its first 12%.)
-                for key, x, limit in [("Up", 0.95, HIGHEST), ("Down", 0.25, LOWEST)]:
+                for key, x, limit in [("Up", 0.8, HIGHEST), ("Down", 0.25, LOWEST)]:
                     app.mouse(plot, "left_dclick", x=x, y=0.5)
                     previous = None
                     for press in range(200):
@@ -239,6 +239,7 @@ def test_drawing():
                     app.mouse(plot, "wheel", rotation=-1)
                     check_equal(app.state()["running"], True, "Running while showing " + tab)
                 check_equal(app.state()["sync"], 1, "Sync after looking at each plot")
+                check(app.get(PLOTS["Waterfall"])["snrRows"] > 0, "The SNR isn't charted beside the waterfall")
 
                 # And over to receive with one of them showing.
                 show(app, "From Mic")
@@ -273,7 +274,7 @@ def test_waterfall_colours():
                     check_equal(app.state()["running"], True, "Running while drawing in colour scheme %d" % scheme)
 
                     # The arrow keys stop at either end.
-                    for key, x, limit in [("Up", 0.95, HIGHEST), ("Down", 0.25, LOWEST)]:
+                    for key, x, limit in [("Up", 0.8, HIGHEST), ("Down", 0.25, LOWEST)]:
                         app.mouse(plot, "left_dclick", x=x, y=0.5)
                         previous = None
                         for press in range(200):

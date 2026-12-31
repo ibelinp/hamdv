@@ -105,7 +105,6 @@ class TopFrame : public wxFrame
         wxMenu* settings;
         wxMenu* tools;
         wxMenu* help;
-        wxGauge* m_gaugeSNR;
         wxStaticText* m_textSNR;
         wxStaticText* m_textSNRWord;
         wxCheckBox* m_ckboxSNR;
@@ -176,11 +175,7 @@ class TopFrame : public wxFrame
         // display allows.
         void fitWindow_();
 
-        // What the SNR's bar shows, in dB, and where it turns from "Weak" to
-        // "Good" to "Strong".
-        static constexpr int SNR_BAR_MIN = -15;
-        static constexpr int SNR_BAR_MAX = 15;
-        static constexpr int SNR_BAR_PER_DB = 10; // for it to move smoothly
+        // Where the SNR turns from "Weak" to "Good" to "Strong", in dB.
         static constexpr int SNR_GOOD = 3;
         static constexpr int SNR_STRONG = 15;
         void showLevelWord_(int step);

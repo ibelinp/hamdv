@@ -100,8 +100,7 @@ class PlotPanel : public wxPanel
     public:
         PlotPanel(wxWindow* parent, const char* plotName = "");
         ~PlotPanel();
-        wxPen               m_penShortDash;
-        wxPen               m_penDotDash;
+        wxPen               m_penGrid; // faint, to not compete with what's plotted
         wxPen               m_penSolid;
         wxRect              m_rCtrl;
         wxRect              m_rGrid;
@@ -204,6 +203,12 @@ class PlotPanel : public wxPanel
 
         // Both ends of it within data, from its left side.
         std::pair<int, int> passbandEdges_(float rxFreqHz, float freqHzToPx, wxRect const& data) const;
+
+        // How much the spectrum and waterfall leave free on the right, both as
+        // much for the two to line up: the SNR's meter and chart are there.
+        int chartRoom_() const { return FromDIP(CHART_WIDTH_DIP + CHART_GAP_DIP); }
+        static constexpr int CHART_WIDTH_DIP = 64;
+        static constexpr int CHART_GAP_DIP = 10;
 
         // The frequency at the mouse pointer, followed by details, beside it.
         // zeroHz is the frequency that's labelled 0.
