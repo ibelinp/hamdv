@@ -582,10 +582,15 @@ def write_signal(path, folder, overs=2):
 
 
 def test_mode_heard():
-    """Which mode is heard is shown when it isn't the one in use, FreeDV only
-    switches to it when asked, and it can be turned off."""
+    """Which mode is heard is shown when it isn't the one in use, without
+    changing the mode or moving anything, and it can be turned off."""
+    fixed = ("main.textHeard", "main.textScore", "main.textOffset", "main.btnDetectMode", "main.textClock")
+
     def heard():
-        return label(app, "main.textHeard") if app.get("main.pillHeard")["shown"] else ""
+        return label(app, "main.textHeard")
+
+    def places():
+        return {name: (app.get(name)["position"], app.get(name)["size"]) for name in fixed}
 
     with audio_devices(), tempfile.TemporaryDirectory(prefix="freedvtest-audio-") as folder:
         path = os.path.join(folder, "mondrian.wav")
@@ -593,32 +598,31 @@ def test_mode_heard():
         # (A key pressed while the window opens mustn't start a transmission.)
         with freedvtest.start(settings=settings(Modem__VoiceMode="NORAV2", Rig__EnableSpacebarForPTT=False)) as app:
             app.wait_for_window("main")
-            app.wait_until(lambda: label(app, "main.textStateMode") == "NORA V2", timeout=10, description="the mode")
+            app.wait_until(lambda: app.get("main.btnMode0")["value"], timeout=10, description="NORA V2 to be chosen")
+            check_equal(heard(), "", "Mode heard while stopped")
+            before = places()
             start_modem(app)
-            check_equal(heard(), "", "Mode heard in silence")
+            app.wait_until(lambda: heard() == "\u2013", timeout=5, description="nothing to be heard in silence")
 
             app.choose_next_path(path)
             app.menu("Tools/Start Play File - From Radio...")
-            app.wait_until(lambda: heard() == "Hearing MONDRIAN", timeout=20, description="MONDRIAN to be heard")
-            app.wait_until(lambda: re.match(r"^Score \d+\+?   Offset [+-]\d+ Hz$", label(app, "main.textHeardDetails")),
-                           timeout=5, description="the score and offset")
-            check_equal(label(app, "main.textStateMode"), "NORA V2", "Mode while hearing another")
+            app.wait_until(lambda: heard() == "MONDRIAN", timeout=20, description="MONDRIAN to be heard")
+            app.wait_until(lambda: re.match(r"^\d+\+?$", label(app, "main.textScore")), timeout=5, description="the score")
+            check(re.match(r"^[+-]\d+ Hz$", label(app, "main.textOffset")), "Offset is " + label(app, "main.textOffset"))
+            check_equal(places(), before, "Places on the line")
+            check(app.get("main.btnMode0")["value"], "NORA V2 is no longer chosen while hearing another mode")
 
             # Off and on again.
             app.click("main.btnDetectMode")
             app.wait_until(lambda: heard() == "", timeout=5, description="nothing to be shown when it's off")
+            check_equal(places(), before, "Places on the line when it's off")
             app.click("main.btnDetectMode")
-            app.wait_until(lambda: heard() == "Hearing MONDRIAN", timeout=20, description="MONDRIAN to be heard again")
+            app.wait_until(lambda: heard() == "MONDRIAN", timeout=20, description="MONDRIAN to be heard again")
 
-            app.click("main.btnSwitchMode")
-            app.wait_until(lambda: label(app, "main.textStateMode") == "MONDRIAN", timeout=20,
-                           description="FreeDV to switch")
-            check_equal(heard(), "", "Mode heard after switching to it")
-            app.wait_until(lambda: app.get("main.btnOnOff")["enabled"], timeout=20, description="FreeDV to restart")
             stop_modem(app)
             quit_and_check_log(app)
             config = freedvtest.read_config(app.config_path)
-            check_equal(config.get("/Modem/VoiceMode"), "MONDRIAN1", "Saved mode")
+            check_equal(config.get("/Modem/VoiceMode"), "NORAV2", "Saved mode")
             check_equal(config.get("/Modem/DetectMode"), "1", "Saved setting")
 
 
@@ -1851,6 +1855,8 @@ def test_help_and_restore():
                           ("Help/Get Assistance", "https://github.com/ibelinp/hamdv/issues")]:
             app.menu(item)
             check_equal(app.browser_urls(clear=True), [url], "Web pages opened by " + item)
+        app.click("main.btnOpenHamDVSite")
+        check_equal(app.browser_urls(clear=True), ["https://hamdv.rfcake.com/"], "Web pages opened by Open")
 
         def callsign():
             return app.state()["config"]["reporting"]["reportingCallsign"]
@@ -2681,6 +2687,49 @@ def test_tab_layout():
         check_equal(app.quit(), 0, "FreeDV's exit code")
         check(not freedvtest.read_config(app.config_path).get("/MainFrame/TabLayout"),
               "A tab layout was saved without experimental features")
+
+
+def test_spectrum_height():
+    """Dragging the bar between the spectrum and the waterfall gives one of
+    them more room, and it's still there the next time."""
+    def heights(app):
+        return [app.get(name)["size"][1] for name in ("main.plotSpectrum", "main.plotWaterfall")]
+
+    def drag(app, down):
+        # The bar's in the middle of what's left between the two.
+        height = app.get("main.notebook")["size"][1]
+        bar = heights_to_bar(app)
+        app.mouse("main.notebook", "motion", y=bar / height)
+        app.mouse("main.notebook", "left_down", y=bar / height)
+        for step in range(1, 6):
+            app.mouse("main.notebook", "motion", y=(bar + down * step / 5) / height)
+        app.mouse("main.notebook", "left_up", y=(bar + down) / height)
+
+    def heights_to_bar(app):
+        # The tabs below each graph are as high as each other.
+        height = app.get("main.notebook")["size"][1]
+        spectrum, waterfall = heights(app)
+        return spectrum + (height - spectrum - waterfall) / 2
+
+    with freedvtest.start(settings=settings(MainFrame__width=1200, MainFrame__height=870)) as app:
+        app.wait_for_window("main")
+        before = heights(app)
+        drag(app, 80)
+        app.wait_until(lambda: heights(app)[0] > before[0] + 40, timeout=10, description="the spectrum to be higher")
+        dragged = heights(app)
+        check(abs(sum(dragged) - sum(before)) <= 2, "Heights %r add up to something else than %r" % (dragged, before))
+        check_equal(app.quit(), 0, "FreeDV's exit code")
+
+        with freedvtest.start(config=app.config_path) as again:
+            again.wait_for_window("main")
+            kept = heights(again)
+            check(abs(kept[0] - dragged[0]) <= 4, "The spectrum's height is %r the second time, not %r" % (kept, dragged))
+
+            # It can't be made to disappear.
+            drag(again, -1000)
+            again.wait_until(lambda: heights(again)[0] < before[0], timeout=10, description="the spectrum to be lower")
+            check(heights(again)[0] > 30, "The spectrum's height is %r" % heights(again))
+            check_equal(again.quit(), 0, "FreeDV's exit code the second time")
 
 
 def test_heard_list():
@@ -3675,6 +3724,7 @@ SCENARIOS = {
     "ptt_key_time_out": test_ptt_key_time_out,
     "menus": test_menus,
     "tab_layout": test_tab_layout,
+    "spectrum_height": test_spectrum_height,
     "heard_list": test_heard_list,
     "window_geometry": test_window_geometry,
     "window_position": test_window_position,

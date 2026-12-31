@@ -71,12 +71,6 @@ namespace
             wxColour::AlphaBlend(colour.Blue(), card.Blue(), SHARE));
     }
 
-    struct Edge
-    {
-        wxColour colour;
-        bool isDashed = false;
-    };
-
     struct ButtonState
     {
         bool isPressed;
@@ -87,7 +81,7 @@ namespace
 
     // (Over whatever the button's on, which has to be there already.)
     void DrawButtonFace(wxDC& dc, wxAnyButton* button, ButtonState const& state, bool isLit,
-        wxColour const& dotColour, wxString const& summary, Edge const& edge)
+        wxColour const& dotColour, wxString const& summary, wxColour const& edgeColour)
     {
         constexpr int PRESSED_LIGHTNESS = 85;
         constexpr int HOVER_LIGHTNESS = 112;
@@ -153,10 +147,10 @@ namespace
                 context->SetPen(wxPen(outline));
                 context->SetBrush(wxBrush(fill));
                 context->DrawRoundedRectangle(0.5, 0.5, size.x - 2, size.y - 2, button->FromDIP((int)CORNER_DIP));
-                if (edge.colour.IsOk())
+                if (edgeColour.IsOk())
                 {
                     int width = button->FromDIP(EDGE_DIP);
-                    context->SetPen(wxPen(edge.colour, width, edge.isDashed ? wxPENSTYLE_SHORT_DASH : wxPENSTYLE_SOLID));
+                    context->SetPen(wxPen(edgeColour, width));
                     context->SetBrush(*wxTRANSPARENT_BRUSH);
                     context->DrawRoundedRectangle(width / 2.0, width / 2.0, size.x - width - 1, size.y - width - 1, button->FromDIP((int)CORNER_DIP));
                 }
@@ -181,7 +175,7 @@ namespace
 
 #if defined(__WXMSW__)
     void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit,
-        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), Edge const& edge = Edge())
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour)
     {
         auto drawItem = (LPDRAWITEMSTRUCT)item;
         wxSize size = button->GetClientSize();
@@ -201,7 +195,7 @@ namespace
         wxMemoryDC dc(bitmap);
         dc.SetBackground(wxBrush(button->GetParent()->GetBackgroundColour()));
         dc.Clear();
-        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edge);
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour);
 
         wxDCTemp target((WXHDC)drawItem->hDC, size);
         target.Blit(0, 0, size.x, size.y, &dc, 0, 0);
@@ -210,7 +204,7 @@ namespace
     // A paint event that's handled takes the place of macOS's own drawing.
     // (macOS buffers it, and has drawn what the button's on.)
     void PaintFlatButton(wxAnyButton* button, bool isLit,
-        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), Edge const& edge = Edge())
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour)
     {
         wxPaintDC dc(button);
         ButtonState state;
@@ -218,7 +212,7 @@ namespace
         state.isPressed = state.isUnderPointer && wxGetMouseState().LeftIsDown();
         state.showsFocus = button->HasFocus();
         state.showsAccelerator = false;
-        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edge);
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour);
     }
 #endif // defined(__WXMSW__)
 #endif // defined(FLAT_CONTROLS_DRAWN)
@@ -273,7 +267,7 @@ FlatToggleButton::FlatToggleButton(wxWindow* parent, const wxString& label, cons
 {
 #if defined(__APPLE__)
     SetBackgroundStyle(wxBG_STYLE_PAINT);
-    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), Edge{edgeColour_, isEdgeDashed_}); });
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_); });
 #endif // defined(__APPLE__)
     updateColours_();
 }
@@ -322,12 +316,11 @@ void FlatToggleButton::SetDot(const wxColour& colour)
 #endif // defined(FLAT_CONTROLS_DRAWN)
 }
 
-void FlatToggleButton::SetEdge(const wxColour& colour, bool isDashed)
+void FlatToggleButton::SetEdge(const wxColour& colour)
 {
-    if (colour != edgeColour_ || isDashed != isEdgeDashed_)
+    if (colour != edgeColour_)
     {
         edgeColour_ = colour;
-        isEdgeDashed_ = isDashed;
         Refresh();
     }
 }
@@ -422,7 +415,7 @@ void FlatToggleButton::updateColours_()
 #if defined(__WXMSW__)
 bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), Edge{edgeColour_, isEdgeDashed_});
+    DrawFlatButton(this, item, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_);
     return true;
 }
 #endif // defined(__WXMSW__)
@@ -703,11 +696,9 @@ FlatGauge::FlatGauge(wxWindow* parent, int range, const wxSize& size)
     SetForegroundColour(DarkTheme::selectedBorder());
 }
 
-void FlatGauge::SetBlocks(int perBlock, int lower, int upper)
+void FlatGauge::SetGood(int good)
 {
-    perBlock_ = std::max(1, perBlock);
-    lower_ = lower;
-    upper_ = upper;
+    good_ = std::max(1, good);
     Refresh(false);
 }
 
@@ -736,7 +727,8 @@ void FlatGauge::onPaint_(wxPaintEvent&)
 {
     const wxColour weakest(0xe0, 0x4f, 0x3f);
     const wxColour strongest(0x7d, 0xf5, 0x9f);
-    constexpr double NOT_REACHED = 0.2;
+    constexpr double DIMMED = 0.25;
+    constexpr double WARNING_AT = 0.5; // of the way to good_
 
     wxAutoBufferedPaintDC dc(this);
     wxSize size = GetClientSize();
@@ -744,21 +736,30 @@ void FlatGauge::onPaint_(wxPaintEvent&)
     dc.SetBrush(wxBrush(DarkTheme::card()));
     dc.DrawRectangle(size);
 
-    int numBlocks = std::max(1, GetRange() / perBlock_);
-    int gap = FromDIP(2);
-    for (int block = 0; block < numBlocks; block++)
+    int range = std::max(1, GetRange());
+    int margin = FromDIP(3);
+    int width = std::max(1, size.x - 2 * margin);
+    double good = std::clamp((double)good_ / range, 0.01, 0.99);
+    double warning = good * WARNING_AT;
+    bool isShown = GetValue() > 0;
+    for (int x = 0; x < width; x++)
     {
-        int from = block * perBlock_;
-        wxColour colour = from < lower_ ? blend(weakest, DarkTheme::warningText(), (double)from / lower_)
-            : from < upper_ ? DarkTheme::goodText() : strongest;
-        int left = block * (size.x + gap) / numBlocks;
-        int right = (block + 1) * (size.x + gap) / numBlocks - gap;
-        int lit = (right - left) * std::clamp(GetValue() - from, 0, perBlock_) / perBlock_;
+        double at = (double)x / width;
+        wxColour colour = at < warning ? blend(weakest, DarkTheme::warningText(), at / warning)
+            : at < good ? blend(DarkTheme::warningText(), DarkTheme::goodText(), (at - warning) / (good - warning))
+            : blend(DarkTheme::goodText(), strongest, (at - good) / (1 - good));
+        dc.SetBrush(wxBrush(isShown ? colour : blend(DarkTheme::field(), colour, DIMMED)));
+        dc.DrawRectangle(margin + x, margin, 1, size.y - 2 * margin);
+    }
 
-        dc.SetBrush(wxBrush(blend(DarkTheme::field(), colour, NOT_REACHED)));
-        dc.DrawRectangle(left, 0, right - left, size.y);
-        dc.SetBrush(wxBrush(colour));
-        dc.DrawRectangle(left, 0, lit, size.y);
+    if (isShown)
+    {
+        int middle = margin + width * std::min(GetValue(), range) / range;
+        int half = FromDIP(1);
+        dc.SetBrush(wxBrush(DarkTheme::card()));
+        dc.DrawRectangle(middle - 2 * half, 0, 4 * half + 1, size.y);
+        dc.SetBrush(*wxWHITE_BRUSH);
+        dc.DrawRectangle(middle - half, 0, 2 * half + 1, size.y);
     }
 }
 #endif // defined(FLAT_CONTROLS_DRAWN)

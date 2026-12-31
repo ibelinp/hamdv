@@ -1232,6 +1232,15 @@ void MainFrame::loadConfiguration_()
 
     // Modes without their weights file aren't offered.
     m_choiceMode->Clear();
+    // (Room for the longest, for nothing to move when another mode is chosen.)
+    wxSize modeLabelSize = m_textCurrentDecodeMode->GetMinSize();
+    for (auto& mode : VoiceModes::All())
+    {
+        int width = m_textCurrentDecodeMode->GetTextExtent(wxString::Format(MODE_FORMAT_STR, mode.id)).x + FromDIP(4);
+        modeLabelSize.x = std::max(modeLabelSize.x, width);
+    }
+    m_textCurrentDecodeMode->SetMinSize(modeLabelSize);
+
     for (auto& mode : VoiceModes::All())
     {
         if (VoiceModes::IsAvailable(mode))
@@ -1351,10 +1360,14 @@ void MainFrame::loadConfiguration_()
 
     m_ckboxSpectrumAuto->SetValue(wxGetApp().appConfiguration.spectrumAutoScale);
     m_sliderSpectrumLevel->SetValue(wxGetApp().appConfiguration.spectrumShiftDb);
+    wxGetApp().appConfiguration.spectrumRangeDb = spectrumWholeRange(wxGetApp().appConfiguration.spectrumRangeDb);
     m_sliderSpectrumRange->SetValue(wxGetApp().appConfiguration.spectrumRangeDb);
+    m_panelSpectrum->setLines(-(float)wxGetApp().appConfiguration.spectrumShiftDb, wxGetApp().appConfiguration.spectrumRangeDb);
     showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
     m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
-    m_panelSpectrum->setColor(wxGetApp().appConfiguration.waterfallColor); // (for its look before the modem's started)
+    m_panelSpectrum->setFilled();
+    m_btnSpectrumBand->SetValue(wxGetApp().appConfiguration.spectrumBandFilled);
+    m_panelSpectrum->setBandFilled(wxGetApp().appConfiguration.spectrumBandFilled);
 
     // Adjust frequency entry labels
     wxListItem colInfo;
@@ -1526,7 +1539,10 @@ void MainFrame::loadConfiguration_()
     }
     if (!graphsArranged_)
     {
-        showAboveOtherGraphs_(m_panelSpectrum);
+        // (With room left for the waterfall, if the window was larger then.)
+        constexpr int REST_OF_WINDOW_DIP = 480;
+        int roomDip = std::max(SPECTRUM_DEFAULT_HEIGHT, ToDIP(std::max<int>(GetSize().GetHeight(), wxGetApp().appConfiguration.mainWindowHeight)) - REST_OF_WINDOW_DIP);
+        showAboveOtherGraphs_(m_panelSpectrum, std::min<int>(wxGetApp().appConfiguration.spectrumHeight, roomDip));
         m_auiNbookCtrl->ChangeSelection(m_auiNbookCtrl->GetPageIndex(m_panelWaterfall));
         graphsArranged_ = true;
     }
@@ -1701,7 +1717,14 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         m_ckboxSpectrumAuto->SetValue(false);
     });
     m_sliderSpectrumRange->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
-        wxGetApp().appConfiguration.spectrumRangeDb = m_sliderSpectrumRange->GetValue();
+        int rangeDb = spectrumWholeRange(m_sliderSpectrumRange->GetValue());
+        m_sliderSpectrumRange->SetValue(rangeDb);
+        wxGetApp().appConfiguration.spectrumRangeDb = rangeDb;
+    });
+    m_btnSpectrumBand->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
+        wxGetApp().appConfiguration.spectrumBandFilled = m_btnSpectrumBand->GetValue();
+        m_panelSpectrum->setBandFilled(m_btnSpectrumBand->GetValue());
+        m_panelSpectrum->Refresh();
     });
     m_cboSpectrumColors->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) {
         wxGetApp().appConfiguration.waterfallColor = m_cboSpectrumColors->GetSelection();
@@ -1726,7 +1749,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         wxGetApp().appConfiguration.detectMode = isDetecting;
         wxGetApp().appConfiguration.save(pConfig);
     };
-    m_stateBar->onSwitch = [this]() { switchToHeardMode_(); };
     m_hamdvReporting->Bind(wxEVT_UPDATE_UI, &MainFrame::OnHamDVReportingUI, this);
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);
@@ -2043,6 +2065,12 @@ void MainFrame::exportConfiguration_(wxConfigBase* config)
         wxGetApp().appConfiguration.mainWindowTop = y;
         wxGetApp().appConfiguration.mainWindowWidth = w;
         wxGetApp().appConfiguration.mainWindowHeight = h;
+    }
+
+    int spectrumHeight = static_cast<TabFreeAuiNotebook*>(m_auiNbookCtrl)->HeightAboveDip();
+    if (spectrumHeight >= SPECTRUM_MIN_HEIGHT)
+    {
+        wxGetApp().appConfiguration.spectrumHeight = spectrumHeight;
     }
 
     if (tabLayoutPersistenceEnabledAtStartup_)
@@ -2379,7 +2407,6 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
       {
           m_panelSpectrum->setRxFreq(FDMDV_FCENTRE - g_RxFreqOffsetHz.load(std::memory_order_relaxed));
     
-          m_panelSpectrum->setColor(wxGetApp().appConfiguration.waterfallColor);
           m_panelSpectrum->setScale(
               wxGetApp().appConfiguration.spectrumAutoScale, wxGetApp().appConfiguration.spectrumShiftDb,
               wxGetApp().appConfiguration.spectrumRangeDb, DT);
@@ -2506,14 +2533,14 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
             g_snr = m_snrBeta*g_snr + (1.0 - m_snrBeta)*snrEstimate;
         }
         snr_limited = g_snr;
-        // (While there's a signal, some of the bar always shows.)
+        // (0 is for no signal.)
         snr_limited = std::clamp(snr_limited, SNR_BAR_MIN + 1.0f, (float)SNR_BAR_MAX);
         wxString snrString = wxString::Format(SNR_FORMAT_STR, (int)std::lround(g_snr));
 
         if (syncState)
         {
             m_textSNR->SetLabel(snrString);
-            m_gaugeSNR->SetValue((int)std::lround(snr_limited - SNR_BAR_MIN));
+            m_gaugeSNR->SetValue((int)std::lround((snr_limited - SNR_BAR_MIN) * SNR_BAR_PER_DB));
             showSnrWord_(m_snrStep.update(g_snr));
         }
         else
@@ -3415,10 +3442,6 @@ void MainFrame::OnChooseMode(wxCommandEvent&)
 {
     auto mode = (VoiceMode const*)m_choiceMode->GetClientData(m_choiceMode->GetSelection());
     wxGetApp().appConfiguration.voiceMode = wxString(mode->id);
-    if (mode->isRade())
-    {
-        wxGetApp().appConfiguration.lastRadeMode = wxString(mode->id);
-    }
     wxGetApp().appConfiguration.save(pConfig);
 
     if (!m_RxRunning.load(std::memory_order_acquire))
@@ -3440,32 +3463,30 @@ void MainFrame::OnChooseModeUI(wxUpdateUIEvent& event)
 void MainFrame::OnStateBarUI(wxUpdateUIEvent&)
 {
     bool isAnalog = g_analog.load(std::memory_order_relaxed) != 0;
-    wxColour dot = isAnalog ? wxNullColour : modeColour(freedvInterface.getMode());
-    wxString modeName = isAnalog ? _("Analog") : wxString::FromUTF8(freedvInterface.getMode().name);
 
     if (g_tx.load(std::memory_order_acquire))
     {
         if (endingTx.load(std::memory_order_acquire))
         {
-            m_stateBar->SetState(_("Ending transmission"), modeName, dot, DarkTheme::ending());
+            m_stateBar->SetState(_("Ending transmission"), DarkTheme::ending());
         }
         else
         {
             m_stateBar->SetState(m_btnTogTune->GetValue() ? _("Transmitting to tune") : _("Transmitting"),
-                                 modeName, dot, DarkTheme::transmitting());
+                                 DarkTheme::transmitting());
         }
     }
     else if (!m_RxRunning.load(std::memory_order_acquire))
     {
-        m_stateBar->SetState(_("Stopped"), modeName, dot, DarkTheme::stopped());
+        m_stateBar->SetState(_("Stopped"), DarkTheme::stopped());
     }
     else if (isAnalog || g_State.load(std::memory_order_acquire) != 0)
     {
-        m_stateBar->SetState(_("Receiving"), modeName, dot, DarkTheme::receiving());
+        m_stateBar->SetState(_("Receiving"), DarkTheme::receiving());
     }
     else
     {
-        m_stateBar->SetState(_("Listening"), modeName, dot, DarkTheme::listening());
+        m_stateBar->SetState(_("Listening"), DarkTheme::listening());
     }
     showHeardMode_();
 }
@@ -3487,89 +3508,76 @@ void MainFrame::feedModeDetector_(const short* samples, int numSamples)
     }
 }
 
-// The mode to switch to for what's heard, or nullptr.
-VoiceMode const* MainFrame::heardMode_() const
-{
-    auto heard = modeDetector_.heard();
-    if (heard.modeId == nullptr) return nullptr;
-
-    auto mode = VoiceModes::Find(heard.modeId);
-    if (mode != nullptr && mode->isRade())
-    {
-        auto last = VoiceModes::Find(wxGetApp().appConfiguration.lastRadeMode.get().ToStdString());
-        if (last != nullptr && last->isRade() && VoiceModes::IsAvailable(*last)) mode = last;
-    }
-    return mode != nullptr && VoiceModes::IsAvailable(*mode) ? mode : nullptr;
-}
-
 void MainFrame::showHeardMode_()
 {
     constexpr float MOST_SCORE = 99;
+    constexpr int MOST_OFFSET_HZ = 999;
+    constexpr auto NUMBERS_PERIOD = std::chrono::seconds(1);
 
     bool isDetecting = wxGetApp().appConfiguration.detectMode;
     m_stateBar->SetDetecting(isDetecting);
 
     StateBar::Heard shown;
-    int marked = wxNOT_FOUND;
-    auto heard = modeDetector_.heard();
-    if (isDetecting && heard.modeId != nullptr && m_RxRunning.load(std::memory_order_acquire) &&
-        !g_tx.load(std::memory_order_acquire) && g_analog.load(std::memory_order_relaxed) == 0)
+    std::vector<int> marked;
+    wxColour markColour;
+    shown.isShown = isDetecting && m_RxRunning.load(std::memory_order_acquire) &&
+        !g_tx.load(std::memory_order_acquire) && g_analog.load(std::memory_order_relaxed) == 0;
+    if (shown.isShown)
     {
+        auto heard = modeDetector_.heard();
         auto& inUse = freedvInterface.getMode();
         bool isSynced = g_State.load(std::memory_order_acquire) != 0;
-        bool isRade = wxString(heard.modeId) == "RADEV2";
-        bool isInUse = isRade ? inUse.isRade() : wxString(heard.modeId) == inUse.id;
+        bool isRade = heard.modeId != nullptr && wxString(heard.modeId) == "RADEV2";
+        bool isInUse = heard.modeId != nullptr && (isRade ? inUse.isRade() : wxString(heard.modeId) == inUse.id);
 
-        // What the decoder in use receives goes before what's heard.
-        if (!isInUse && !isSynced)
+        // What the decoder in use receives goes before what's heard. (RADE V2
+        // is the same signal for either of its decoders.)
+        if (isSynced && !isInUse)
         {
-            auto mode = heardMode_();
-            shown.isNow = heard.isNow;
-            shown.canSwitch = mode != nullptr && !onOffInProgress_ && !isTransmitBusy_();
-            shown.colour = mode != nullptr ? modeColour(*mode) : DarkTheme::mutedText();
-            wxString name = wxString::FromUTF8(heard.name);
-            shown.text = heard.isNow ? wxString::Format(_("Hearing %s"), name) :
-                wxString::Format(_("Heard %s %d s ago"), name, heard.secondsAgo);
-            if (mode == nullptr)
+            shown.name = inUse.isRade() ? wxString("RADE V2") : wxString::FromUTF8(inUse.name);
+            shown.colour = modeColour(inUse);
+            shown.isNow = true;
+        }
+        else if (heard.modeId != nullptr)
+        {
+            auto mode = VoiceModes::Find(heard.modeId);
+            shown.name = wxString::FromUTF8(heard.name);
+            shown.colour = mode != nullptr ? modeColour(*mode) : DarkTheme::text();
+            shown.isNow = heard.isNow || isSynced;
+            if (heard.hasMeasurements)
             {
-                shown.text += " " + _("(not in HamDV)");
+                // (The detector can take RADE V2 for one carrier higher or
+                // lower than it is. Its own decoder can't.)
+                bool isDecoders = isRade && isSynced;
+                float offsetHz = isDecoders ? freedvInterface.getCurrentRxModemOffset() : heard.offsetHz;
+                int offset = std::clamp((int)std::lround(offsetHz), -MOST_OFFSET_HZ, MOST_OFFSET_HZ);
+                shown.score = heard.score > MOST_SCORE ? wxString::Format("%d+", (int)MOST_SCORE) : wxString::Format("%d", (int)heard.score);
+                shown.offset = wxString::Format("%+d Hz", offset);
             }
-            for (unsigned int index = 0; index < m_choiceMode->GetCount(); index++)
+            for (unsigned int index = 0; !isInUse && mode != nullptr && index < m_choiceMode->GetCount(); index++)
             {
-                if (m_choiceMode->GetClientData(index) == mode) marked = (int)index;
+                auto button = (VoiceMode const*)m_choiceMode->GetClientData(index);
+                if (button == mode || (isRade && button->isRade())) marked.push_back((int)index);
             }
+            markColour = shown.isNow ? shown.colour : DarkTheme::mutedText();
         }
 
-        if (heard.hasMeasurements && (isInUse || !isSynced))
+        // Numbers that change all the time can't be read.
+        auto now = std::chrono::steady_clock::now();
+        if (shown.name == shownHeard_.name && !shownHeard_.score.empty() && !shown.score.empty() &&
+            now - heardNumbersAt_ < NUMBERS_PERIOD)
         {
-            // (It can take RADE V2 for one carrier higher or lower than it is.)
-            wxString score = heard.score > MOST_SCORE ? wxString::Format("%d+", (int)MOST_SCORE) : wxString::Format("%d", (int)heard.score);
-            // Its own decoder can't.
-            bool isDecoders = isRade && isSynced;
-            float offsetHz = isDecoders ? freedvInterface.getCurrentRxModemOffset() : heard.offsetHz;
-            wxString offset = wxString::Format("%+d", (int)std::lround(offsetHz));
-            shown.details = wxString::Format(_("Score %s   Offset %s Hz"), score, isRade && !isDecoders ? "~" + offset : offset);
+            shown.score = shownHeard_.score;
+            shown.offset = shownHeard_.offset;
+        }
+        else
+        {
+            heardNumbersAt_ = now;
         }
     }
+    shownHeard_ = shown;
     m_stateBar->SetHeard(shown);
-    m_choiceMode->SetHeard(marked, shown.colour, shown.isNow);
-}
-
-void MainFrame::switchToHeardMode_()
-{
-    auto mode = heardMode_();
-    if (mode == nullptr || onOffInProgress_ || isTransmitBusy_()) return;
-
-    for (unsigned int index = 0; index < m_choiceMode->GetCount(); index++)
-    {
-        if (m_choiceMode->GetClientData(index) == mode)
-        {
-            m_choiceMode->SetSelection((int)index);
-            wxCommandEvent event(wxEVT_CHOICE, m_choiceMode->GetId());
-            OnChooseMode(event);
-            break;
-        }
-    }
+    m_choiceMode->SetHeard(marked, markColour);
 }
 
 void MainFrame::startModem_()

@@ -589,15 +589,15 @@ HF Fading channels, higher is more robust.
 
 ## Which Mode Is Heard
 
-While listening, HamDV shows which digital voice mode is on the air next to "Listening", even if it isn't the
-one in use: "Hearing MONDRIAN", for example. That mode's button gets a colored edge as well. *Switch* changes to
-it; HamDV never changes the mode by itself. For 30 seconds after the station stops, it shows how long ago it was heard.
+While listening, HamDV shows which digital voice mode is on the air after "Detected:", even if it isn't the
+one in use. That mode's button gets a colored edge too (not on Linux). HamDV never changes the mode by itself: to
+receive the station, click the mode's button. When the station stops, the mode is dimmed for 30 seconds.
 
 * **Score** is how sure it is of the mode: 8 is just enough, and 20 is beyond doubt.
-* **Offset** is how far the station is above (+) or below (-) its place, in Hz. With "~" in front it's less certain.
-  In narrow windows, these two are left out.
+* **Offset** is how far the station is above (+) or below (-) its place, in Hz. For RADE V2 it
+  can be 62.5 Hz wrong until HamDV receives the station. In narrow windows, one or both are left out.
 * RADE V1 is recognized too, but HamDV can't receive it.
-* RADE V2 and RADE V2 N4IP are the same signal. *Switch* chooses the one you used last.
+* RADE V2 and RADE V2 N4IP are the same signal, so both buttons get the edge.
 
 It needs a few seconds of signal, and weak signals may not be recognized. *Detect mode*, on the right of the same
 line, turns it off and on. It doesn't work in analog mode or while transmitting.
@@ -977,7 +977,14 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 ## HamDV V3.1.7 December 2026
 
 1. Enhancements:
-    * Show which digital voice mode is heard, whatever mode is in use, with a button to switch to it. "Detect mode" turns it off.
+    * Show which digital voice mode is heard, whatever mode is in use. "Detect mode" turns it off.
+    * The spectrum always has five lines at the same heights, 10 dB apart by default. *Range* changes that.
+    * Drag the bar between the spectrum and the waterfall to give one of them more room.
+    * The mode's width is a colored band on the spectrum. "Band" turns it back into two lines. The waterfall keeps its lines.
+    * "Open" in the Reporting box opens the map of stations at hamdv.rfcake.com.
+    * The SNR's bar is a smooth strip from -15 to +15 dB, with a marker.
+    * The mode's name beside the SNR is no longer cut off for MONDRIAN.
+    * The spectrum has a plain, faint fill. The colors are only the waterfall's now.
 2. Build system:
     * Linux: Build wxWidgets from source where the system's is older than 3.1.6 (Ubuntu 22.04).
 

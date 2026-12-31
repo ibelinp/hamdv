@@ -29,7 +29,7 @@ public:
         const char* name;
         bool isNow;          // else it's a while ago:
         int secondsAgo;
-        bool hasMeasurements; // whether the rest means anything at the moment
+        bool hasMeasurements; // whether the rest is known. It's the latest that was good:
         float score;         // how sure: 8 is just enough, 20 is beyond doubt
         float offsetHz;      // how far above its place the signal is
     };

@@ -14,10 +14,10 @@
 //
 //=========================================================================
 
-#include <memory>
+#include <algorithm>
+#include <utility>
+#include <initializer_list>
 
-#include <wx/dcbuffer.h>
-#include <wx/graphics.h>
 #include <wx/sizer.h>
 
 #include "StateBar.h"
@@ -26,85 +26,32 @@
 #include "DarkTheme.h"
 #include "FlatControls.h"
 
-// "Hearing MONDRIAN", in a frame of the mode's colour, with a button to switch
-// to it. A click anywhere on it does.
-class HeardPill : public wxPanel
+namespace {
+
+const wxString& dash()
 {
-public:
-    HeardPill(wxWindow* parent, std::function<void()> const& onSwitch)
-        : wxPanel(parent)
-    {
-        constexpr int LEFT_DIP = 24; // the dot's there
-        constexpr int GAP_DIP = 10;
-        constexpr int EDGE_DIP = 2;
+    static const wxString text = wxString::FromUTF8("\xe2\x80\x93");
+    return text;
+}
 
-        SetBackgroundStyle(wxBG_STYLE_PAINT);
-        DarkTheme::apply(this, DarkTheme::field(), DarkTheme::text());
-        text_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
-        text_->SetFont(text_->GetFont().Bold());
-        text_->SetName("main.textHeard");
-        DarkTheme::apply(text_, DarkTheme::field(), DarkTheme::text());
-        switch_ = new FlatButton(this, _("Switch"), wxBU_EXACTFIT);
-        switch_->SetName("main.btnSwitchMode");
-        switch_->SetToolTip(_("Change to the mode that's heard"));
+int widest(wxWindow* window, std::initializer_list<wxString> texts)
+{
+    int width = 0;
+    for (auto& text : texts) width = std::max(width, window->GetTextExtent(text).x);
+    return width;
+}
 
-        auto sizer = new wxBoxSizer(wxHORIZONTAL);
-        sizer->AddSpacer(FromDIP(LEFT_DIP));
-        sizer->Add(text_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), FromDIP(GAP_DIP));
-        sizer->Add(switch_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxTOP) | static_cast<int>(wxBOTTOM) | static_cast<int>(wxRIGHT), FromDIP(EDGE_DIP));
-        SetSizer(sizer);
+} // namespace
 
-        switch_->Bind(wxEVT_BUTTON, [onSwitch](wxCommandEvent&) { onSwitch(); });
-        for (wxWindow* window : { static_cast<wxWindow*>(this), static_cast<wxWindow*>(text_) })
-        {
-            window->Bind(wxEVT_LEFT_UP, [this, onSwitch](wxMouseEvent&) { if (canSwitch_) onSwitch(); });
-        }
-        Bind(wxEVT_PAINT, [this](wxPaintEvent&) { paint_(); });
-    }
-
-    void SetHeard(StateBar::Heard const& heard, bool showsButton)
-    {
-        canSwitch_ = heard.canSwitch;
-        isNow_ = heard.isNow;
-        colour_ = heard.colour;
-        text_->SetLabelText(heard.text);
-        text_->SetForegroundColour(isNow_ ? DarkTheme::text() : DarkTheme::mutedText());
-        switch_->Show(canSwitch_ && showsButton);
-        InvalidateBestSize();
-        Layout();
-        Refresh();
-    }
-
-private:
-    wxStaticText* text_;
-    FlatButton* switch_;
-    wxColour colour_;
-    bool isNow_ = false;
-    bool canSwitch_ = false;
-
-    void paint_()
-    {
-        constexpr int DOT_DIP = 10;
-        constexpr int DOT_LEFT_DIP = 9;
-        constexpr int CORNER_DIP = 5;
-
-        wxAutoBufferedPaintDC dc(this);
-        dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
-        dc.Clear();
-        std::unique_ptr<wxGraphicsContext> context(wxGraphicsContext::CreateFromUnknownDC(dc));
-        if (context && colour_.IsOk())
-        {
-            wxSize size = GetClientSize();
-            int dot = FromDIP(DOT_DIP);
-            context->SetPen(wxPen(colour_, 1, isNow_ ? wxPENSTYLE_SOLID : wxPENSTYLE_SHORT_DASH));
-            context->SetBrush(wxBrush(GetBackgroundColour()));
-            context->DrawRoundedRectangle(0.5, 0.5, size.x - 2, size.y - 2, FromDIP(CORNER_DIP));
-            context->SetPen(*wxTRANSPARENT_PEN);
-            context->SetBrush(wxBrush(colour_));
-            context->DrawEllipse(FromDIP(DOT_LEFT_DIP), (size.y - dot) / 2.0, dot, dot);
-        }
-    }
-};
+// One that's always as wide as the longest text it can have.
+wxStaticText* StateBar::addText_(const wxString& name, const wxString& longest, long align, bool isBold)
+{
+    auto text = new wxStaticText(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, align | static_cast<long>(wxST_NO_AUTORESIZE));
+    if (isBold) text->SetFont(text->GetFont().Bold());
+    text->SetName(name);
+    text->SetMinSize(wxSize(text->GetTextExtent(longest).x + FromDIP(2), text->GetTextExtent(longest).y));
+    return text;
+}
 
 StateBar::StateBar(wxWindow* parent)
     : wxPanel(parent)
@@ -114,8 +61,8 @@ StateBar::StateBar(wxWindow* parent)
     constexpr int MARGIN_DIP = 6;
     constexpr int SIDE_DIP = 12;
     constexpr int DOT_GAP_DIP = 6;
-    constexpr int CLOCK_GAP_DIP = 24;
     constexpr int HEARD_GAP_DIP = 16;
+    constexpr int NUMBER_GAP_DIP = 12;
     constexpr int CLOCK_PERIOD_MS = 1000;
     constexpr int DETECT_HEIGHT_DIP = 22;
 
@@ -123,49 +70,57 @@ StateBar::StateBar(wxWindow* parent)
     state_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     state_->SetFont(state_->GetFont().Bold().Scaled(STATE_FONT_SCALE));
     state_->SetName("main.textState");
-    pill_ = new HeardPill(this, [this]() { if (onSwitch) onSwitch(); });
-    pill_->SetName("main.pillHeard");
-    pill_->Hide();
-    details_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
-    details_->SetName("main.textHeardDetails");
-    details_->SetToolTip(_("Score: how sure it is of the mode. 8 is just enough, 20 is beyond doubt.\nOffset: how far the station is above (+) or below (-) its place."));
-    details_->Hide();
+    // (The longer ones, while transmitting, use the room of what's heard.)
+    stateWidth_ = widest(state_, { _("Stopped"), _("Listening"), _("Receiving"), _("Transmitting") });
+
+    const wxString longestMode = "MONDRIAN";
+    const wxString scoreTip = _("How sure it is of the mode. 8 is just enough, 20 is beyond doubt.");
+    const wxString offsetTip = _("How far the station is above (+) or below (-) its place");
+    heardCaption_ = addText_("main.textHeardCaption", _("Detected:"), wxALIGN_LEFT, false);
+    heardDot_ = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("\xe2\x97\x8f"));
+    heardDot_->SetFont(heardDot_->GetFont().Scaled(DOT_FONT_SCALE));
+    heardDot_->Hide();
+    heardName_ = addText_("main.textHeard", longestMode, wxALIGN_LEFT, true);
+    heardName_->SetToolTip(_("The mode that's heard, or was in the last half minute (dimmed). HamDV can't receive RADE V1."));
+    scoreCaption_ = addText_("main.textScoreCaption", _("Score"), wxALIGN_LEFT, false);
+    score_ = addText_("main.textScore", "99+", wxALIGN_RIGHT, false);
+    offsetCaption_ = addText_("main.textOffsetCaption", _("Offset"), wxALIGN_LEFT, false);
+    offset_ = addText_("main.textOffset", "+999 Hz", wxALIGN_RIGHT, false);
+    for (auto text : { scoreCaption_, score_ }) text->SetToolTip(scoreTip);
+    for (auto text : { offsetCaption_, offset_ }) text->SetToolTip(offsetTip);
     detect_ = new FlatToggleButton(this, _("Detect mode"), DarkTheme::button());
     detect_->SetName("main.btnDetectMode");
     detect_->SetToolTip(_("Show which digital voice mode is heard, whatever mode is in use. It never changes the mode by itself."));
     detect_->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) { if (onDetect) onDetect(detect_->GetValue()); });
     detect_->SetMinSize(wxSize(detect_->GetCompactWidth(), FromDIP(DETECT_HEIGHT_DIP)));
-    modeDot_ = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("\xe2\x97\x8f")); // a filled circle
-    modeDot_->SetFont(modeDot_->GetFont().Scaled(DOT_FONT_SCALE));
-    modeName_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
-    modeName_->SetName("main.textStateMode");
-    clock_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
-    clock_->SetFont(clock_->GetFont().Bold());
+    clock_ = addText_("main.textClock", "88:88 UTC", wxALIGN_LEFT, true);
     clock_->SetForegroundColour(DarkTheme::text());
     clock_->SetToolTip(_("The time in UTC, as used in logs and reports"));
-    clock_->SetName("main.textClock");
-    localClock_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
+    localClock_ = addText_("main.textLocalClock", wxString::Format(_("%s local"), "88:88"), wxALIGN_LEFT, false);
     localClock_->SetForegroundColour(DarkTheme::text());
     localClock_->SetToolTip(_("This computer's time"));
-    localClock_->SetName("main.textLocalClock");
 
     auto margins = new wxBoxSizer(wxHORIZONTAL);
     margins->AddSpacer(FromDIP(SIDE_DIP));
     margins->Add(state_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxTOP) | static_cast<int>(wxBOTTOM), FromDIP(MARGIN_DIP));
-    margins->Add(pill_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxLEFT), FromDIP(HEARD_GAP_DIP));
-    margins->Add(details_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxLEFT), FromDIP(HEARD_GAP_DIP));
+    constexpr int CENTRE = static_cast<int>(wxALIGN_CENTER_VERTICAL);
+    constexpr int CENTRE_LEFT = CENTRE | static_cast<int>(wxLEFT);
+    margins->Add(heardCaption_, 0, CENTRE_LEFT, FromDIP(HEARD_GAP_DIP));
+    margins->Add(heardDot_, 0, CENTRE_LEFT | static_cast<int>(wxRESERVE_SPACE_EVEN_IF_HIDDEN), FromDIP(DOT_GAP_DIP));
+    margins->Add(heardName_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
+    margins->Add(scoreCaption_, 0, CENTRE_LEFT, FromDIP(NUMBER_GAP_DIP));
+    margins->Add(score_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
+    margins->Add(offsetCaption_, 0, CENTRE_LEFT, FromDIP(NUMBER_GAP_DIP));
+    margins->Add(offset_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
     margins->AddStretchSpacer();
     margins->Add(detect_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxLEFT) | static_cast<int>(wxRIGHT), FromDIP(HEARD_GAP_DIP));
-    margins->Add(modeDot_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), FromDIP(DOT_GAP_DIP));
-    margins->Add(modeName_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
-    margins->AddSpacer(FromDIP(CLOCK_GAP_DIP));
     margins->Add(clock_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL) | static_cast<int>(wxRIGHT), FromDIP(SIDE_DIP));
     margins->Add(localClock_, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
     margins->AddSpacer(FromDIP(SIDE_DIP));
     SetSizer(margins);
 
-    // What's heard comes and goes, which mustn't change how small the window
-    // can be: fit_() leaves out what there's no room for.
+    // It mustn't make the window's smallest size larger: fit_() leaves out what
+    // there's no room for.
     SetMinSize(wxSize(1, wxDefaultCoord));
     Bind(wxEVT_SIZE, [this](wxSizeEvent& event) { fit_(); event.Skip(); });
 
@@ -183,7 +138,6 @@ void StateBar::updateClock_()
     {
         clock_->SetLabelText(time);
         localClock_->SetLabelText(localTime);
-        fit_();
     }
 }
 
@@ -200,51 +154,72 @@ void StateBar::SetHeard(Heard const& heard)
     if (!(heard == heard_))
     {
         heard_ = heard;
-        details_->SetLabelText(heard.details);
-        fit_();
+        showHeard_();
     }
 }
 
+// Only what's in each place changes here, never the places.
+void StateBar::showHeard_()
+{
+    auto show = [this](wxStaticText* text, const wxString& label, const wxColour& colour)
+    {
+        wxString shown = heard_.isShown ? label : wxString();
+        if (text->GetLabelText() != shown || text->GetForegroundColour() != colour)
+        {
+            text->SetForegroundColour(colour);
+            text->SetLabelText(shown);
+            text->Refresh();
+        }
+    };
+
+    bool isHeard = !heard_.name.empty();
+    wxColour colour = isHeard && heard_.isNow ? DarkTheme::text() : DarkTheme::mutedText();
+    show(heardCaption_, _("Detected:"), DarkTheme::mutedText());
+    show(heardName_, isHeard ? heard_.name : dash(), colour);
+    show(scoreCaption_, _("Score"), DarkTheme::mutedText());
+    show(score_, heard_.score.empty() ? dash() : heard_.score, colour);
+    show(offsetCaption_, _("Offset"), DarkTheme::mutedText());
+    show(offset_, heard_.offset.empty() ? dash() : heard_.offset, colour);
+    wxColour dot = isHeard && heard_.isNow ? heard_.colour : DarkTheme::mutedText();
+    if (heardDot_->GetForegroundColour() != dot)
+    {
+        heardDot_->SetForegroundColour(dot);
+        heardDot_->Refresh();
+    }
+    if (heardDot_->IsShown() != (heard_.isShown && isHeard)) heardDot_->Show(heard_.isShown && isHeard);
+}
+
+// The numbers go if there isn't room for them, which only depends on how wide
+// the window is.
 void StateBar::fit_()
 {
-    // Without the numbers if there isn't room, and then without the button (a
-    // click on the rest does the same).
-    pill_->SetHeard(heard_, true);
-    pill_->Show(!heard_.text.empty());
-    details_->Show(!heard_.details.empty());
-    if (GetSizer()->CalcMin().x > GetClientSize().x)
+    state_->SetMinSize(wxSize(std::max(stateWidth_, state_->GetTextExtent(state_->GetLabelText()).x), wxDefaultCoord));
+    for (auto text : { scoreCaption_, score_, offsetCaption_, offset_ }) text->Show();
+    for (auto pair : { std::make_pair(offsetCaption_, offset_), std::make_pair(scoreCaption_, score_) })
     {
-        details_->Hide();
-    }
-    if (GetSizer()->CalcMin().x > GetClientSize().x)
-    {
-        pill_->SetHeard(heard_, false);
+        if (GetSizer()->CalcMin().x <= GetClientSize().x) break;
+        pair.first->Hide();
+        pair.second->Hide();
     }
     Layout();
 }
 
-void StateBar::SetState(const wxString& state, const wxString& modeName, const wxColour& modeColour, const wxColour& colour)
+void StateBar::SetState(const wxString& state, const wxColour& colour)
 {
     bool isRecoloured = colour != GetBackgroundColour();
-    if (!isRecoloured && state_->GetLabelText() == state && modeName_->GetLabelText() == modeName &&
-        modeDot_->IsShown() == modeColour.IsOk() && (!modeColour.IsOk() || modeDot_->GetForegroundColour() == modeColour))
+    if (!isRecoloured && state_->GetLabelText() == state)
     {
         return;
     }
 
     state_->SetLabelText(state);
-    modeName_->SetLabelText(modeName);
     if (isRecoloured)
     {
-        for (wxWindow* window : { static_cast<wxWindow*>(this), static_cast<wxWindow*>(state_), static_cast<wxWindow*>(details_), static_cast<wxWindow*>(modeDot_), static_cast<wxWindow*>(modeName_), static_cast<wxWindow*>(clock_), static_cast<wxWindow*>(localClock_) })
+        for (wxWindow* window : std::initializer_list<wxWindow*>{ this, state_, heardCaption_, heardDot_, heardName_, scoreCaption_, score_, offsetCaption_, offset_, clock_, localClock_ })
         {
             DarkTheme::apply(window, colour, DarkTheme::text());
         }
-    }
-    modeDot_->Show(modeColour.IsOk());
-    if (modeColour.IsOk())
-    {
-        modeDot_->SetForegroundColour(modeColour);
+        showHeard_();
     }
     fit_();
     Refresh();

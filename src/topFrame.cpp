@@ -46,6 +46,7 @@
 #include "gui/util/NameOverrideAccessible.h"
 #include "gui/util/LabelOverrideAccessible.h"
 #include "gui/util/AppIcon.h"
+#include "gui/util/BrowserWrapper.h"
 #include "util/logging/ulog.h"
 
 #if defined(__WXGTK__) && defined(HAS_GTK3)
@@ -213,17 +214,45 @@ public:
 };
 #endif // !wxCHECK_VERSION(3, 3, 0)
 
+// Shows that the edge between the spectrum and the waterfall can be dragged.
+class GripDockArt : public wxAuiDefaultDockArt
+{
+public:
+    void DrawSash(wxDC& dc, wxWindow* window, int orientation, const wxRect& rect) override
+    {
+        constexpr int LENGTH_DIP = 44;
+        constexpr int THICKNESS_DIP = 4;
+
+        dc.SetPen(*wxTRANSPARENT_PEN);
+        dc.SetBrush(wxBrush(DarkTheme::window()));
+        dc.DrawRectangle(rect);
+
+        // (wxVERTICAL: between panes beside each other.)
+        wxSize grip = window->FromDIP(orientation == wxVERTICAL ? wxSize(THICKNESS_DIP, LENGTH_DIP) : wxSize(LENGTH_DIP, THICKNESS_DIP));
+        grip.DecTo(rect.GetSize());
+        dc.SetBrush(wxBrush(DarkTheme::mutedText()));
+        dc.DrawRoundedRectangle(wxRect(grip).CentreIn(rect), window->FromDIP(THICKNESS_DIP) / 2.0);
+    }
+};
+
 TabFreeAuiNotebook::TabFreeAuiNotebook(wxWindow *parent, wxWindowID id, const wxPoint &pos, const wxSize &size, long style)
-        : wxAuiNotebook(parent, id, pos, size, style) { }
+        : wxAuiNotebook(parent, id, pos, size, style)
+{
+    constexpr int SASH_DIP = 10;
+
+    auto art = new GripDockArt;
+    art->SetMetric(wxAUI_DOCKART_SASH_SIZE, FromDIP(SASH_DIP));
+    m_mgr.SetArtProvider(art);
+    // Both change while it's dragged.
+    m_mgr.SetFlags(m_mgr.GetFlags() | static_cast<unsigned int>(wxAUI_MGR_LIVE_RESIZE));
+}
 
 bool TabFreeAuiNotebook::AcceptsFocus() const { return false; }
 bool TabFreeAuiNotebook::AcceptsFocusFromKeyboard() const { return false; }
 bool TabFreeAuiNotebook::AcceptsFocusRecursively() const { return false; }
 
-void TabFreeAuiNotebook::SplitAbove(size_t page)
+void TabFreeAuiNotebook::SplitAbove(size_t page, int heightDip)
 {
-    constexpr int HEIGHT_DIP = 170;
-    constexpr int SMALLEST_HEIGHT_DIP = 90;
 
     Split(page, wxTOP);
 
@@ -231,7 +260,7 @@ void TabFreeAuiNotebook::SplitAbove(size_t page)
     // window's still being set up, and the pane keeps the height it got. A
     // pane's never lower than its minimum, so that sets the height; then a
     // lower one, for the user to make it smaller by dragging its edge.
-    for (int height : { HEIGHT_DIP, SMALLEST_HEIGHT_DIP })
+    for (int height : { heightDip, SPECTRUM_MIN_HEIGHT })
     {
         auto& panes = m_mgr.GetAllPanes();
         for (size_t index = 0; index < panes.GetCount(); index++)
@@ -243,6 +272,19 @@ void TabFreeAuiNotebook::SplitAbove(size_t page)
         }
         m_mgr.Update();
     }
+}
+
+int TabFreeAuiNotebook::HeightAboveDip()
+{
+    auto& panes = m_mgr.GetAllPanes();
+    for (size_t index = 0; index < panes.GetCount(); index++)
+    {
+        if (panes[index].dock_direction == wxAUI_DOCK_TOP && panes[index].IsShown())
+        {
+            return ToDIP(panes[index].rect.GetHeight());
+        }
+    }
+    return 0;
 }
 
 #if !wxCHECK_VERSION(3, 3, 0)
@@ -693,10 +735,10 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     // S/N ratio: bar graph, number, and how it's smoothed
     wxBoxSizer* snrBarSizer = new wxBoxSizer(wxVERTICAL);
-    auto snrGauge = new FlatGauge(stationBox, SNR_BAR_MAX - SNR_BAR_MIN, FromDIP(wxSize(118, 14)));
-    snrGauge->SetBlocks(SNR_BAR_BLOCK, SNR_GOOD - SNR_BAR_MIN, SNR_STRONG - SNR_BAR_MIN);
+    auto snrGauge = new FlatGauge(stationBox, (SNR_BAR_MAX - SNR_BAR_MIN) * SNR_BAR_PER_DB, FromDIP(wxSize(118, 14)));
+    snrGauge->SetGood((SNR_GOOD - SNR_BAR_MIN) * SNR_BAR_PER_DB);
     m_gaugeSNR = snrGauge;
-    m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio in dB."));
+    m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio, from -15 to +15 dB."));
     snrBarSizer->Add(m_gaugeSNR, 0, static_cast<int>(wxBOTTOM), gap / 2);
     m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     m_ckboxSNR->SetToolTip(_("Smooth but slow SNR estimation"));
@@ -851,20 +893,27 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // the HamDV map's for the others.
     wxStaticBox* reportingBox = new CardBox(m_panel, _("Reporting"));
     wxStaticBoxSizer* reportingSizer = new wxStaticBoxSizer(reportingBox, wxVERTICAL);
-    auto addReporting = [&](wxString const& site, bool litWhenUp, wxString const& toolTip) {
+    constexpr int REPORTING_WIDTH_DIP = 72;
+    auto addReporting = [&](wxString const& site, bool litWhenUp, wxString const& toolTip, wxWindow* besideName = nullptr) {
         wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
         wxStaticText* name = new wxStaticText(reportingBox, wxID_ANY, site);
         name->SetForegroundColour(DarkTheme::text());
         row->Add(name, 1, centred);
+        if (besideName != nullptr) row->Add(besideName, 0, expanded | static_cast<int>(wxRIGHT), gap / 2);
         wxToggleButton* button = new FlatToggleButton(reportingBox, _("Turn Off"), DarkTheme::button(), litWhenUp);
         button->SetToolTip(toolTip);
-        button->SetMinSize(FromDIP(wxSize(ACTION_WIDTH_DIP, -1)));
+        button->SetMinSize(FromDIP(wxSize(REPORTING_WIDTH_DIP, -1)));
         row->Add(button, 0, centred);
         reportingSizer->Add(row, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
         return button;
     };
     m_reporterHidden = addReporting(wxT("FreeDV"), true, _("Quick ON/OFF for FreeDV Reporting, when enabled in Tools->Settings->Reporting."));
-    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA, PACE or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."));
+    wxButton* openHamDVSite = new FlatButton(reportingBox, _("Open"), wxBU_EXACTFIT);
+    openHamDVSite->SetToolTip(_("Opens hamdv.rfcake.com, the map of stations using NORA, PACE and MONDRIAN, in your web browser."));
+    openHamDVSite->SetMinSize(wxSize(openHamDVSite->GetTextExtent(openHamDVSite->GetLabelText()).x + FromDIP(12), -1));
+    openHamDVSite->SetName("main.btnOpenHamDVSite");
+    openHamDVSite->Bind(wxEVT_BUTTON, [](wxCommandEvent&) { LaunchBrowser("https://hamdv.rfcake.com/"); });
+    m_hamdvReporting = addReporting(wxT("HamDV"), false, _("Shows your station on the HamDV map while using NORA, PACE or MONDRIAN. Reporting has to be enabled in Tools->Settings->Reporting."), openHamDVSite);
     rightSizer->Add(reportingSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // What the spectrum shows
@@ -906,9 +955,16 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     colorsLabel->SetForegroundColour(DarkTheme::text());
     spectrumGrid->Add(colorsLabel, 0, centred);
     m_cboSpectrumColors = new ColorsCombo(spectrumBox);
-    m_cboSpectrumColors->SetToolTip(_("The colors of the waterfall and spectrum"));
-    m_cboSpectrumColors->SetMinSize(FromDIP(wxSize(100, 26)));
-    spectrumGrid->Add(m_cboSpectrumColors, 1, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    m_cboSpectrumColors->SetToolTip(_("The colors of the waterfall"));
+    m_cboSpectrumColors->SetMinSize(FromDIP(wxSize(60, 26)));
+    m_btnSpectrumBand = new FlatToggleButton(spectrumBox, _("Band"), DarkTheme::button());
+    m_btnSpectrumBand->SetToolTip(_("Shows the mode's width on the spectrum as a colored band. Turned off, it has a line at both ends."));
+    m_btnSpectrumBand->SetMinSize(wxSize(m_btnSpectrumBand->GetTextExtent(m_btnSpectrumBand->GetLabelText()).x + FromDIP(12), -1));
+    m_btnSpectrumBand->SetName("main.btnSpectrumBand");
+    wxBoxSizer* colorsSizer = new wxBoxSizer(wxHORIZONTAL);
+    colorsSizer->Add(m_cboSpectrumColors, 1, expanded);
+    colorsSizer->Add(m_btnSpectrumBand, 0, expanded | static_cast<int>(wxLEFT), gap / 2);
+    spectrumGrid->Add(colorsSizer, 1, expanded | static_cast<int>(wxBOTTOM), gap / 2);
     spectrumSizer->Add(spectrumGrid, 0, expanded | sides, gap);
     m_ckboxSpectrumAuto = new wxCheckBox(spectrumBox, wxID_ANY, _("Auto level"));
     m_ckboxSpectrumAuto->SetToolTip(_("Adjusts the spectrum and the waterfall's colors to the noise. Turned off, they stay as they are, and Level changes them."));
@@ -1312,12 +1368,12 @@ void TopFrame::showSpectrumAveraging_(int index)
 
 // The spectrum's tab moves to a group of its own above the others', so that
 // it and the waterfall are both on show. (Tabs can still be dragged around.)
-void TopFrame::showAboveOtherGraphs_(wxWindow* graph)
+void TopFrame::showAboveOtherGraphs_(wxWindow* graph, int heightDip)
 {
     int page = m_auiNbookCtrl->GetPageIndex(graph);
     if (page != wxNOT_FOUND)
     {
-        static_cast<TabFreeAuiNotebook*>(m_auiNbookCtrl)->SplitAbove(page);
+        static_cast<TabFreeAuiNotebook*>(m_auiNbookCtrl)->SplitAbove(page, heightDip);
     }
 }
 

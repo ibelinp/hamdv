@@ -23,56 +23,61 @@
 #include <wx/stattext.h>
 #include <wx/timer.h>
 
-class FlatButton;
 class FlatToggleButton;
-class HeardPill;
 
+// Everything on it has a place of its own, whatever's shown: nothing moves when
+// something else changes.
 class StateBar : public wxPanel
 {
 public:
     explicit StateBar(wxWindow* parent);
 
-    // modeColour is of the dot in front of the mode's name (wxNullColour: none).
     // (Cheap when nothing's changed.)
-    void SetState(const wxString& state, const wxString& modeName, const wxColour& modeColour, const wxColour& colour);
+    void SetState(const wxString& state, const wxColour& colour);
 
     // What's heard, whatever the mode in use. (Cheap when nothing's changed.)
     struct Heard
     {
-        wxString text;      // empty: nothing
-        wxColour colour;    // of the mode
-        bool isNow = false; // else it's a while ago
-        bool canSwitch = false;
-        wxString details;   // may be there without the rest
+        bool isShown = false; // else its place is left empty
+        wxString name;        // empty: nothing's heard
+        wxColour colour;      // of the mode
+        bool isNow = false;   // else it was a while ago
+        wxString score;       // empty: not known
+        wxString offset;
 
         bool operator==(Heard const& other) const
         {
-            return text == other.text && colour == other.colour && isNow == other.isNow &&
-                canSwitch == other.canSwitch && details == other.details;
+            return isShown == other.isShown && name == other.name && colour == other.colour &&
+                isNow == other.isNow && score == other.score && offset == other.offset;
         }
     };
     void SetHeard(Heard const& heard);
 
     // The button that turns that on and off, and what's called when it's
-    // clicked, or the one to switch to the mode heard is.
+    // clicked.
     void SetDetecting(bool isDetecting);
     std::function<void(bool)> onDetect;
-    std::function<void()> onSwitch;
 
 private:
     wxStaticText* state_;
-    HeardPill* pill_;
-    wxStaticText* details_;
+    int stateWidth_;
+    wxStaticText* heardCaption_;
+    wxStaticText* heardDot_;
+    wxStaticText* heardName_;
+    wxStaticText* scoreCaption_;
+    wxStaticText* score_;
+    wxStaticText* offsetCaption_;
+    wxStaticText* offset_;
     FlatToggleButton* detect_;
     Heard heard_;
-    wxStaticText* modeDot_;
-    wxStaticText* modeName_;
     wxStaticText* clock_;
     wxStaticText* localClock_;
     wxTimer clockTimer_;
 
     void updateClock_();
     void fit_();
+    void showHeard_();
+    wxStaticText* addText_(const wxString& name, const wxString& longest, long align, bool isBold);
 };
 
 #endif // STATE_BAR_H

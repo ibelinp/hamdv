@@ -29,7 +29,6 @@
 #include "plot.h"
 #include "../../defines.h"
 #include "spectrum_scale.h"
-#include "waterfall_colors.h"
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
 // Class Waterfall
@@ -43,9 +42,17 @@ class PlotSpectrum : public PlotPanel
         void setRxFreq(float rxFreq) { m_rxFreq = rxFreq; }
         void setFreqScale(int n_magdB) { m_n_magdB = n_magdB; }
 
-        // Fills the spectrum in with one of the waterfall's colour schemes. It's
-        // a plain line until this is called.
-        void setColor(int scheme);
+        // Fills the spectrum in, for the main window's. It's a plain line until
+        // this is called.
+        void setFilled();
+
+        // Whether the band the mode takes up is a coloured area, or has a line
+        // at both ends as on the waterfall.
+        void setBandFilled(bool isFilled) { m_isBandFilled = isFilled; }
+
+        // Shows levels from rangeDb below the highest line to that line, and
+        // a little more on both sides.
+        void setLines(float highestDb, int rangeDb);
 
         // Which levels to show (see spectrum_scale.h), on receiving a new
         // spectrum every secs seconds: shiftDb is where autoScale is off.
@@ -84,8 +91,8 @@ class PlotSpectrum : public PlotPanel
         float       firstMagDb_() const; // the lowest gridline
         void        updateOffsets_();
 
-        int         m_scheme = -1; // or -1 for a plain line
-        WaterfallColors m_colors;
+        bool        m_isFilled = false;
+        bool        m_isBandFilled = false;
         SpectrumScale m_scale;
         SpectrumAverage m_average;
         std::vector<float> m_levels;

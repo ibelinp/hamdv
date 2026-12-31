@@ -98,6 +98,8 @@ FreeDVConfiguration::FreeDVConfiguration()
     , spectrumAutoScale("/Plot/Spectrum/AutoScale", true)
     , spectrumShiftDb("/Plot/Spectrum/ShiftDb", 0)
     , spectrumRangeDb("/Plot/Spectrum/RangeDb", SPECTRUM_DEFAULT_RANGE)
+    , spectrumHeight("/Plot/Spectrum/Height", SPECTRUM_DEFAULT_HEIGHT)
+    , spectrumBandFilled("/Plot/Spectrum/BandFilled", true)
     
     , experimentalFeatures("/ExperimentalFeatures", false)
     , tabLayout("/MainFrame/TabLayout", wxT(""))
@@ -115,7 +117,6 @@ FreeDVConfiguration::FreeDVConfiguration()
     , autoStartOnLaunch("/Modem/autoStartOnLaunch", false)
     , voiceMode("/Modem/VoiceMode", wxT("RADEV2"))
     , detectMode("/Modem/DetectMode", true)
-    , lastRadeMode("/Modem/LastRadeMode", wxT("RADEV2N4IP"))
 {
     // Whatever's typed into Settings, or written into the config file, has
     // to stay within what these are used for. The audio FIFOs are allocated
@@ -128,6 +129,7 @@ FreeDVConfiguration::FreeDVConfiguration()
     waterfallAboveBottom.setLimits(WATERFALL_MIN_ABOVE_BOTTOM, WATERFALL_MAX_ABOVE_BOTTOM);
     spectrumShiftDb.setLimits(SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT);
     spectrumRangeDb.setLimits(SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE);
+    spectrumHeight.setLimits(SPECTRUM_MIN_HEIGHT, SPECTRUM_MAX_HEIGHT);
 }
 
 void FreeDVConfiguration::load(wxConfigBase* config)
@@ -237,6 +239,8 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     load_(config, spectrumAutoScale);
     load_(config, spectrumShiftDb);
     load_(config, spectrumRangeDb);
+    load_(config, spectrumHeight);
+    load_(config, spectrumBandFilled);
     
     load_(config, monitorVoiceKeyerAudio);
     load_(config, monitorTxAudio);
@@ -259,7 +263,6 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     load_(config, autoStartOnLaunch);
     load_(config, voiceMode);
     load_(config, detectMode);
-    load_(config, lastRadeMode);
 
     load_(config, txAttenByBand);
     load_(config, tuneAttenByBand);
@@ -332,6 +335,8 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     save_(config, spectrumAutoScale);
     save_(config, spectrumShiftDb);
     save_(config, spectrumRangeDb);
+    save_(config, spectrumHeight);
+    save_(config, spectrumBandFilled);
     
     save_(config, experimentalFeatures);
     save_(config, tabLayout);
@@ -349,7 +354,6 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     save_(config, autoStartOnLaunch);
     save_(config, voiceMode);
     save_(config, detectMode);
-    save_(config, lastRadeMode);
 
     save_(config, txAttenByBand);
     save_(config, tuneAttenByBand);

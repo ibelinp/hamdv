@@ -117,11 +117,12 @@ void ModeButtons::SetSelection(int index)
     }
 }
 
-void ModeButtons::SetHeard(int index, const wxColour& colour, bool isNow)
+void ModeButtons::SetHeard(std::vector<int> const& heard, const wxColour& colour)
 {
     for (int mode = 0; mode < (int)modes_.size(); mode++)
     {
-        modes_[mode].button->SetEdge(mode == index ? colour : wxNullColour, mode == index && !isNow);
+        bool isHeard = std::find(heard.begin(), heard.end(), mode) != heard.end();
+        modes_[mode].button->SetEdge(isHeard ? colour : wxNullColour);
     }
 }
 

@@ -40,9 +40,9 @@ public:
     int GetSelection() const { return selection_; }
     void SetSelection(int index);
 
-    // Marks the one that's heard, or was a while ago, in this colour
-    // (wxNOT_FOUND: none).
-    void SetHeard(int index, const wxColour& colour, bool isNow);
+    // Gives the ones in heard (by index) an edge of this colour, and the
+    // others none.
+    void SetHeard(std::vector<int> const& heard, const wxColour& colour);
 
 private:
     struct Mode

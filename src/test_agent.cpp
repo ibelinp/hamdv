@@ -758,6 +758,7 @@ yyjson_mut_val* TestAgent::describeWindow_(yyjson_mut_doc* doc, wxWindow* window
         yyjson_mut_obj_add_val(doc, obj, key, arr);
     };
     addSize("size", window->GetSize());
+    addSize("position", wxSize(window->GetPosition().x, window->GetPosition().y));
     addSize("bestSize", window->GetBestSize());
     // (What a control says about itself on hovering, e.g. why a grid square
     // box is showing what it holds won't be saved. Left out when there's none.)
@@ -2383,6 +2384,13 @@ void TestAgent::commandMouse_(yyjson_val* id, yyjson_val* request)
     event.SetEventObject(window);
     event.SetId(window->GetId());
     event.SetPosition(position);
+
+    // (Moving with the button held down is dragging.)
+    static bool IsLeftDown = false;
+    if (found->second == wxEVT_LEFT_DOWN) IsLeftDown = true;
+    if (found->second == wxEVT_LEFT_UP) IsLeftDown = false;
+    event.SetLeftDown(IsLeftDown);
+
     if (found->second == wxEVT_MOUSEWHEEL)
     {
         // Notches: positive is away from the user.

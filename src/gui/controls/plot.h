@@ -22,6 +22,7 @@
 #define __FDMDV2_PLOT__
 
 #include <deque>
+#include <utility>
 
 #include <wx/wx.h>
 #include <wx/aui/auibook.h>
@@ -195,7 +196,14 @@ class PlotPanel : public wxPanel
         // Lines at both ends of the band set by setPassband(), moved along with
         // the frequency tuned to, with what's outside it dimmed. data is where
         // the spectrum or waterfall itself is, starting at 0 Hz.
-        void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data);
+        // Without hasLines there's only the dimming.
+        void drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data, bool hasLines = true);
+
+        // That band filled in with its colour, to draw the spectrum over.
+        void drawPassbandArea_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data);
+
+        // Both ends of it within data, from its left side.
+        std::pair<int, int> passbandEdges_(float rxFreqHz, float freqHzToPx, wxRect const& data) const;
 
         // The frequency at the mouse pointer, followed by details, beside it.
         // zeroHz is the frequency that's labelled 0.

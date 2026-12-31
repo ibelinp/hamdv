@@ -36,7 +36,25 @@ constexpr int SPECTRUM_MIN_RANGE = 20;
 constexpr int SPECTRUM_MAX_RANGE = 80;
 constexpr int SPECTRUM_DEFAULT_RANGE = 40;
 
-// The level at the bottom of the spectrum, given the above.
+// The spectrum has this many lines, always at the same heights, with half a
+// row above the highest and below the lowest. The range is from the lowest to
+// the highest: 10 dB from one to the next by default.
+constexpr int SPECTRUM_LINES = 5;
+
+// How high the spectrum is above the waterfall, in DIPs, until the bar between
+// them is dragged; and the least.
+constexpr int SPECTRUM_DEFAULT_HEIGHT = 170;
+constexpr int SPECTRUM_MIN_HEIGHT = 90;
+constexpr int SPECTRUM_MAX_HEIGHT = 2000;
+
+// The nearest range with whole dB between the lines.
+inline int spectrumWholeRange(int rangeDb)
+{
+    constexpr int ROWS = SPECTRUM_LINES - 1;
+    return std::clamp((rangeDb + ROWS / 2) / ROWS * ROWS, SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE);
+}
+
+// The level of the spectrum's lowest line, given the above.
 inline float spectrumBottomDb(int shiftDb, int rangeDb)
 {
     return -(float)(shiftDb + rangeDb);

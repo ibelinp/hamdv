@@ -164,6 +164,7 @@ class TopFrame : public wxFrame
 
         // One for each of SPECTRUM_AVERAGES.
         std::array<wxToggleButton*, 4> m_btnSpectrumAverage;
+        wxToggleButton *m_btnSpectrumBand;
         ColorsCombo *m_cboSpectrumColors;
         void showSpectrumAveraging_(int index);
 
@@ -178,8 +179,8 @@ class TopFrame : public wxFrame
         // What the SNR's bar shows, in dB, and where it turns from "Weak" to
         // "Good" to "Strong".
         static constexpr int SNR_BAR_MIN = -15;
-        static constexpr int SNR_BAR_MAX = 30;
-        static constexpr int SNR_BAR_BLOCK = 3;
+        static constexpr int SNR_BAR_MAX = 15;
+        static constexpr int SNR_BAR_PER_DB = 10; // for it to move smoothly
         static constexpr int SNR_GOOD = 3;
         static constexpr int SNR_STRONG = 15;
         void showLevelWord_(int step);
@@ -280,7 +281,7 @@ class TopFrame : public wxFrame
         virtual void OnTogBtnTune(wxCommandEvent& event) { event.Skip(); }
 
         void setVoiceKeyerButtonLabel_(wxString filename);
-        void showAboveOtherGraphs_(wxWindow* graph);
+        void showAboveOtherGraphs_(wxWindow* graph, int heightDip);
         void darkenGraphs_();
         
     public:
@@ -314,7 +315,10 @@ public:
     bool AcceptsFocusRecursively() const;
 
     // Moves a page into a pane of its own above the others.
-    void SplitAbove(size_t page);
+    void SplitAbove(size_t page, int heightDip);
+
+    // The height of what's above the rest now, or 0 if nothing is.
+    int HeightAboveDip();
 
 #if !wxCHECK_VERSION(3, 3, 0)
     // wxAuiNotebook::SaveLayout()/LoadLayout() are only available in

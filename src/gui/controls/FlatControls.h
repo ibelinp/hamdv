@@ -60,7 +60,7 @@ public:
 
     // Marks it with an edge of this colour (wxNullColour: none). Not where the
     // button's drawn by the desktop.
-    void SetEdge(const wxColour& colour, bool isDashed);
+    void SetEdge(const wxColour& colour);
 
     // Puts a smaller line below the label.
     void SetSummary(const wxString& summary);
@@ -86,7 +86,6 @@ private:
     wxBitmap dotBitmap_; // where the button draws itself
     bool showsDot_ = true;
     wxColour edgeColour_;
-    bool isEdgeDashed_ = false;
     wxString summary_;
     bool showsSummary_ = true;
     wxColour normalColour_;
@@ -164,10 +163,10 @@ class FlatGauge : public wxGauge
 public:
     FlatGauge(wxWindow* parent, int range, const wxSize& size);
 
-    // Drawn as a row of blocks (on Windows and macOS), each perBlock wide: red to amber
-    // below lower, up to a brighter green from upper on. The ones not reached
-    // are dimmed, for the scale to be seen.
-    void SetBlocks(int perBlock, int lower, int upper);
+    // Drawn as a strip (on Windows and macOS) that goes smoothly from red over amber,
+    // green from good on, to a brighter green, with a marker at the value.
+    // It's dimmed at 0: there's nothing to show.
+    void SetGood(int good);
 
 #if defined(FLAT_CONTROLS_DRAWN)
     void SetValue(int value) override;
@@ -177,9 +176,7 @@ private:
 #endif // defined(FLAT_CONTROLS_DRAWN)
 
 private:
-    int perBlock_ = 1;
-    int lower_ = 0;
-    int upper_ = 0;
+    int good_ = 1;
 };
 
 #endif // FLAT_CONTROLS_H

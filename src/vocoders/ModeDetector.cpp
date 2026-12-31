@@ -68,13 +68,14 @@ void ModeDetector::reset()
     mode_ = DVD_NONE;
     isNow_ = false;
     numSamples_ = 0;
+    score_ = 0;
 }
 
 void ModeDetector::push(const short* samples, int numSamples)
 {
     constexpr float FULL_SCALE = 32768.0f;
     constexpr float LEAST_SCORE = 4.0f;                // (half of what a mode's called at)
-    constexpr long long MEASURED_SAMPLES = MODEM_SAMPLE_RATE; // it comes and goes with fading
+    constexpr long long MEASURED_SAMPLES = MODEM_SAMPLE_RATE / 2; // it comes and goes with fading
     std::array<float, BLOCK_SAMPLES> block;
 
     if (!detector_) return;
@@ -102,18 +103,15 @@ void ModeDetector::push(const short* samples, int numSamples)
             continue;
         }
 
-        bool isOther = state.mode != mode_ || !isNow_;
+        bool isOther = state.mode != mode_;
+        if (isOther) score_ = 0;
         mode_ = state.mode;
         isNow_ = true;
-        if (state.score >= LEAST_SCORE && (isOther || state.score >= score_ || numSamples_ - measuredAt_ > MEASURED_SAMPLES / 2))
+        if (state.score >= LEAST_SCORE && (score_ == 0 || state.score >= score_ || numSamples_ - measuredAt_ > MEASURED_SAMPLES))
         {
             score_ = state.score;
             offsetHz_ = state.tune;
             measuredAt_ = numSamples_;
-        }
-        else if (numSamples_ - measuredAt_ > MEASURED_SAMPLES)
-        {
-            score_ = 0;
         }
     }
 }
@@ -127,7 +125,7 @@ ModeDetector::Heard ModeDetector::heard() const
         heard.name = MODES.at(mode_).name;
         heard.isNow = isNow_;
         heard.secondsAgo = isNow_ ? 0 : (int)((numSamples_ - endedAt_) / MODEM_SAMPLE_RATE);
-        heard.hasMeasurements = isNow_ && score_ > 0;
+        heard.hasMeasurements = score_ > 0;
         heard.score = score_;
         heard.offsetHz = offsetHz_;
     }

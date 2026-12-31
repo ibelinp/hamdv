@@ -171,23 +171,21 @@ void PlotPanel::drawTuningIndicator_(wxGraphicsContext* ctx, float rxFreqHz, flo
 //-------------------------------------------------------------------------
 // drawPassband_()
 //-------------------------------------------------------------------------
-void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data)
+void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data, bool hasLines)
 {
     constexpr int DIMMED_ALPHA = 110;
     constexpr int LINE_WIDTH = 2;
 
     if (passbandHighHz_ <= passbandLowHz_) return;
 
-    float shift = rxFreqHz == 0 ? 0 : rxFreqHz - FDMDV_FCENTRE;
-    auto toX = [&](float freqHz) { return std::clamp((int)(freqHz * freqHzToPx), 0, data.width); };
-    int low = toX(passbandLowHz_ + shift);
-    int high = toX(passbandHighHz_ + shift);
+    auto [low, high] = passbandEdges_(rxFreqHz, freqHzToPx, data);
 
     ctx->SetPen(*wxTRANSPARENT_PEN);
     ctx->SetBrush(wxBrush(wxColour(0, 0, 0, DIMMED_ALPHA)));
     if (low > 0) ctx->DrawRectangle(data.x, data.y, low, data.height);
     if (high < data.width) ctx->DrawRectangle(data.x + high, data.y, data.width - high, data.height);
 
+    if (!hasLines) return;
     ctx->SetPen(wxPen(passbandColour_, LINE_WIDTH));
     for (int edge : { low, high })
     {
@@ -196,6 +194,28 @@ void PlotPanel::drawPassband_(wxGraphicsContext* ctx, float rxFreqHz, float freq
             ctx->StrokeLine(data.x + edge, data.y, data.x + edge, data.y + data.height);
         }
     }
+}
+
+//-------------------------------------------------------------------------
+// drawPassbandArea_()
+//-------------------------------------------------------------------------
+void PlotPanel::drawPassbandArea_(wxGraphicsContext* ctx, float rxFreqHz, float freqHzToPx, wxRect const& data)
+{
+    constexpr int ALPHA = 50;
+
+    if (passbandHighHz_ <= passbandLowHz_) return;
+
+    auto [low, high] = passbandEdges_(rxFreqHz, freqHzToPx, data);
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    ctx->SetBrush(wxBrush(wxColour(passbandColour_.Red(), passbandColour_.Green(), passbandColour_.Blue(), ALPHA)));
+    if (high > low) ctx->DrawRectangle(data.x + low, data.y, high - low, data.height);
+}
+
+std::pair<int, int> PlotPanel::passbandEdges_(float rxFreqHz, float freqHzToPx, wxRect const& data) const
+{
+    float shift = rxFreqHz == 0 ? 0 : rxFreqHz - FDMDV_FCENTRE;
+    auto toX = [&](float freqHz) { return std::clamp((int)((freqHz + shift) * freqHzToPx), 0, data.width); };
+    return { toX(passbandLowHz_), toX(passbandHighHz_) };
 }
 
 //-------------------------------------------------------------------------

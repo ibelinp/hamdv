@@ -105,7 +105,7 @@ void PlotSpectrum::updateOffsets_()
     int text_h = 0;
     leftOffset_ = 0;
     bottomOffset_ = 0;
-    if (m_scheme < 0)
+    if (!m_isFilled)
     {
         for(float mag=m_min_mag_db; mag<=m_max_mag_db; mag+=STEP_MAG_DB) {
             char buf[STR_LENGTH];
@@ -154,8 +154,14 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
 
     m_newdata = false;
 
+    if (m_isBandFilled)
+    {
+        wxRect data(PLOT_BORDER + leftOffset_, PLOT_BORDER + bottomOffset_, m_rGrid.GetWidth(), m_rGrid.GetHeight());
+        drawPassbandArea_(ctx, m_rxFreq, (float)m_rGrid.GetWidth()/(MAX_F_HZ-MIN_F_HZ), data);
+    }
+
     updateLevels_();
-    if (m_scheme < 0) drawLine_(ctx);
+    if (!m_isFilled) drawLine_(ctx);
     else drawFilled_(ctx);
 
     // and finally draw Graticule
@@ -221,8 +227,8 @@ void PlotSpectrum::drawLine_(wxGraphicsContext* ctx)
 }
 
 //----------------------------------------------------------------
-// drawFilled_(): filled in with the waterfall's colours, below where
-// the levels have recently peaked
+// drawFilled_(): faintly filled in, below where the levels have recently
+// peaked
 //----------------------------------------------------------------
 void PlotSpectrum::drawFilled_(wxGraphicsContext* ctx)
 {
@@ -263,20 +269,8 @@ void PlotSpectrum::drawFilled_(wxGraphicsContext* ctx)
     area.AddLineToPoint(left, bottom);
     area.CloseSubpath();
 
-    // (The darkest colours would hardly show, so they're left out.)
-    constexpr int DARKEST = 50;
-    constexpr int NUM_STEPS = 12;
-    auto color = [&](int step) {
-        auto const& rgb = m_colors[DARKEST + (255 - DARKEST) * step / NUM_STEPS];
-        return wxColour(rgb[0], rgb[1], rgb[2], 200);
-    };
-    wxGraphicsGradientStops stops(color(0), color(NUM_STEPS));
-    for (int step = 1; step < NUM_STEPS; step++)
-    {
-        stops.Add(color(step), (float)step / NUM_STEPS);
-    }
-    // (A little past both ends, where Windows starts the colours over.)
-    ctx->SetBrush(ctx->CreateLinearGradientBrush(left, bottom + 1, left, top - 1, stops));
+    // (Faint: the colours are the waterfall's.)
+    ctx->SetBrush(wxBrush(wxColour(150, 180, 215, 40)));
     ctx->SetPen(*wxTRANSPARENT_PEN);
     ctx->FillPath(area);
 
@@ -287,14 +281,10 @@ void PlotSpectrum::drawFilled_(wxGraphicsContext* ctx)
     ctx->StrokePath(line);
 }
 
-void PlotSpectrum::setColor(int scheme)
+void PlotSpectrum::setFilled()
 {
-    if (scheme != m_scheme)
-    {
-        m_scheme = scheme;
-        m_colors = waterfallColors(scheme);
-        updateOffsets_();
-    }
+    m_isFilled = true;
+    updateOffsets_();
 }
 
 void PlotSpectrum::setScale(bool autoScale, int shiftDb, int rangeDb, float secs)
@@ -310,19 +300,25 @@ void PlotSpectrum::setScale(bool autoScale, int shiftDb, int rangeDb, float secs
         m_scale.update(m_magdB, band.firstBin, band.lastBin, secs, rangeDb);
     }
 
-    m_max_mag_db = autoScale ? m_scale.topDb() : -(float)shiftDb;
-    m_min_mag_db = m_max_mag_db - (float)rangeDb;
+    setLines(autoScale ? m_scale.topDb() : -(float)shiftDb, rangeDb);
+}
+
+void PlotSpectrum::setLines(float highestDb, int rangeDb)
+{
+    float halfRow = (float)rangeDb / (SPECTRUM_LINES - 1) / 2;
+    m_max_mag_db = highestDb + halfRow;
+    m_min_mag_db = highestDb - (float)rangeDb - halfRow;
 }
 
 float PlotSpectrum::magStepDb_() const
 {
-    if (m_scheme < 0) return STEP_MAG_DB;
-    return (m_max_mag_db - m_min_mag_db > 50) ? 4 * STEP_MAG_DB : 2 * STEP_MAG_DB;
+    if (!m_isFilled) return STEP_MAG_DB;
+    return (m_max_mag_db - m_min_mag_db) / SPECTRUM_LINES;
 }
 
 float PlotSpectrum::firstMagDb_() const
 {
-    return m_scheme < 0 ? m_min_mag_db : std::ceil(m_min_mag_db / magStepDb_()) * magStepDb_();
+    return !m_isFilled ? m_min_mag_db : m_min_mag_db + magStepDb_() / 2;
 }
 
 //-------------------------------------------------------------------------
@@ -350,7 +346,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // (Plain and faint over the filled spectrum, to not compete with it.)
     wxPen faint(wxColour(255, 255, 255, 45), 1);
-    ctx->SetPen(m_scheme < 0 ? m_penShortDash : faint);
+    ctx->SetPen(!m_isFilled ? m_penShortDash : faint);
     for(f=STEP_F_HZ; f<MAX_F_HZ; f+=STEP_F_HZ) {
         x = f*freq_hz_to_px;
         x += PLOT_BORDER + leftOffset_;
@@ -368,7 +364,7 @@ void PlotSpectrum::drawGraticuleLines_(wxGraphicsContext* ctx)
 
     // Horizontal gridlines
 
-    ctx->SetPen(m_scheme < 0 ? m_penDotDash : faint);
+    ctx->SetPen(!m_isFilled ? m_penDotDash : faint);
     for(mag=firstMagDb_(); mag<=m_max_mag_db; mag+=magStepDb_()) {
         y = -(mag - m_max_mag_db) * mag_dB_to_py;
         y += PLOT_BORDER + bottomOffset_;
@@ -460,7 +456,7 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
     key.maxMagDb = m_max_mag_db;
     key.leftOffset = leftOffset_;
     key.bottomOffset = bottomOffset_;
-    key.filled = (m_scheme >= 0);
+    key.filled = m_isFilled;
     if (graticuleBitmap_.IsNull() || !(key == graticuleKey_))
     {
         graticuleBitmap_ = wxGraphicsBitmap();
@@ -506,7 +502,7 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
     freq_hz_to_px = (float)m_rGrid.GetWidth()/(MAX_F_HZ-MIN_F_HZ);
 
     wxRect data(PLOT_BORDER + leftOffset_, PLOT_BORDER + bottomOffset_, m_rGrid.GetWidth(), m_rGrid.GetHeight());
-    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, data);
+    drawPassband_(ctx, m_rxFreq, freq_hz_to_px, data, !m_isBandFilled);
     if (data.Contains(pointer_) && !m_levels.empty())
     {
         auto bin = (std::size_t)(pointer_.x - data.x) * m_levels.size() / data.width;

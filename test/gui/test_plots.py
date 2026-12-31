@@ -314,7 +314,10 @@ def test_spectrum_averaging():
                 time.sleep(2)
                 check_equal(app.state()["running"], True,
                             "Running with averaging set to %d" % (3 - averaging))
-                # The other one, chosen in the main window.
+                # The mode's band as lines instead, and the other averaging,
+                # chosen in the main window.
+                check_equal(app.get("main.btnSpectrumBand")["value"], True, "Band shown as an area")
+                app.click("main.btnSpectrumBand")
                 app.click("main.btnSpectrumAverage%d" % (2 ** averaging))
                 time.sleep(1)
                 check_equal(app.state()["running"], True,
@@ -323,6 +326,8 @@ def test_spectrum_averaging():
                 quit_and_check_log(app)
                 check_equal(int(freedvtest.read_config(app.config_path)["/Plot/Spectrum/CurrentAveraging"]),
                             averaging, "Averaging saved")
+                check_equal(int(freedvtest.read_config(app.config_path)["/Plot/Spectrum/BandFilled"]), 0,
+                            "Band shown as lines saved")
 
 
 def write_noise(path, amplitude, seconds=30, rate=8000):

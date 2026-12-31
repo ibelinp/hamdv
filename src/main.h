@@ -87,6 +87,7 @@
 #include "reporting/IReporter.h"
 #include "reporting/FreeDVReporter.h"
 #include "freedv_interface.h"
+#include "gui/controls/StateBar.h"
 #include "vocoders/ModeDetector.h"
 #include "audio/AudioEngineFactory.h"
 #include "audio/IAudioDevice.h"
@@ -747,8 +748,8 @@ class MainFrame : public TopFrame
         uint64_t detectedAtFrequency_ = 0;
         void feedModeDetector_(const short* samples, int numSamples);
         void showHeardMode_();
-        VoiceMode const* heardMode_() const;
-        void switchToHeardMode_();
+        StateBar::Heard shownHeard_;
+        std::chrono::steady_clock::time_point heardNumbersAt_;
 
         // "Mode: ..." in the Stats box, made in advance (see OnTimer()).
         wxString modeLabel_;
