@@ -117,6 +117,14 @@ void ModeButtons::SetSelection(int index)
     }
 }
 
+void ModeButtons::SetHeard(int index, const wxColour& colour, bool isNow)
+{
+    for (int mode = 0; mode < (int)modes_.size(); mode++)
+    {
+        modes_[mode].button->SetEdge(mode == index ? colour : wxNullColour, mode == index && !isNow);
+    }
+}
+
 void ModeButtons::onClick_(int index)
 {
     bool isOther = index != selection_;

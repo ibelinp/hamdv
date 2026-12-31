@@ -125,6 +125,11 @@ public:
     // A VoiceMode's ID (see src/vocoders/VoiceMode.h).
     ConfigurationDataElement<wxString> voiceMode;
 
+    // Whether to show which mode is heard, and which of the ways to receive
+    // RADE V2 to switch to for it: the one used last (a VoiceMode's ID).
+    ConfigurationDataElement<bool> detectMode;
+    ConfigurationDataElement<wxString> lastRadeMode;
+
     virtual void load(wxConfigBase* config) override;
     virtual void save(wxConfigBase* config) override;
 

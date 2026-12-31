@@ -58,6 +58,10 @@ public:
     // Puts a dot of this colour in front of the label.
     void SetDot(const wxColour& colour);
 
+    // Marks it with an edge of this colour (wxNullColour: none). Not where the
+    // button's drawn by the desktop.
+    void SetEdge(const wxColour& colour, bool isDashed);
+
     // Puts a smaller line below the label.
     void SetSummary(const wxString& summary);
 
@@ -81,6 +85,8 @@ private:
     wxColour dotColour_;
     wxBitmap dotBitmap_; // where the button draws itself
     bool showsDot_ = true;
+    wxColour edgeColour_;
+    bool isEdgeDashed_ = false;
     wxString summary_;
     bool showsSummary_ = true;
     wxColour normalColour_;

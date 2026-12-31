@@ -87,6 +87,7 @@
 #include "reporting/IReporter.h"
 #include "reporting/FreeDVReporter.h"
 #include "freedv_interface.h"
+#include "vocoders/ModeDetector.h"
 #include "audio/AudioEngineFactory.h"
 #include "audio/IAudioDevice.h"
 #include "config/FreeDVConfiguration.h"
@@ -740,6 +741,14 @@ class MainFrame : public TopFrame
         bool onOffInProgress_ = false; // set while a Start/Stop worker runs; UI thread only
         bool realigned_; // used to inhibit resize hack once already done
         bool syncState_; // GUI copy of current sync state
+
+        // Which mode is heard, whatever mode is in use. UI thread only.
+        ModeDetector modeDetector_;
+        uint64_t detectedAtFrequency_ = 0;
+        void feedModeDetector_(const short* samples, int numSamples);
+        void showHeardMode_();
+        VoiceMode const* heardMode_() const;
+        void switchToHeardMode_();
 
         // "Mode: ..." in the Stats box, made in advance (see OnTimer()).
         wxString modeLabel_;

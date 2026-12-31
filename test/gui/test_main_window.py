@@ -563,6 +563,64 @@ def test_receive():
             check_equal(freedvtest.read_config(app.config_path).get("/Audio/snrSlow"), "1", "Saved slow SNR setting")
 
 
+def write_signal(path, folder, overs=2):
+    """Creates a WAV file of a voice mode's reference transmission (see
+    src/vocoders), a few times over with some silence at the end."""
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "vocoders", folder,
+                          "test", "testdata", "tx_audio.f32")
+    signal = array.array("f")
+    with open(source, "rb") as f:
+        signal.frombytes(f.read())
+    scale = 8000 / max(abs(sample) for sample in signal)
+    samples = array.array("h", [int(sample * scale) for sample in signal]) * overs
+    samples.extend([0] * 8000 * 60)
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(8000)
+        f.writeframes(samples.tobytes())
+
+
+def test_mode_heard():
+    """Which mode is heard is shown when it isn't the one in use, FreeDV only
+    switches to it when asked, and it can be turned off."""
+    def heard():
+        return label(app, "main.textHeard") if app.get("main.pillHeard")["shown"] else ""
+
+    with audio_devices(), tempfile.TemporaryDirectory(prefix="freedvtest-audio-") as folder:
+        path = os.path.join(folder, "mondrian.wav")
+        write_signal(path, "mondrian", overs=20)
+        with freedvtest.start(settings=settings(Modem__VoiceMode="NORAV2")) as app:
+            app.wait_for_window("main")
+            check_equal(label(app, "main.textStateMode"), "NORA V2", "Mode")
+            start_modem(app)
+            check_equal(heard(), "", "Mode heard in silence")
+
+            app.choose_next_path(path)
+            app.menu("Tools/Start Play File - From Radio...")
+            app.wait_until(lambda: heard() == "Hearing MONDRIAN", timeout=20, description="MONDRIAN to be heard")
+            app.wait_until(lambda: re.match(r"^Score \d+\+?   Offset [+-]\d+ Hz$", label(app, "main.textHeardDetails")),
+                           timeout=5, description="the score and offset")
+            check_equal(label(app, "main.textStateMode"), "NORA V2", "Mode while hearing another")
+
+            # Off and on again.
+            app.click("main.btnDetectMode")
+            app.wait_until(lambda: heard() == "", timeout=5, description="nothing to be shown when it's off")
+            app.click("main.btnDetectMode")
+            app.wait_until(lambda: heard() == "Hearing MONDRIAN", timeout=20, description="MONDRIAN to be heard again")
+
+            app.click("main.btnSwitchMode")
+            app.wait_until(lambda: label(app, "main.textStateMode") == "MONDRIAN", timeout=20,
+                           description="FreeDV to switch")
+            check_equal(heard(), "", "Mode heard after switching to it")
+            app.wait_until(lambda: app.get("main.btnOnOff")["enabled"], timeout=20, description="FreeDV to restart")
+            stop_modem(app)
+            quit_and_check_log(app)
+            config = freedvtest.read_config(app.config_path)
+            check_equal(config.get("/Modem/VoiceMode"), "MONDRIAN1", "Saved mode")
+            check_equal(config.get("/Modem/DetectMode"), "1", "Saved setting")
+
+
 def test_analog():
     """Analog mode, and the speaker level."""
     with audio_devices():
@@ -3587,6 +3645,7 @@ SCENARIOS = {
     "ptt_key_elsewhere": test_ptt_key_elsewhere,
     "tx_level": test_tx_level,
     "receive": test_receive,
+    "mode_heard": test_mode_heard,
     "analog": test_analog,
     "play_file": test_play_file,
     "voice_keyer": test_voice_keyer,

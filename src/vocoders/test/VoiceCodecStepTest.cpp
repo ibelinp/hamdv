@@ -14,6 +14,7 @@
 
 #include "IRadeReceiver.h"
 #include "IVoiceCodec.h"
+#include "ModeDetector.h"
 #include "VoiceCodecReceiveStep.h"
 #include "VoiceCodecTransmitStep.h"
 #include "VoiceMode.h"
@@ -147,6 +148,48 @@ struct Station
 void addSilence(std::vector<short>& onAir, double seconds)
 {
     onAir.insert(onAir.end(), (size_t)(seconds * MODEM_RATE), 0);
+}
+
+// The mode's told by its signal alone, for as long as it's there and a while
+// after.
+bool isDetected(VoiceMode const& mode, std::vector<short> const& speech)
+{
+    Station station(mode);
+    std::vector<short> onAir;
+    if (!checkTrue("weights can't be used", station.txCodec != nullptr)) return false;
+    addSilence(onAir, 1);
+    station.transmit("N4IP", speech, onAir);
+    size_t end = onAir.size();
+    addSilence(onAir, ModeDetector::REMEMBER_SECONDS + 10);
+
+    ModeDetector detector;
+    detector.setEnabled(true);
+    const int block = MODEM_RATE / 10;
+    bool result = true;
+    bool wasHeard = false;
+    bool wasRemembered = false;
+    for (size_t index = 0; index + block <= onAir.size(); index += block)
+    {
+        detector.push(&onAir[index], block);
+        auto heard = detector.heard();
+        if (heard.modeId == nullptr) continue;
+        if (!checkTrue(heard.modeId, std::string(heard.modeId) == mode.id)) return false;
+        if (heard.hasMeasurements && index > MODEM_RATE * 4 && index < end)
+        {
+            wasHeard = true;
+            result &= checkTrue("offset is wrong", std::abs(heard.offsetHz) < 5);
+        }
+        wasRemembered |= !heard.isNow && heard.secondsAgo > ModeDetector::REMEMBER_SECONDS / 2;
+    }
+    result &= checkTrue("not heard", wasHeard);
+    result &= checkTrue("not remembered", wasRemembered);
+    result &= checkTrue("not forgotten", detector.heard().modeId == nullptr);
+
+    detector.push(onAir.data(), (int)end);
+    result &= checkTrue("not heard again", detector.heard().modeId != nullptr);
+    detector.reset();
+    result &= checkTrue("still there after a reset", detector.heard().modeId == nullptr);
+    return result;
 }
 
 // White noise some 15 dB below the signal (in the whole 4 kHz).
@@ -426,6 +469,7 @@ int main(int argc, char** argv)
         executeTestCase(name + " followsClickTuning", [&]() { return followsClickTuning(mode, speech); });
         executeTestCase(name + " transmitsWithoutUnsendableCallsign", [&]() { return transmitsWithoutUnsendableCallsign(mode, speech); });
         executeTestCase(name + " staysQuietOnNoise", [&]() { return staysQuietOnNoise(mode); });
+        executeTestCase(name + " isDetected", [&]() { return isDetected(mode, speech); });
         executeTestCase(name + " missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(mode); });
     }
 
@@ -438,6 +482,21 @@ int main(int argc, char** argv)
         executeTestCase("RADEV2N4IP staysQuietOnNoise", [&]() { return radeReceiverStaysQuietOnNoise(n4ip); });
         executeTestCase("RADEV2N4IP missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(n4ip); });
     }
+
+    executeTestCase("detectorStaysQuiet", []() {
+        ModeDetector detector;
+        std::vector<short> noise(20 * MODEM_RATE);
+        unsigned int seed = 1;
+        for (auto& sample : noise) sample = (short)((int)((seed = seed * 1103515245u + 12345u) >> 18) - 8192);
+        detector.push(noise.data(), (int)noise.size()); // (off)
+        detector.setEnabled(true);
+        detector.push(noise.data(), (int)noise.size());
+        bool result = checkTrue("heard a mode in noise", detector.heard().modeId == nullptr);
+        std::fill(noise.begin(), noise.end(), (short)0);
+        detector.push(noise.data(), (int)noise.size());
+        result &= checkTrue("heard a mode in silence", detector.heard().modeId == nullptr);
+        return result;
+    });
 
     return testResult();
 }

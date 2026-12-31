@@ -114,6 +114,8 @@ FreeDVConfiguration::FreeDVConfiguration()
     , showDecodeStats("/Debug/showDecodeStats", false)
     , autoStartOnLaunch("/Modem/autoStartOnLaunch", false)
     , voiceMode("/Modem/VoiceMode", wxT("RADEV2"))
+    , detectMode("/Modem/DetectMode", true)
+    , lastRadeMode("/Modem/LastRadeMode", wxT("RADEV2N4IP"))
 {
     // Whatever's typed into Settings, or written into the config file, has
     // to stay within what these are used for. The audio FIFOs are allocated
@@ -256,6 +258,8 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     load_(config, showDecodeStats);
     load_(config, autoStartOnLaunch);
     load_(config, voiceMode);
+    load_(config, detectMode);
+    load_(config, lastRadeMode);
 
     load_(config, txAttenByBand);
     load_(config, tuneAttenByBand);
@@ -344,6 +348,8 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     save_(config, showDecodeStats);
     save_(config, autoStartOnLaunch);
     save_(config, voiceMode);
+    save_(config, detectMode);
+    save_(config, lastRadeMode);
 
     save_(config, txAttenByBand);
     save_(config, tuneAttenByBand);

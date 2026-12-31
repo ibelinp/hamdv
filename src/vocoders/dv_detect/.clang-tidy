@@ -1,0 +1,4 @@
+# This folder's library is kept as it's published. So only the compiler's
+# warnings.
+InheritParentConfig: true
+Checks: "-clang-analyzer-*,-concurrency-*,-performance-*"

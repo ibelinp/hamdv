@@ -40,6 +40,10 @@ public:
     int GetSelection() const { return selection_; }
     void SetSelection(int index);
 
+    // Marks the one that's heard, or was a while ago, in this colour
+    // (wxNOT_FOUND: none).
+    void SetHeard(int index, const wxColour& colour, bool isNow);
+
 private:
     struct Mode
     {

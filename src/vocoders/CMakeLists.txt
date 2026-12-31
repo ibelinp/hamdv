@@ -3,6 +3,7 @@
 # its own folder.
 add_library(fdv_vocoders STATIC
     VoiceMode.cpp
+    ModeDetector.cpp
     VoiceCodecReceiveStep.cpp
     VoiceCodecTransmitStep.cpp
 )
@@ -75,6 +76,21 @@ endif()
 target_sources(fdv_vocoders PRIVATE rade_v2_n4ip/RadeV2N4ipReceiver.cpp)
 target_link_libraries(fdv_vocoders PUBLIC vocoder_rade_v2_n4ip)
 list(APPEND FREEDV_VOCODER_WEIGHTS ${CMAKE_CURRENT_SOURCE_DIR}/rade_v2_n4ip/weights/rade2_n4ip.bin)
+
+# Tells which mode is on the air (see ModeDetector.h). From
+# https://github.com/ibelinp/ham-digitalvoice-detector, unchanged.
+add_library(dv_detect STATIC dv_detect/dvdetect.c)
+target_include_directories(dv_detect PUBLIC dv_detect)
+set_target_properties(dv_detect PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
+if(MSVC)
+    target_compile_options(dv_detect PRIVATE /O2)
+else()
+    target_compile_options(dv_detect PRIVATE -O3)
+endif()
+if(UNIX)
+    target_link_libraries(dv_detect PUBLIC m)
+endif()
+target_link_libraries(fdv_vocoders PRIVATE dv_detect)
 
 # For putting them in the macOS bundle (see ../CMakeLists.txt).
 set(FREEDV_VOCODER_WEIGHTS ${FREEDV_VOCODER_WEIGHTS} PARENT_SCOPE)
