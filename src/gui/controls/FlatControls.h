@@ -66,6 +66,10 @@ public:
     void ShowSummary(bool show);
     int GetCompactWidth() const;
 
+    // Without the dot either, it only needs GetNarrowWidth().
+    void ShowDot(bool show);
+    int GetNarrowWidth() const;
+
 #if defined(__WXMSW__)
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override;
 #endif // defined(__WXMSW__)
@@ -75,6 +79,8 @@ protected:
 
 private:
     wxColour dotColour_;
+    wxBitmap dotBitmap_; // where the button draws itself
+    bool showsDot_ = true;
     wxString summary_;
     bool showsSummary_ = true;
     wxColour normalColour_;

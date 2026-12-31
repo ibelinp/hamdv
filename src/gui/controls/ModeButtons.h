@@ -25,7 +25,8 @@ class FlatToggleButton;
 
 // Stands in for a wxChoice, with the same functions: sends
 // wxEVT_CHOICE when another mode's clicked. Where there isn't room for the
-// summaries, it only shows the names.
+// summaries, it only shows the names, and in the narrowest windows not even
+// the dots.
 class ModeButtons : public wxPanel
 {
 public:

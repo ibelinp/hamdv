@@ -259,7 +259,7 @@ FlatToggleButton::FlatToggleButton(wxWindow* parent, const wxString& label, cons
 {
 #if defined(__APPLE__)
     SetBackgroundStyle(wxBG_STYLE_PAINT);
-    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), dotColour_, showsSummary_ ? summary_ : wxString()); });
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString()); });
 #endif // defined(__APPLE__)
     updateColours_();
 }
@@ -302,7 +302,8 @@ void FlatToggleButton::SetDot(const wxColour& colour)
         std::unique_ptr<wxGraphicsContext> context(wxGraphicsContext::Create(image));
         if (context) DrawDot(*context, colour, 0, 0, size);
     }
-    SetBitmap(wxBitmap(image));
+    dotBitmap_ = wxBitmap(image);
+    if (showsDot_) SetBitmap(dotBitmap_);
     SetBitmapMargins(FromDIP(DOT_GAP_DIP) / 2, 0);
 #endif // defined(FLAT_CONTROLS_DRAWN)
 }
@@ -346,6 +347,25 @@ int FlatToggleButton::GetCompactWidth() const
     return GetTextExtent(GetLabelText().BeforeFirst('\n')).x + dot + 2 * FromDIP(PADDING_DIP);
 }
 
+void FlatToggleButton::ShowDot(bool show)
+{
+    if (show != showsDot_)
+    {
+        showsDot_ = show;
+#if defined(FLAT_CONTROLS_DRAWN)
+        Refresh();
+#else
+        SetBitmap(show ? dotBitmap_ : wxNullBitmap);
+#endif // defined(FLAT_CONTROLS_DRAWN)
+    }
+}
+
+int FlatToggleButton::GetNarrowWidth() const
+{
+    constexpr int PADDING_DIP = 6;
+    return GetTextExtent(GetLabelText().BeforeFirst('\n')).x + 2 * FromDIP(PADDING_DIP);
+}
+
 bool FlatToggleButton::TryBefore(wxEvent& event)
 {
     RefreshOnHover(this, event);
@@ -378,7 +398,7 @@ void FlatToggleButton::updateColours_()
 #if defined(__WXMSW__)
 bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, isLit_(), dotColour_, showsSummary_ ? summary_ : wxString());
+    DrawFlatButton(this, item, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString());
     return true;
 }
 #endif // defined(__WXMSW__)

@@ -72,7 +72,7 @@ void ModeButtons::Append(const wxString& label, const wxString& summary, const w
     wxSize size(0, 0);
     for (auto& mode : modes_)
     {
-        size.x += mode.button->GetCompactWidth() + FromDIP(GAP_DIP);
+        size.x += mode.button->GetNarrowWidth() + FromDIP(GAP_DIP);
         size.y = std::max({size.y, mode.button->GetMinSize().y, mode.button->GetBestSize().y});
     }
     SetMinSize(size);
@@ -84,19 +84,24 @@ void ModeButtons::fit_()
     int gap = FromDIP(GAP_DIP);
     int fullWidth = 0;
     int compactWidth = 0;
+    int narrowWidth = 0;
     for (auto& mode : modes_)
     {
         fullWidth += mode.fullWidth + gap;
         compactWidth += mode.button->GetCompactWidth() + gap;
+        narrowWidth += mode.button->GetNarrowWidth() + gap;
     }
 
     int width = GetClientSize().x;
     bool isFull = width >= fullWidth;
-    int spare = modes_.empty() ? 0 : std::max(0, width - compactWidth) / (int)modes_.size();
+    bool hasDots = width >= compactWidth;
+    int spare = modes_.empty() ? 0 : std::max(0, width - (hasDots ? compactWidth : narrowWidth)) / (int)modes_.size();
     for (auto& mode : modes_)
     {
         mode.button->ShowSummary(isFull);
-        int buttonWidth = isFull ? mode.fullWidth : std::min(mode.fullWidth, mode.button->GetCompactWidth() + spare);
+        mode.button->ShowDot(hasDots);
+        int leastWidth = hasDots ? mode.button->GetCompactWidth() : mode.button->GetNarrowWidth();
+        int buttonWidth = isFull ? mode.fullWidth : std::min(mode.fullWidth, leastWidth + spare);
         mode.button->SetMinSize(wxSize(buttonWidth, mode.button->GetMinSize().y));
         GetSizer()->SetItemMinSize(mode.button, buttonWidth, mode.button->GetMinSize().y);
     }
