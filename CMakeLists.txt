@@ -912,6 +912,7 @@ if(UNITTEST AND WIN32)
         # What VoiceCodecStepTest and FreeDVInterfaceTest read.
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v2/test/testdata ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v2/test/testdata
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/nora_v1/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/nora_v1/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/pace/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/pace/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/mondrian/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/mondrian/weights
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/vocoders/rade_v2_n4ip/weights ${FREEDV_UNIT_TEST_OUTPUT_DIR}/vocoders/rade_v2_n4ip/weights

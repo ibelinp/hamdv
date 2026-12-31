@@ -704,6 +704,7 @@ int main()
     executeTestCase("callsignChangeWhileAnotherThreadStops", callsignChangeWhileAnotherThreadStops);
 
     executeTestCase("noraV2CarriesACallsign", []() { return otherModesCarryACallsign("NORAV2", "nora_v2"); });
+    executeTestCase("noraV1CarriesACallsign", []() { return otherModesCarryACallsign("NORAV1", "nora_v1"); });
     executeTestCase("paceV1CarriesACallsign", []() { return otherModesCarryACallsign("PACEV1", "pace"); });
     executeTestCase("mondrianCarriesACallsign", []() { return otherModesCarryACallsign("MONDRIAN1", "mondrian"); });
     executeTestCase("radeIsReceivedByN4ipsReceiver", radeIsReceivedByN4ipsReceiver);

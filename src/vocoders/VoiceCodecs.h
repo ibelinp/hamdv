@@ -16,6 +16,7 @@ class IRadeReceiver;
 class IVoiceCodec;
 
 std::unique_ptr<IVoiceCodec> OpenNoraV2Codec(std::string const& weightsPath);
+std::unique_ptr<IVoiceCodec> OpenNoraV1Codec(std::string const& weightsPath);
 std::unique_ptr<IVoiceCodec> OpenPaceCodec(std::string const& weightsPath);
 std::unique_ptr<IVoiceCodec> OpenMondrianCodec(std::string const& weightsPath);
 

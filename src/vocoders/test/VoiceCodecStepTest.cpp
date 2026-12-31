@@ -409,12 +409,12 @@ int main(int argc, char** argv)
         result &= checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default()));
         std::string order;
         for (auto& mode : VoiceModes::All()) order += std::string(mode.id) + " ";
-        result &= checkTrue("modes are in another order", order == "NORAV2 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ");
+        result &= checkTrue("modes are in another order", order == "NORAV2 NORAV1 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ");
         result &= checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
         return result;
     });
 
-    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "PACEV1", "pace" }, { "MONDRIAN1", "mondrian" } };
+    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "NORAV1", "nora_v1" }, { "PACEV1", "pace" }, { "MONDRIAN1", "mondrian" } };
     for (auto& [id, folder] : folders)
     {
         auto& mode = *VoiceModes::Find(id);

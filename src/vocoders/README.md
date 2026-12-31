@@ -7,6 +7,7 @@ downloaded when building. (RADE V2 isn't here: it's part of freedv-backend.)
 | Mode | ID | Signal | Shown on | From |
 |---|---|---|---|---|
 | NORA V2 | `NORAV2` | 1100 to 1900 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
+| NORA V1 | `NORAV1` | 800 to 2200 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
 | PACE V1 | `PACEV1` | 1200 to 1800 Hz | hamdv.rfcake.com | github.com/ibelinp/pace-vocoder |
 | MONDRIAN | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
 

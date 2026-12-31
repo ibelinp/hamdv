@@ -37,6 +37,7 @@ macro(freedv_add_vocoder dir adapter weights)
 endmacro()
 
 freedv_add_vocoder(nora_v2 NoraV2Codec.cpp nora2.bin nora2.c)
+freedv_add_vocoder(nora_v1 NoraV1Codec.cpp nora.bin nora.c)
 freedv_add_vocoder(pace PaceCodec.cpp pace.bin pace.c net.c)
 freedv_add_vocoder(mondrian MondrianCodec.cpp mondrian.bin mondrian.c)
 
@@ -98,6 +99,7 @@ if(UNITTEST)
         freedv_set_test_pass_criteria(vocoders_${source} "PASS")
     endmacro()
     DefineVocoderReferenceTest(nora_v2 test_nora2 nora2.bin)
+    DefineVocoderReferenceTest(nora_v1 test_nora nora.bin)
     DefineVocoderReferenceTest(mondrian test_mondrian mondrian.bin)
 
     DefineFreeDVUnitTest(vocoders VoiceCodecStepTest fdv_vocoders)

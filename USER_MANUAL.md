@@ -474,7 +474,7 @@ along with the reporting feature as a whole:
 * [HamDV](https://hamdv.rfcake.com/) -- a public map of stations using NORA, PACE and MONDRIAN. Off unless turned on.
 
 Which are used depends on the mode chosen in the Control box of the main window: RADE V2 is reported to PSK Reporter and
-FreeDV Reporter only, and NORA V2, PACE V1 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
+FreeDV Reporter only, and NORA V2, NORA V1, PACE V1 and MONDRIAN to HamDV only. RADE V2 N4IP is RADE V2 on the air, and is reported as that.
 
 The frequency that FreeDV reports is set by changing the "Report Frequency" drop down box in the main window. This 
 is either in kilohertz (kHz) or megahertz (MHz) (configurable by going to Settings->Edit Settings->Rig Control and checking
