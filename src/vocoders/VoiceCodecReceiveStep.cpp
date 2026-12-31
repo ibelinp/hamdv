@@ -79,10 +79,9 @@ short* VoiceCodecReceiveStep::execute(short* inputSamples, int numInputSamples, 
 
         // (NORA V2 sorts a list when it looks for a signal, for which glibc's
         // qsort() may take some memory.)
-        FREEDV_BEGIN_VERIFIED_SAFE
+        FREEDV_BEGIN_REALTIME_UNSAFE
         queueSpeech_(receiver_.rx(modem_.get(), block, speech_.get()));
-        FREEDV_END_VERIFIED_SAFE
-
+        FREEDV_END_REALTIME_UNSAFE
 
         auto status = receiver_.rxStatus();
         bool isNewCallsign = strcmp(status.callsign, lastCallsign_) != 0;

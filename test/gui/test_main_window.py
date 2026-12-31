@@ -590,9 +590,10 @@ def test_mode_heard():
     with audio_devices(), tempfile.TemporaryDirectory(prefix="freedvtest-audio-") as folder:
         path = os.path.join(folder, "mondrian.wav")
         write_signal(path, "mondrian", overs=20)
-        with freedvtest.start(settings=settings(Modem__VoiceMode="NORAV2")) as app:
+        # (A key pressed while the window opens mustn't start a transmission.)
+        with freedvtest.start(settings=settings(Modem__VoiceMode="NORAV2", Rig__EnableSpacebarForPTT=False)) as app:
             app.wait_for_window("main")
-            check_equal(label(app, "main.textStateMode"), "NORA V2", "Mode")
+            app.wait_until(lambda: label(app, "main.textStateMode") == "NORA V2", timeout=10, description="the mode")
             start_modem(app)
             check_equal(heard(), "", "Mode heard in silence")
 
