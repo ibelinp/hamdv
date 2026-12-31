@@ -974,7 +974,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.1.8 TBD 2027
+## HamDV V3.1.8 December 2026
 
 1. Enhancements:
     * RADE V2 is reported to the HamDV map too. **If you already have reporting to HamDV turned on, you now appear on that public map while using RADE V2.** Turn off "HamDV" in the Reporting box if you don't want that. FreeDV Reporter and PSK Reporter work as before.
