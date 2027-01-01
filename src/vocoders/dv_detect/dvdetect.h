@@ -16,6 +16,8 @@ typedef struct {
     float score;                /* how sure: 8 is just enough, 20 is beyond doubt */
     float tune;                 /* Hz the signal lies above its place; settles in the first second */
     double time;                /* s of audio when mode last changed */
+    float fade;                 /* how fast the path fades, Hz (Doppler spread), over the last 4 s: .05 to 4. 0: not known (yet). Never for RADE V2 */
+    float fade_top;             /* the fastest of the last 15 s, 2 s at a time: bursts stay to be seen. 0: not known */
 } dvd_state;
 dvd *dvd_open(void);                                    /* NULL if there is no memory (it takes about 30 MB) */
 void dvd_close(dvd *);

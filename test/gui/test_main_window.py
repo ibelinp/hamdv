@@ -757,7 +757,7 @@ def write_signal(path, folder, overs=2):
 def test_mode_heard():
     """Which mode is heard is shown when it isn't the one in use, without
     changing the mode or moving anything, and it can be turned off."""
-    fixed = ("main.textHeard", "main.textOffset", "main.btnDetectMode", "main.textClock")
+    fixed = ("main.textHeard", "main.textOffset", "main.textFading", "main.btnDetectMode", "main.textClock")
 
     def heard():
         return label(app, "main.textHeard")
@@ -782,6 +782,7 @@ def test_mode_heard():
             app.wait_until(lambda: heard() == "MONDRIAN", timeout=20, description="MONDRIAN to be heard")
             app.wait_until(lambda: label(app, "main.textOffset") != "\u2013", timeout=5, description="the offset")
             check(re.match(r"^[+-]\d+ Hz$", label(app, "main.textOffset")), "Offset is " + label(app, "main.textOffset"))
+            app.wait_until(lambda: re.match(r"^[a-z ]+, \d\.\d+ Hz$", label(app, "main.textFading")), timeout=15, description="the fading")
             check_equal(places(), before, "Places on the line")
             check(app.get("main.btnMode0")["value"], "NORA V2 is no longer chosen while hearing another mode")
 
@@ -2041,11 +2042,11 @@ def test_mouse_controls():
 
 
 def test_spectrum_drag():
-    """Dragging the spectrum up or down sets its level, but only while that's
-    not automatic. A click doesn't."""
-    plot, slider, auto = "main.plotSpectrum", "main.sliderSpectrumLevel", "main.ckboxSpectrumAuto"
+    """Dragging the spectrum or the waterfall up or down sets their level, but
+    only while that's not automatic. A click doesn't."""
+    slider, auto = "main.sliderSpectrumLevel", "main.ckboxSpectrumAuto"
 
-    def drag(app, start, end):
+    def drag(app, plot, start, end):
         app.mouse(plot, "left_down", x=0.5, y=start)
         app.mouse(plot, "motion", x=0.5, y=(start + end) / 2)
         app.mouse(plot, "motion", x=0.5, y=end)
@@ -2055,38 +2056,39 @@ def test_spectrum_drag():
         with freedvtest.start(settings=settings()) as app:
             app.wait_for_window("main")
             start_modem(app)
-            app.set_value(auto, False)
-            app.set_value(slider, 0)
 
             def level():
                 time.sleep(0.5) # (for it to be drawn there)
                 return app.get(slider)["value"]
 
-            check_equal(level(), 0, "Level before dragging")
-            drag(app, 0.7, 0.5)
-            up = level()
-            check(up > 3, "Dragging up took the level from 0 to %d" % up)
-            app.mouse(plot, "motion", x=0.5, y=0.9)
-            check_equal(level(), up, "Level after moving the mouse without the button")
-            drag(app, 0.5, 0.7)
-            check(abs(level()) <= 2, "Dragging back down took the level to %d" % level())
+            for plot in ("main.plotSpectrum", "main.plotWaterfall"):
+                app.set_value(auto, False)
+                app.set_value(slider, 0)
+                check_equal(level(), 0, "Level before dragging")
+                drag(app, plot, 0.7, 0.5)
+                up = level()
+                check(up > 3, "Dragging up took the level from 0 to %d" % up)
+                app.mouse(plot, "motion", x=0.5, y=0.9)
+                check_equal(level(), up, "Level after moving the mouse without the button")
+                drag(app, plot, 0.5, 0.7)
+                check(abs(level()) <= 2, "Dragging back down took the level to %d" % level())
 
-            # A click, with the hand not quite still.
-            before = level()
-            height = app.get(plot)["size"][1]
-            drag(app, 0.6, 0.6 + 2 / height)
-            check_equal(level(), before, "Level after a click")
+                # A click, with the hand not quite still.
+                before = level()
+                height = app.get(plot)["size"][1]
+                drag(app, plot, 0.6, 0.6 + 2 / height)
+                check_equal(level(), before, "Level after a click")
 
-            # As far as it goes, and no further.
-            for _ in range(6):
-                drag(app, 0.9, 0.35)
-                time.sleep(0.3)
-            check_equal(level(), 50, "Highest level")
+                # As far as it goes, and no further.
+                for _ in range(6):
+                    drag(app, plot, 0.9, 0.35)
+                    time.sleep(0.3)
+                check_equal(level(), 50, "Highest level")
 
-            # Nothing while it's automatic.
-            app.set_value(auto, True)
-            drag(app, 0.7, 0.4)
-            check_equal(app.get(auto)["value"], True, "Auto level after dragging")
+                # Nothing while it's automatic.
+                app.set_value(auto, True)
+                drag(app, plot, 0.7, 0.4)
+                check_equal(app.get(auto)["value"], True, "Auto level after dragging")
             quit_and_check_log(app)
 
 

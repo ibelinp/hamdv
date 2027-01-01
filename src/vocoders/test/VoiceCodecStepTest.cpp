@@ -157,6 +157,41 @@ void addSilence(std::vector<short>& onAir, double seconds)
     onAir.insert(onAir.end(), (size_t)(seconds * MODEM_RATE), 0);
 }
 
+// How fast a signal fades is measured.
+bool isFadingMeasured(VoiceMode const& mode, std::vector<short> const& speech)
+{
+    constexpr double PI = 3.14159265358979;
+    constexpr double FADES_HZ = 0.5; // in and out of phase, so 1 Hz wide
+
+    Station station(mode);
+    std::vector<short> steady;
+    if (!checkTrue("weights can't be used", station.txCodec != nullptr)) return false;
+    // (In one over: between two, the signal's phase jumps.)
+    std::vector<short> longSpeech;
+    for (int count = 0; count < 4; count++) longSpeech.insert(longSpeech.end(), speech.begin(), speech.end());
+    station.transmit("N4IP", longSpeech, steady);
+    std::vector<short> fading(steady);
+    for (size_t index = 0; index < fading.size(); index++)
+    {
+        fading[index] = (short)(fading[index] * std::cos(2 * PI * FADES_HZ * index / MODEM_RATE));
+    }
+
+    auto measure = [](std::vector<short> const& onAir) {
+        ModeDetector detector;
+        detector.setEnabled(true);
+        detector.push(onAir.data(), (int)onAir.size());
+        return detector.heard();
+    };
+    auto ofSteady = measure(steady);
+    auto ofFading = measure(fading);
+    printf("%.0f s, fading %.2f and %.2f Hz, at most %.2f and %.2f Hz...",
+        (double)steady.size() / MODEM_RATE, ofSteady.fadingHz, ofFading.fadingHz, ofSteady.fastestFadingHz, ofFading.fastestFadingHz);
+    bool result = checkTrue("steady signal fades", ofSteady.fadingHz > 0 && ofSteady.fadingHz < 0.3f);
+    result &= checkTrue("fading is wrong", ofFading.fadingHz > 0.5f && ofFading.fadingHz < 2.0f);
+    result &= checkTrue("fastest is wrong", ofFading.fastestFadingHz >= ofFading.fadingHz * 0.8f);
+    return result;
+}
+
 // The mode's told by its signal alone, for as long as it's there and a while
 // after.
 bool isDetected(VoiceMode const& mode, std::vector<short> const& speech)
@@ -514,6 +549,7 @@ int main(int argc, char** argv)
         {
             executeTestCase(name + " followsClickTuning", [&]() { return followsClickTuning(mode, speech); });
             executeTestCase(name + " isDetected", [&]() { return isDetected(mode, speech); });
+            executeTestCase(name + " isFadingMeasured", [&]() { return isFadingMeasured(mode, speech); });
         }
         executeTestCase(name + " transmitsWithoutUnsendableCallsign", [&]() { return transmitsWithoutUnsendableCallsign(mode, speech); });
         executeTestCase(name + " staysQuietOnNoise", [&]() { return staysQuietOnNoise(mode); });

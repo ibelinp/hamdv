@@ -36,6 +36,7 @@
 
 #include "DarkTheme.h"
 #include "plot.h"
+#include "spectrum_scale.h"
 
 #if defined(__APPLE__)
 extern void GivePlotOwnLayer(wxWindow* window); // plot_osx.mm
@@ -84,6 +85,7 @@ PlotPanel::PlotPanel(wxWindow* parent, const char* plotName) : wxPanel(parent, w
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     m_label_size = 10.0;
 
+    Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent&) { endDrag_(); });
     Bind(wxEVT_LEAVE_WINDOW, [this](wxMouseEvent& event) {
         if (hasReadout_)
         {
@@ -283,6 +285,29 @@ void PlotPanel::OnShow(wxShowEvent&)
 //-------------------------------------------------------------------------
 void PlotPanel::OnMouseMove(wxMouseEvent& event)
 {
+    constexpr int DRAG_DIP = 4; // less is a click
+
+    // (It can have become automatic meanwhile.)
+    std::optional<int> level = pressedY_ ? draggableLevel() : std::nullopt;
+    std::optional<float> dbPerPx = pressedY_ ? dragDbPerPx_(*pressedY_) : std::nullopt;
+    if (pressedY_ && (!level || !dbPerPx)) endDrag_();
+    if (pressedY_)
+    {
+        int y = event.GetPosition().y;
+        if (!isDragging_ && std::abs(y - *pressedY_) >= FromDIP(DRAG_DIP))
+        {
+            isDragging_ = true;
+            pressedY_ = y;
+            dragFromLevel_ = *level;
+            SetCursor(wxCursor(wxCURSOR_SIZENS));
+        }
+        else if (isDragging_)
+        {
+            int dragged = dragFromLevel_ + (int)std::lround((*pressedY_ - y) * *dbPerPx);
+            onLevelDragged(std::clamp(dragged, SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT));
+        }
+    }
+
     if (hasReadout_)
     {
         pointer_ = event.GetPosition();
@@ -293,9 +318,25 @@ void PlotPanel::OnMouseMove(wxMouseEvent& event)
 //-------------------------------------------------------------------------
 // OnMouseLeftDown()
 //-------------------------------------------------------------------------
-void PlotPanel::OnMouseLeftDown(wxMouseEvent&)
+void PlotPanel::OnMouseLeftDown(wxMouseEvent& event)
 {
-    // Default implementation is empty.
+    int y = event.GetPosition().y;
+    if (draggableLevel && draggableLevel() && dragDbPerPx_(y))
+    {
+        pressedY_ = y;
+        if (!HasCapture()) CaptureMouse();
+    }
+}
+
+void PlotPanel::endDrag_()
+{
+    pressedY_.reset();
+    if (isDragging_)
+    {
+        isDragging_ = false;
+        SetCursor(wxNullCursor);
+    }
+    if (HasCapture()) ReleaseMouse();
 }
 
 //-------------------------------------------------------------------------
@@ -319,6 +360,7 @@ void PlotPanel::OnMouseWheelMoved(wxMouseEvent&)
 //-------------------------------------------------------------------------
 void PlotPanel::OnMouseLeftUp(wxMouseEvent&)
 {
+    endDrag_();
     m_mouseDown = false;
 }
 

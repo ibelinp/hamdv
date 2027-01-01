@@ -602,7 +602,10 @@ one in use. That mode's button gets a colored edge too (not on Linux). HamDV nev
 receive the station, click the mode's button. When the station stops, the mode is dimmed for 30 seconds.
 
 * **Offset** is how far the station is above (+) or below (-) its place, in Hz. For RADE V2 it
-  can be 62.5 Hz wrong until HamDV receives the station. It's left out in narrow windows.
+  can be 62.5 Hz wrong until HamDV receives the station. In narrow windows, this and the next one are left out.
+* **Fading** is how fast the signal fades, in Hz (Doppler spread), from steady (under 0.1 Hz) to very fast (over 2 Hz).
+  It takes about 3 seconds, and there is none for RADE V2, which sends nothing to measure it by. Point the mouse at it
+  to see the fastest in the last 15 seconds.
 * Point the mouse at the mode to see how sure HamDV is of it: 8 is just enough, and 20 is beyond doubt. That isn't
   the signal's quality, which the SNR shows.
 * RADE V1 is recognized too, but HamDV can't receive it.
@@ -997,7 +1000,8 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Two small dots on those buttons show that there's another version, and which one is on (not on Linux).
     * The "Detected:" line no longer shows a score, which looked like signal quality. Point the mouse at the mode to see it.
     * *Loop Played File* in the Tools menu, under Start Play File. It works while a file is playing and stays on for the next one.
-    * With "Auto level" off, drag the spectrum up or down with the mouse to set its level.
+    * With "Auto level" off, drag the spectrum or the waterfall up or down with the mouse to set the level.
+    * The "Detected:" line shows how fast the signal is fading. Ham Digital Voice Detector 1.1.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 
 ## HamDV V3.2.0 January 2027

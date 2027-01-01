@@ -20,6 +20,13 @@
 #define CALL 8.f                                         /* a call */
 #define END 125                                          /* so many steps without half a call end it */
 #define MAXK 90
+/* fading: frames are 120 ms, all modes */
+#define LONG 125                                         /* frames kept, 15 s */
+#define CALM 34                                          /* for the steady number, 4 s */
+#define QUICK 17                                         /* for the quick one, 2 s */
+#define NQ 31                                            /* quick ones kept, 15 s */
+#define NTAP 8
+#define MAXC 47
 
 typedef struct { float re, im; } cf;
 static const double WIN[NWIN] = {.25, .5, 1, 2};
@@ -43,6 +50,12 @@ static const int WHERE[6] = {0, 20, 20, 5, 18, 7}, LOOKS[7][2] = {{4, 1}, {4, 2}
 #define T4 24                                            /* tables kept */
 #define T8 17
 
+typedef struct { long long at, from; double f; float score; int fresh; } hit;      /* the best look: place where the pattern begins, first sample looked at, tuning */
+typedef struct {
+    int mode, n, sure, heard, away, other, count, nc, c, quicks; long long at, k; double f, slide;      /* sure: frames up to the last one heard for certain; heard: up to the last one that seemed so; away: frames since */
+    cf h[LONG][MAXC]; double t[LONG], hz[MAXC]; float clear[LONG], quick[NQ];
+} track;
+
 struct dvd {
     long long n;                                         /* samples taken in */
     int fill, every, hop; float in[HOP];
@@ -56,7 +69,7 @@ struct dvd {
     cf t4[6][4][F4], t8[6][8][F8]; unsigned short *q4[T4], *q8[T8]; long long looked;
     float look, lookf, start, startf; long long startt;
     float P[DVD_MODES], F[DVD_MODES]; dvd_state s; long long seen; int next, times; float votes[8][2];
-    double lag[2], now[2], look2[7], like[5], f2, first; int fresh, count;      /* RADE V2's tuning: neighbouring symbols, and the shape of the band */
+    double lag[2], now[2], look2[7], like[5], f2, first; int fresh, count; hit hits[DVD_MODES]; track tr;      /* RADE V2's tuning: neighbouring symbols, and the shape of the band */
 };
 
 static cf cis(double a) { cf r = {(float)cos(a), (float)sin(a)}; return r; }
@@ -84,6 +97,7 @@ void dvd_reset(dvd *d) {
     for (int b = 0; b < NBAND; b++) { d->bn[b] = d->cn[b] = 0; for (int w = 0; w < NWIN; w++) d->sn[b][w] = 0; }
     memset(d->e4, 0, PCAP * sizeof(float)); memset(d->old, 0, sizeof(float) * 120 * NCH * 6); d->looked = 0; d->look = d->lookf = d->start = d->startf = 0; d->startt = -999;
     memset(d->P, 0, sizeof d->P); memset(d->F, 0, sizeof d->F); d->s.mode = DVD_NONE; d->s.score = d->s.tune = 0; d->s.time = 0; d->seen = 0; d->next = -1; d->times = 0; memset(d->votes, 0, sizeof d->votes); memset(d->lag, 0, sizeof d->lag); memset(d->look2, 0, sizeof d->look2); d->count = d->fresh = 0;
+    memset(d->hits, 0, sizeof d->hits); d->tr.mode = DVD_NONE; d->tr.n = d->tr.sure = d->tr.heard = d->tr.away = d->tr.quicks = 0; d->s.fade = d->s.fade_top = 0;
 }
 
 dvd *dvd_open(void) {
@@ -192,7 +206,7 @@ static void pilots(dvd *d, int g, int w, const find *o, double other) {
     for (int c = 0; c < nb; c++) { double p = 0; for (int k = 0; k < K; k++) p += (double)Y[k * nb + c].re * Y[k * nb + c].re + (double)Y[k * nb + c].im * Y[k * nb + c].im; raw[c] = u[c] = p / K; }
     qsort(u, (size_t)nb, sizeof *u, upward); double med = nb & 1 ? u[nb / 2] : (u[nb / 2 - 1] + u[nb / 2]) / 2;
     for (int c = 0; c < nb; c++) { float s = (float)(1 / sqrt((raw[c] > med ? raw[c] : med) + e0 * L)); for (int k = 0; k < K; k++) { Y[k * nb + c].re *= s; Y[k * nb + c].im *= s; } }      /* a carrier in the band counts no more than any other */
-    double V[4] = {0}, T[4] = {0}, raws[DVD_MODES] = {0};
+    double V[4] = {0}, T[4] = {0}; int A[4] = {0}; double raws[DVD_MODES] = {0};
     for (int m = 0; m < 4; m++) if (M[m].g == g) {
         const int n = M[m].n, R = M[m].period, kinds = M[m].kinds; double top = -9, tune = 0; float X[6][MAXK][NSHIFT];
         for (int off = -G[g].off; off <= G[g].off; off++) {
@@ -212,7 +226,7 @@ static void pilots(dvd *d, int g, int w, const find *o, double other) {
                 for (int k = 0; k < K; k++) { int pos = (k + a) % R, q = kinds == 6 ? pos : pos == 0 ? 0 : kinds == 2 && pos == 5 ? 1 : -1; if (q < 0) continue; N++; for (int s = 0; s < NSHIFT; s++) sum[s] += X[q][k][s]; }
                 if (!N) continue;
                 double v = -1e9; for (int s = 0; s < NSHIFT; s++) if (sum[s] - d->prior[s] > v) v = sum[s] - d->prior[s];
-                double t = tail(N, v), f = o->f + off * (double)FS / L; if (t > top || (t == top && f > tune)) { top = t; tune = f; }
+                double t = tail(N, v), f = o->f + off * (double)FS / L; if (t > top || (t == top && f > tune)) { top = t; tune = f; A[m] = a; }
             }
         }
         double p = 0, p2 = 0, s = top - log10((2 * G[g].off + 1) * R * 8.); int c0 = M[m].bin - G[g].first + (int)lround((tune - o->f) * L / FS); for (int c = c0; c < c0 + n; c++) { p += raw[c]; p2 += raw[c] * raw[c]; }
@@ -223,7 +237,7 @@ static void pilots(dvd *d, int g, int w, const find *o, double other) {
     }
     for (int m = 0; m < 4; m++) if (M[m].g == g) {       /* Mondrian's pilot looks a little like NORA V1's */
         if (M[m].mode == DVD_NORA_V1 && raws[DVD_NORA_V1] < 2 * raws[DVD_MONDRIAN]) V[m] = 0;
-        if (V[m] > d->P[M[m].mode]) { d->P[M[m].mode] = (float)V[m]; d->F[M[m].mode] = (float)T[m]; }
+        if (V[m] > d->P[M[m].mode]) { d->P[M[m].mode] = (float)V[m]; d->F[M[m].mode] = (float)T[m]; hit *h = &d->hits[M[m].mode]; h->at = o->at - A[m] * S; h->from = o->at; h->f = T[m]; h->score = (float)V[m]; h->fresh = 1; }
     }
 }
 
@@ -277,15 +291,15 @@ static void looks(dvd *d, long long k) {                 /* halfway: the known s
     d->look = 0;
     for (int l = 0; l < 7; l++) {
         const int g = LOOKS[l][0], m = LOOKS[l][1], nf = NCH * (g == 8 ? F8 : F4); if (k < g * m) continue;
-        int top[FR] = {0}, where[FR] = {0};
+        int top[FR] = {0}, where[FR] = {0}, pat[FR] = {0};
         for (int p = 0; p < 6; p++) for (int i = 0; i < FR; i++) {
             int sum[NCH * F8] = {0}, v = 0; for (int a = 1; a <= m; a++) { const unsigned short *q = (g == 8 ? d->q8[(k - g * a) % T8] : d->q4[(k - g * a) % T4]) + (p * FR + i) * nf; for (int f = 0; f < nf; f++) sum[f] += q[f]; }
             for (int f = 0; f < nf; f++) v = sum[f] > v ? sum[f] : v;
-            if (v > top[i]) { top[i] = v; for (int f = 0; f < nf; f++) if (sum[f] == v) { where[i] = f; break; } }
+            if (v > top[i]) { top[i] = v; pat[i] = p; for (int f = 0; f < nf; f++) if (sum[f] == v) { where[i] = f; break; } }
         }
         int p = 0, next = 0; for (int i = 1; i < FR; i++) if (top[i] > top[p]) p = i;
         for (int i = 0; i < FR; i++) if (abs((i - p + 180) % FR - 60) > 6 && top[i] > next) next = top[i];
-        float v = (float)((top[p] - next) / 128. / L10 - log10(7)); int n = nf / NCH; if (v > d->look) { d->look = v; d->lookf = (float)(-100 + 25 * (where[p] / n) - 12.5 + where[p] % n * 25. / n); }
+        float v = (float)((top[p] - next) / 128. / L10 - log10(7)); int n = nf / NCH; if (v > d->look) { d->look = v; d->lookf = (float)(-100 + 25 * (where[p] / n) - 12.5 + where[p] % n * 25. / n); hit *h = &d->hits[DVD_PACE]; h->at = p - (long long)pat[p] * FR; h->from = (k - g * m) * FR; h->f = d->lookf; h->score = v; h->fresh = 1; }
     }
 }
 
@@ -328,6 +342,135 @@ static void pace(dvd *d) {
     d->P[DVD_PACE] = (float)v;
 }
 
+/* ---- 4. how fast the path fades: for a display only, no score or call depends on it ---- */
+
+static double spread(cf (*h)[NTAP], const double *t, int n, int nt) {      /* Doppler spread, two sigma, Hz. 18 speeds and 6 noise levels: how likely is the path h, seen at the times t? Every delay has its own strength and noise. 0: unsure by more than a factor of two */
+    enum { NV = 18, NZ = 6 }; static const double Z[NZ] = {.03, .1, .3, 1, 3, 10}; static double const lo = .05; const double oct = log2(80);
+    double K[CALM][CALM], A[CALM][CALM], y[CALM][NTAP][2], lk[NZ][NTAP], like[NV], most = -1e300, all = 0, mean = 0, var = 0;
+    for (int v = 0; v < NV; v++) {
+        double s = lo * pow(2, oct * v / (NV - 1)); like[v] = 0;
+        for (int i = 0; i < n; i++) for (int j = 0; j <= i; j++) { double x = PI / 2 * s * (t[i] - t[j]); K[i][j] = exp(-2 * x * x); }
+        for (int z = 0; z < NZ; z++) {
+            double det = 0, q[NTAP] = {0};
+            for (int i = 0; i < n; i++) {                /* Cholesky, and the path through it */
+                for (int j = 0; j < i; j++) { double a = K[i][j]; for (int k = 0; k < j; k++) a -= A[i][k] * A[j][k]; A[i][j] = a * A[j][j]; }
+                double e = 1 + Z[z]; for (int k = 0; k < i; k++) e -= A[i][k] * A[i][k];
+                A[i][i] = 1 / sqrt(e); det += log(e);
+                for (int l = 0; l < nt; l++) { double a = h[i][l].re, b = h[i][l].im; for (int k = 0; k < i; k++) { a -= A[i][k] * y[k][l][0]; b -= A[i][k] * y[k][l][1]; } a *= A[i][i]; b *= A[i][i]; y[i][l][0] = a; y[i][l][1] = b; q[l] += a * a + b * b; }
+            }
+            for (int l = 0; l < nt; l++) lk[z][l] = -n * log(q[l] + 1e-60) - det;
+        }
+        for (int l = 0; l < nt; l++) { double b = -1e300, e = 0; for (int z = 0; z < NZ; z++) if (lk[z][l] > b) b = lk[z][l]; for (int z = 0; z < NZ; z++) e += exp(lk[z][l] - b); like[v] += (b + log(e)) / 2; }      /* half: neighbouring delays say partly the same */
+        if (like[v] > most) most = like[v];
+    }
+    for (int v = 0; v < NV; v++) { double p = exp(like[v] - most), u = oct * v / (NV - 1); all += p; mean += p * u; var += p * u * u; }
+    mean /= all; var = var / all - mean * mean; return var > 1 ? 0 : lo * pow(2, mean);
+}
+
+static void fade_off(dvd *d) { track *q = &d->tr; q->mode = DVD_NONE; q->n = q->sure = q->heard = q->away = q->quicks = 0; d->s.fade = d->s.fade_top = 0; }
+
+static void turn_out(cf (*h)[NTAP], const double *t, int n, int nt, double f) { for (int i = 0; i < n; i++) { cf w = cis(-2 * PI * fmod(f * t[i], 1)); for (int l = 0; l < nt; l++) { cf v = h[i][l]; h[i][l].re = v.re * w.re - v.im * w.im; h[i][l].im = v.re * w.im + v.im * w.re; } } }
+
+static void reading(dvd *d) {                            /* from the frames up to the last one surely heard */
+    track *q = &d->tr; const int n = q->sure, pace = q->mode == DVD_PACE, nc = q->nc; int nt = pace ? 6 : q->mode == DVD_NORA_V2 ? 5 : 8; cf h[LONG][NTAP]; double t[LONG];
+    if (n < QUICK) return;
+    for (int i = 0; i < n; i++) t[i] = q->t[i] - q->t[0];
+    if (pace) {                                          /* a tuning 8.33 Hz beside the truth looks nearly right; only the moving places of the known symbols tell */
+        for (int i = 0; i < n; i++) memcpy(h[i], q->h[i], 6 * sizeof(cf));
+        double top = -1, f = 0;
+        for (int j = -24; j <= 24; j++) {
+            double g = q->f + j * .5, sum = 0; for (int a = n % 8; a + 8 <= n; a += 8) { double re[6] = {0}, im[6] = {0}; for (int i = a; i < a + 8; i++) { cf w = cis(-2 * PI * fmod(g * t[i], 1)); for (int l = 0; l < 6; l++) { re[l] += h[i][l].re * w.re - h[i][l].im * w.im; im[l] += h[i][l].re * w.im + h[i][l].im * w.re; } } for (int l = 0; l < 6; l++) sum += re[l] * re[l] + im[l] * im[l]; }
+            if (sum > top) { top = sum; f = g; }
+        }
+        turn_out(h, t, n, nt, f);
+    } else {                                             /* the carriers turned into delays around the average one: gathers the signal, keeps noise out */
+        double re = 0, im = 0, gap = 0; int i0 = n > CALM ? n - CALM : 0;
+        for (int c = 0; c + 1 < nc; c++) gap += (q->hz[c + 1] - q->hz[c]) / (nc - 1);
+        for (int i = i0; i < n; i++) for (int c = 0; c + 1 < nc; c++) { cf a = q->h[i][c], b = q->h[i][c + 1]; re += (double)b.re * a.re + (double)b.im * a.im; im += (double)b.im * a.re - (double)b.re * a.im; }
+        double mid = -atan2(im, re) / 2 / PI / gap;
+        for (int l = 0; l < nt; l++) {
+            cf w[MAXC]; double at = mid + (nt == 5 ? (l - 2) * 1.4e-3 : (l - 3) * .7e-3); for (int c = 0; c < nc; c++) w[c] = cis(2 * PI * fmod(q->hz[c] * at, 1));
+            for (int i = 0; i < n; i++) { float a = 0, b = 0; for (int c = 0; c < nc; c++) { cf v = q->h[i][c]; a += v.re * w[c].re - v.im * w[c].im; b += v.re * w[c].im + v.im * w[c].re; } h[i][l].re = a; h[i][l].im = b; }
+        }
+    }
+    for (int r = 0; r < 3; r++) {                        /* what is left of the tuning: the average turn over all frames kept, 15 s; from 4 s alone it would hide slow fading */
+        double re = 0, im = 0; for (int i = 0; i + 1 < n; i++) for (int l = 0; l < nt; l++) { cf a = h[i][l], b = h[i + 1][l]; re += (double)b.re * a.re + (double)b.im * a.im; im += (double)b.im * a.re - (double)b.re * a.im; }
+        turn_out(h, t, n, nt, atan2(im, re) / 2 / PI / .12);
+    }
+    int m = n < CALM ? n : CALM; d->s.fade = (float)spread(h + n - m, t + n - m, m, nt);
+    if (q->quicks == NQ) memmove(q->quick, q->quick + 1, (NQ - 1) * sizeof(float)), q->quicks--;
+    q->quick[q->quicks++] = m > QUICK ? (float)spread(h + n - QUICK, t + n - QUICK, QUICK, nt) : d->s.fade;
+    d->s.fade_top = d->s.fade; for (int i = 0; i < q->quicks; i++) if (q->quick[i] > d->s.fade_top) d->s.fade_top = q->quick[i];
+}
+
+static float together(const track *q, double f) {        /* PACE has only four known symbols in a frame: take the last four frames in step */
+    float top = 0; for (int j = -3; j <= 3; j++) for (int l = 0; l < 6; l++) {
+        float a = 0, b = 0, e = 1e-20f; for (int i = q->n - 4; i < q->n; i++) { cf v = q->h[i][l], w = cis(-2 * PI * fmod((f + j) * q->t[i], 1)); a += v.re * w.re - v.im * w.im; b += v.re * w.im + v.im * w.re; e += q->h[i][6 + l].re; }
+        float r = 1 - (a * a + b * b) / (16 * e); r = -15 * flog(r > 1e-4f ? r : 1e-4f); if (r > top) top = r;
+    }
+    return top;
+}
+
+static void frame(dvd *d, double t, float clear) {       /* one frame more; its path is in h[n]. clear: how unlikely the known symbols are in noise */
+    track *q = &d->tr; const int pace = q->mode == DVD_PACE; q->t[q->n++] = t; if (pace) clear = q->n < 4 ? 0 : together(q, q->f); q->clear[q->n - 1] = clear;
+    float sum = 0; for (int i = q->n > 4 ? q->n - 4 : 0; i < q->n; i++) sum += q->clear[i];
+    int first = 0, heard = pace ? clear > 8 : q->mode == DVD_NORA_V2 ? clear > 5 && sum > 15 : clear > 6 && sum > 15, end = pace ? q->n - 2 : q->heard; q->away++;      /* PACE: two of the four frames are enough to be heard, so the last two are not certain */
+    if (heard) {                                         /* twice within four frames, or it may be noise after the over */
+        if (q->heard && q->n - q->heard < 4) { if (!q->sure) { while (!pace && first + 1 < end && q->clear[first] <= 5) first++; } q->sure = end - first; q->away = q->n - end; }
+        q->heard = q->n;
+    } else if (!q->sure && q->n == 8) first = 1;         /* frames between two that are heard belong to the fading; those before the first and after the last may be noise */
+    if (first) { q->n -= first; q->heard = q->heard > first ? q->heard - first : 0; memmove(q->h[0], q->h[first], (size_t)q->n * sizeof q->h[0]); memmove(q->t, q->t + first, (size_t)q->n * sizeof(double)); memmove(q->clear, q->clear + first, (size_t)q->n * sizeof(float)); }
+    if (q->away > QUICK) { fade_off(d); return; }
+    if (q->n == LONG) { memmove(q->h[0], q->h[1], (LONG - 1) * sizeof q->h[0]); memmove(q->t, q->t + 1, (LONG - 1) * sizeof(double)); memmove(q->clear, q->clear + 1, (LONG - 1) * sizeof(float)); q->n--; if (q->sure) q->sure--; if (q->heard) q->heard--; }
+    if (++q->count >= 4 && q->away < 4) { q->count = 0; reading(d); }
+}
+
+static void fading(dvd *d, int look) {                   /* every step, after the call is made */
+    track *q = &d->tr; const int mode = d->s.mode; if (q->mode != DVD_NONE && q->mode != mode) fade_off(d);
+    if (mode == DVD_NONE || mode == DVD_RADE_V2) return; /* RADE V2 sends nothing that is known */
+    const int pace = mode == DVD_PACE; const hit *o = &d->hits[mode]; const long long round = pace ? 720 : mode == DVD_RADE_V1 ? 960 : 1920;
+    if (o->fresh && o->score > (pace ? 3 : CALL / 2) && (pace || look)) {      /* one grid of frames from the first look on: a jump in timing would look like fading */
+        int same = 0; if (q->mode == mode) { long long u = ((o->at - q->at) % round + round + round / 2) % round - round / 2; same = llabs(u) <= (pace ? 4 : 40) && (pace || fabs(o->f - q->f) < 15); if (same && !pace) { q->slide += .1 * ((double)u - q->slide); } }
+        if (same) q->other = 0;
+        else if (q->mode != mode ? pace || fabsf((float)o->f - d->s.tune) < 15 : ++q->other >= (q->sure ? 6 : 2)) {
+            fade_off(d); q->mode = mode; q->at = o->at; q->other = 0; q->count = 0; q->slide = 0; q->f = o->f;
+            if (pace) { q->c = (int)lround((o->f + 100) / 25); if (q->c < 0) q->c = 0; if (q->c > NCH - 1) q->c = NCH - 1; q->f = o->f - (-100 + 25 * q->c); q->k = (o->from - q->at) / FR; }
+            else { q->k = (o->from - q->at + 959) / 960; while (q->at + q->k * 960 < d->base) q->k++; }
+        }
+    }
+    d->hits[mode].fresh = 0;
+    if (pace) while (q->mode == mode) {
+        long long at = q->at + q->k * FR + 2 * WHERE[((q->k % 6) + 6) % 6]; if (at + 6 + 6 >= d->pn) break;
+        if (at - 4 < d->pbase) { q->k++; continue; }
+        static const float kr[4] = {1, .70710678f, -1, .70710678f}, ki[4] = {0, -.70710678f, 0, -.70710678f}; const cf *X = d->X[q->c] - d->pbase;
+        for (int l = 0; l < 6; l++) {
+            float re = 0, im = 0, e = 0; for (int m = 0; m < 4; m++) { cf v = X[at + 2 * (l - 2) + 2 * m]; re += v.re * kr[m] + v.im * ki[m]; im += v.im * kr[m] - v.re * ki[m]; e += v.re * v.re + v.im * v.im; }
+            q->h[q->n][l].re = re; q->h[q->n][l].im = im; q->h[q->n][6 + l].re = e;      /* the path, and the energy it came from */
+        }
+        q->k++; frame(d, (double)at / 1000, 0);
+    } else {
+        int m = 0; while (M[m].mode != mode) m++;
+        const int g = M[m].g, L = G[g].L, S = G[g].S, n = M[m].n, ns = g ? 3 : 1; const cf *z = d->z[WIDE] - d->base;
+        while (q->mode == mode) {
+            const long long at = q->at + q->k * 960; const int w = (int)lround(q->slide); if (at + (ns - 1) * S + 24 + w + L > d->n) break;
+            if (at + 24 + w < d->base) { q->k++; continue; }
+            cf *H = q->h[q->n]; int nc = 0; double e = 1e-30;
+            for (int j = 0; j < ns; j++) {
+                const int kind = g ? (int)(q->k & 1) * 3 + j : M[m].kinds == 2 ? (int)(q->k & 1) : 0; float xr[288], xi[288]; const long long a = at + j * S + 24 + w;
+                for (int i = 0; i < L; i++) { cf v = z[a + i], u = cis(-2 * PI * fmod(q->f / FS * (double)(a + i), 1)); int p = ((i + w) % L + L) % L; xr[p] = v.re * u.re - v.im * u.im; xi[p] = v.re * u.im + v.im * u.re; }      /* the window follows the signal, the phase stays with the grid */
+                for (int c = 0; c < n; c++) {
+                    if (g && c != N2C[kind][0] && c != N2C[kind][1] && c != N2C[kind][2]) continue;
+                    const cf *t = d->dft[g] + (M[m].bin + c - G[g].first) * L; cf p = d->tpl[m][(kind * NSHIFT + NSHIFT / 2) * n + c]; float re = 0, im = 0; for (int i = 0; i < L; i++) { re += xr[i] * t[i].re - xi[i] * t[i].im; im += xr[i] * t[i].im + xi[i] * t[i].re; }
+                    int i = nc++; double hz = (double)c * FS / L; while (i > 0 && q->hz[i - 1] > hz && j) { q->hz[i] = q->hz[i - 1]; H[i] = H[i - 1]; i--; }
+                    q->hz[i] = hz; H[i].re = re * p.re - im * p.im; H[i].im = re * p.im + im * p.re; e += (double)re * re + (double)im * im;
+                }
+            }
+            q->nc = nc; double top = 0; for (int s = -32; s <= 32; s += 4) { double re = 0, im = 0; for (int c = 0; c < nc; c++) { cf u = cis(2 * PI * q->hz[c] * (s + w) / FS); re += H[c].re * u.re - H[c].im * u.im; im += H[c].re * u.im + H[c].im * u.re; } double r = (re * re + im * im) / (nc * e); if (r > top) top = r; }
+            q->k++; frame(d, (double)(at + ns * S / 2) / FS, (float)(-(nc - 1) * log(top < 1 - 1e-9 ? 1 - top : 1e-9)));
+        }
+    }
+}
+
 /* ---- all together, every 20 ms ---- */
 
 static int step(dvd *d) {
@@ -368,6 +511,7 @@ static int step(dvd *d) {
     }
     d->s.score = d->s.mode < 0 ? 0 : d->P[d->s.mode]; if (d->s.mode < 0) d->s.tune = 0;
     if (d->s.mode != was) d->s.time = (double)d->n / FS;
+    fading(d, look);
     return d->s.mode != was;
 }
 

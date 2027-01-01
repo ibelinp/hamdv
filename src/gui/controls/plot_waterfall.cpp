@@ -853,6 +853,16 @@ void PlotWaterfall::addRows_(const wxImage& block)
     }
 }
 
+// (Up is brighter, as it moves the spectrum up.)
+std::optional<float> PlotWaterfall::dragDbPerPx_(int y) const
+{
+    constexpr float DB_PER_DIP = 0.25f;
+
+    int top = PLOT_BORDER + YBOTTOM_OFFSET;
+    if (y < top || y > top + m_imgHeight) return std::nullopt;
+    return DB_PER_DIP / FromDIP(100) * 100;
+}
+
 //-------------------------------------------------------------------------
 // OnDoubleClickCommon()
 //-------------------------------------------------------------------------

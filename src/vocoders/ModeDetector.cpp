@@ -42,6 +42,9 @@ ModeDetector::ModeDetector()
     , measuredAt_(0)
     , score_(0)
     , offsetHz_(0)
+    , fadingAt_(0)
+    , fadingHz_(0)
+    , fastestFadingHz_(0)
 {
     // empty
 }
@@ -69,6 +72,8 @@ void ModeDetector::reset()
     isNow_ = false;
     numSamples_ = 0;
     score_ = 0;
+    fadingHz_ = 0;
+    fastestFadingHz_ = 0;
 }
 
 void ModeDetector::push(const short* samples, int numSamples)
@@ -76,6 +81,7 @@ void ModeDetector::push(const short* samples, int numSamples)
     constexpr float FULL_SCALE = 32768.0f;
     constexpr float LEAST_SCORE = 4.0f;                // (half of what a mode's called at)
     constexpr long long MEASURED_SAMPLES = MODEM_SAMPLE_RATE / 2; // it comes and goes with fading
+    constexpr long long FADING_SAMPLES = MODEM_SAMPLE_RATE * 3;
     std::array<float, BLOCK_SAMPLES> block;
 
     if (!detector_) return;
@@ -104,7 +110,12 @@ void ModeDetector::push(const short* samples, int numSamples)
         }
 
         bool isOther = state.mode != mode_;
-        if (isOther) score_ = 0;
+        if (isOther)
+        {
+            score_ = 0;
+            fadingHz_ = 0;
+            fastestFadingHz_ = 0;
+        }
         mode_ = state.mode;
         isNow_ = true;
         if (state.score >= LEAST_SCORE && (score_ == 0 || state.score >= score_ || numSamples_ - measuredAt_ > MEASURED_SAMPLES))
@@ -112,6 +123,14 @@ void ModeDetector::push(const short* samples, int numSamples)
             score_ = state.score;
             offsetHz_ = state.tune;
             measuredAt_ = numSamples_;
+        }
+
+        // (The last one stays for a moment when it's too weak to tell.)
+        if (state.fade > 0 || numSamples_ - fadingAt_ > FADING_SAMPLES)
+        {
+            fadingHz_ = state.fade;
+            fastestFadingHz_ = state.fade > 0 ? state.fade_top : 0;
+            fadingAt_ = numSamples_;
         }
     }
 }
@@ -128,6 +147,8 @@ ModeDetector::Heard ModeDetector::heard() const
         heard.hasMeasurements = score_ > 0;
         heard.score = score_;
         heard.offsetHz = offsetHz_;
+        heard.fadingHz = fadingHz_;
+        heard.fastestFadingHz = fastestFadingHz_;
     }
     return heard;
 }

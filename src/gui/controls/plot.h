@@ -22,6 +22,8 @@
 #define __FDMDV2_PLOT__
 
 #include <deque>
+#include <functional>
+#include <optional>
 #include <utility>
 
 #include <wx/wx.h>
@@ -155,7 +157,20 @@ class PlotPanel : public wxPanel
 
         virtual void refreshData() { Refresh(); }
 
+        // Dragging a plot up or down sets its level (shiftDb, see
+        // spectrum_scale.h), from the one draggableLevel() returns, if any.
+        std::function<std::optional<int>()> draggableLevel;
+        std::function<void(int)> onLevelDragged;
+
     protected:
+        // How far that goes, if it can be dragged from there.
+        virtual std::optional<float> dragDbPerPx_(int) const { return std::nullopt; }
+        void endDrag_();
+
+        std::optional<int> pressedY_; // while the button's down
+        bool isDragging_ = false;
+        int dragFromLevel_ = 0;
+
 #if defined(_WIN32)
         // Paint buffer; see OnPaint().
         wxBitmap        paintBuffer_;

@@ -44,11 +44,14 @@ public:
         bool isNow = false;   // else it was a while ago
         wxString score;       // how sure that is (empty: not known), only in the tooltip
         wxString offset;
+        wxString fading;      // how fast it is
+        wxString fastest;     // the fastest of the last seconds, only in the tooltip
 
         bool operator==(Heard const& other) const
         {
             return isShown == other.isShown && name == other.name && colour == other.colour &&
-                isNow == other.isNow && score == other.score && offset == other.offset;
+                isNow == other.isNow && score == other.score && offset == other.offset &&
+                fading == other.fading && fastest == other.fastest;
         }
     };
     void SetHeard(Heard const& heard);
@@ -66,6 +69,8 @@ private:
     wxStaticText* heardName_;
     wxStaticText* offsetCaption_;
     wxStaticText* offset_;
+    wxStaticText* fadingCaption_;
+    wxStaticText* fading_;
     FlatToggleButton* detect_;
     Heard heard_;
     wxStaticText* clock_;
@@ -75,7 +80,7 @@ private:
     void updateClock_();
     void fit_();
     void showHeard_();
-    void updateHeardTip_(bool isOther);
+    void updateHeardTips_(bool isOther);
     wxStaticText* addText_(const wxString& name, const wxString& longest, long align, bool isBold);
 };
 

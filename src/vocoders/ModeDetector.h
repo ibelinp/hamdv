@@ -32,6 +32,11 @@ public:
         bool hasMeasurements; // whether the rest is known. It's the latest that was good:
         float score;         // how sure: 8 is just enough, 20 is beyond doubt
         float offsetHz;      // how far above its place the signal is
+        // How fast the path fades, in Hz (Doppler spread): over the last few
+        // seconds, and the fastest in the last 15. 0: not known, which it
+        // never is for RADE V2.
+        float fadingHz;
+        float fastestFadingHz;
     };
 
     ModeDetector();
@@ -61,6 +66,9 @@ private:
     long long measuredAt_;
     float score_;
     float offsetHz_;
+    long long fadingAt_;  // in samples
+    float fadingHz_;
+    float fastestFadingHz_;
 };
 
 #endif // VOCODERS__MODE_DETECTOR_H

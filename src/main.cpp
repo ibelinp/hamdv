@@ -1714,8 +1714,15 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_sliderSpectrumLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         setPlotLevel_(m_sliderSpectrumLevel->GetValue());
     });
-    m_panelSpectrum->canDragLevel = []() { return !wxGetApp().appConfiguration.spectrumAutoScale; };
-    m_panelSpectrum->onLevelDragged = [this](int shiftDb) { setPlotLevel_(shiftDb); };
+    for (PlotPanel* plot : std::initializer_list<PlotPanel*>{ m_panelSpectrum, m_panelWaterfall })
+    {
+        plot->draggableLevel = []() -> std::optional<int> {
+            auto& config = wxGetApp().appConfiguration;
+            if (config.spectrumAutoScale) return std::nullopt;
+            return config.spectrumShiftDb.get();
+        };
+        plot->onLevelDragged = [this](int shiftDb) { setPlotLevel_(shiftDb); };
+    }
     m_sliderSpectrumRange->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         int rangeDb = spectrumWholeRange(m_sliderSpectrumRange->GetValue());
         m_sliderSpectrumRange->SetValue(rangeDb);
@@ -3595,6 +3602,15 @@ void MainFrame::feedModeDetector_(const short* samples, int numSamples)
     }
 }
 
+// (As in the detector's own guide.)
+static wxString fadingInWords(float hz)
+{
+    wxString number = wxNumberFormatter::ToString((double)hz, hz < 0.1f ? 2 : 1);
+    return wxString::Format(
+        hz < 0.1f ? _("steady, %s Hz") : hz < 0.3f ? _("slow, %s Hz") : hz < 0.8f ? _("medium, %s Hz") :
+        hz < 2.0f ? _("fast, %s Hz") : _("very fast, %s Hz"), number);
+}
+
 void MainFrame::showHeardMode_()
 {
     constexpr float MOST_SCORE = 99;
@@ -3640,6 +3656,8 @@ void MainFrame::showHeardMode_()
                 int offset = std::clamp((int)std::lround(offsetHz), -MOST_OFFSET_HZ, MOST_OFFSET_HZ);
                 shown.score = heard.score > MOST_SCORE ? wxString::Format("%d+", (int)MOST_SCORE) : wxString::Format("%d", (int)heard.score);
                 shown.offset = wxString::Format("%+d Hz", offset);
+                if (heard.fadingHz > 0) shown.fading = fadingInWords(heard.fadingHz);
+                if (heard.fastestFadingHz > 0) shown.fastest = fadingInWords(heard.fastestFadingHz);
             }
             for (unsigned int index = 0; !isInUse && mode != nullptr && index < m_choiceMode->GetCount(); index++)
             {
@@ -3656,6 +3674,8 @@ void MainFrame::showHeardMode_()
         {
             shown.score = shownHeard_.score;
             shown.offset = shownHeard_.offset;
+            shown.fading = shownHeard_.fading;
+            shown.fastest = shownHeard_.fastest;
         }
         else
         {

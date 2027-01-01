@@ -117,6 +117,7 @@ class PlotWaterfall : public PlotPanel
         void        OnShow(wxShowEvent& event) override;
         void        drawGraticule(wxGraphicsContext* ctx);
         void        draw(wxGraphicsContext* gc, bool repaintDataOnly = false) override;
+        std::optional<float> dragDbPerPx_(int y) const override;
         void        OnMouseLeftDoubleClick(wxMouseEvent& event);
         void        OnMouseRightDoubleClick(wxMouseEvent& event);
         void        OnMouseMiddleDown(wxMouseEvent& event);
