@@ -993,7 +993,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV, trial version
+## HamDV V3.3.0 January 2027
 
 1. Enhancements:
     * One button for NORA V2 and NORA V1. It starts on V2, and another click switches between them. It always shows which one is on.
@@ -1003,7 +1003,10 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * *Loop Played File* in the Tools menu, under Start Play File. It works while a file is playing and stays on for the next one.
     * With "Auto level" off, drag the spectrum or the waterfall up or down with the mouse to set the level.
     * The "Detected:" line shows how fast the signal is fading. Ham Digital Voice Detector 1.1.
-    * Callsigns are written on the waterfall beside their signal when they're received, once for each over, and move down with it.
+    * Controls for playing a recording, at the bottom of the window: open (which starts the modem if it's stopped), play and pause, stop (which goes back to the radio), loop, and a slider to go to any part of it. They stay at the end of the file, to play it again.
+    * Playing a file, and recording, carry on when the mode is changed. There's a short gap in a recording.
+    * Callsigns and their SNR are written on the waterfall beside their signal when they're received, and move down with it. In a long over they're written again before they're gone.
+    * The waterfall stays when the mode is changed.
     * The SNR chart beside the waterfall is from -15 to +20 dB.
     * The waterfall's colors are "Thermal" by default. Anyone who used an earlier version keeps the colors they had.
     * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
