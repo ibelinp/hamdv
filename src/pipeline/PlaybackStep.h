@@ -41,6 +41,7 @@
 #include <functional>
 #include <thread>
 #include <atomic>
+#include <cstdint>
 #include <sndfile.h>
 #include "../util/GenericFIFO.h"
 #include "../util/Semaphore.h"
@@ -48,9 +49,18 @@
 class PlaybackStep : public IPipelineStep
 {
 public:
+    // What lets a file be paused and moved about in; all in the file's samples.
+    struct Controls
+    {
+        std::atomic<bool> isPaused{false};
+        std::atomic<int64_t> position{0};   // what's being played
+        std::atomic<int64_t> seekTo{-1};    // where to go on from, if not negative
+    };
+
     PlaybackStep(
         int inputSampleRate, std::function<int()> fileSampleRateFn, 
-        std::function<SNDFILE*()> getSndFileFn, std::function<void()> fileCompleteFn);
+        std::function<SNDFILE*()> getSndFileFn, std::function<void()> fileCompleteFn,
+        Controls* controls = nullptr);
     virtual ~PlaybackStep();
     
     virtual int getInputSampleRate() const FREEDV_NONBLOCKING override;
@@ -63,6 +73,7 @@ private:
     std::function<int()> fileSampleRateFn_;
     std::function<SNDFILE*()> getSndFileFn_;
     std::function<void()> fileCompleteFn_;
+    Controls* controls_;
     std::unique_ptr<short[]> outputSamples_;
     std::thread nonRtThread_;
     std::atomic<bool> nonRtThreadEnding_;
@@ -78,6 +89,8 @@ private:
     std::atomic<bool> resamplerResetRequested_;
 
     void nonRtThreadEntry_();
+    void seek_(SNDFILE* playFile);
+    void showPosition_(SNDFILE* playFile, int fileSampleRate);
 };
 
 #endif // AUDIO_PIPELINE__PLAYBACK_STEP_H

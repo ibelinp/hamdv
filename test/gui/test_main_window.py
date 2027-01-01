@@ -2093,6 +2093,105 @@ def test_spectrum_drag():
             quit_and_check_log(app)
 
 
+def test_playback_bar():
+    """The controls for a file that's played, and that playing and recording
+    carry on when the mode changes."""
+    play, stop, slider, loop = ("main.btnPlaybackPlayPause", "main.btnPlaybackStop", "main.sliderPlayback",
+                                "main.ckboxPlaybackLoop")
+
+    def played():
+        minutes, seconds = label(app, "main.textPlaybackTime").split(" / ")[0].split(":")
+        return 60 * int(minutes) + int(seconds)
+
+    def has_file():
+        return app.get(stop)["enabled"]
+
+    with audio_devices(), tempfile.TemporaryDirectory(prefix="freedvtest-files-") as folder:
+        tone = os.path.join(folder, "tone.wav")
+        write_tone(tone, seconds=90, rate=8000)
+        with freedvtest.start(settings=settings(Modem__VoiceMode="NORAV2", QuickRecord__SavePath=folder)) as app:
+            app.wait_for_window("main")
+            check_equal([app.get(name)["enabled"] for name in ("main.btnPlaybackOpen", play, stop, slider, loop)],
+                        [True, False, False, False, True], "Controls enabled before anything's played")
+            app.choose_next_path(tone)
+            app.click("main.btnPlaybackOpen")
+            check_equal(has_file(), True, "Stop enabled")
+            # It starts the modem as well.
+            app.wait_until(lambda: app.state()["running"] and app.get("main.btnOnOff")["enabled"],
+                           description="the modem to start")
+            check_equal(app.message_boxes(), [], "Errors displayed on start")
+            check_equal((label(app, play), label(app, "main.textPlaybackName")), ("Pause", "tone.wav"), "Button and name")
+            check(label(app, "main.textPlaybackTime").endswith(" / 1:30"), label(app, "main.textPlaybackTime"))
+            app.wait_until(lambda: played() >= 2, timeout=10, description="the time to go on")
+
+            app.set_value(slider, 300)
+            app.wait_until(lambda: 31 <= played() <= 34, timeout=6, description="it to go on from 30 seconds")
+            app.click(play)
+            check_equal(label(app, play), "Play", "Button while paused")
+            time.sleep(0.5)
+            paused_at = played()
+            time.sleep(2.5)
+            check_equal(played(), paused_at, "Seconds played while paused")
+            app.click(play)
+            app.wait_until(lambda: paused_at < played() <= paused_at + 3, timeout=6, description="it to go on")
+
+            app.click("main.btnRecord")
+            app.wait_for_window("beginRecording")
+            app.click("beginRecording.btnStart")
+            app.wait_for_window_closed("beginRecording")
+            time.sleep(3)
+            before = played()
+            app.click("main.btnMode2")
+            app.wait_until(lambda: "PACE" in label(app, "main.textCurrentDecodeMode"), timeout=15,
+                           description="the mode to change")
+            app.wait_until(lambda: played() > before, timeout=10, description="the file to go on")
+            check(played() <= before + 4, "Went from %d to %d seconds when the mode changed" % (before, played()))
+            check_equal((label(app, play), app.get("main.btnRecord")["value"]), ("Pause", True), "Playing, and recording")
+            time.sleep(3)
+            app.click("main.btnRecord")
+            recorded = [name for name in os.listdir(folder) if name != "tone.wav"]
+            check_equal(len(recorded), 1, "Recordings")
+            with wave.open(os.path.join(folder, recorded[0]), "rb") as f:
+                seconds = f.getnframes() / f.getframerate()
+            check(seconds >= 5, "Only %.1f s were recorded" % seconds)
+
+            # The two ways to loop it are the same setting.
+            app.set_value(loop, True)
+            check_equal(app.state()["loopPlayFileFromRadio"], True, "Looped")
+            app.menu("Tools/Loop Played File")
+            check_equal((app.get(loop)["value"], app.state()["loopPlayFileFromRadio"]), (False, False), "Looped")
+
+            # Transmitting stops it, and then it goes on from there.
+            before = played()
+            app.click("main.btnPTT")
+            wait_for_transmit(app)
+            check_equal((has_file(), label(app, play)), (True, "Play"), "Controls while transmitting")
+            app.click("main.btnPTT")
+            wait_for_transmit(app, False)
+            app.click(play)
+            app.wait_until(lambda: before < played() <= before + 4, timeout=10, description="it to go on after transmitting")
+
+            # It can be played again at its end.
+            app.set_value(slider, 880)
+            app.wait_until(lambda: label(app, play) == "Play", timeout=15, description="the end of the file")
+            check_equal(has_file(), True, "Stop enabled at the end")
+            app.click(play)
+            app.wait_until(lambda: 1 <= played() <= 5, timeout=8, description="it to start again")
+
+            # Another file instead of the one being played; not if the user changes their mind.
+            app.click("main.btnPlaybackOpen")
+            check_equal((has_file(), label(app, play)), (True, "Pause"), "Controls after cancelling")
+            other = os.path.join(folder, "other.wav")
+            shutil.copyfile(tone, other)
+            app.choose_next_path(other)
+            app.click("main.btnPlaybackOpen")
+            check_equal(label(app, "main.textPlaybackName"), "other.wav", "Name of the next file")
+            app.click(stop)
+            check_equal((has_file(), app.get("main")["status"]), (False, ""), "Controls and status once stopped")
+            stop_modem(app)
+            quit_and_check_log(app)
+
+
 def test_play_file_loop():
     """Tools > Play File - From Radio with its Loop option."""
     start_item = "Tools/Start Play File - From Radio..."
@@ -4156,6 +4255,7 @@ SCENARIOS = {
     "monitor_volume": test_monitor_volume,
     "mouse_controls": test_mouse_controls,
     "play_file_loop": test_play_file_loop,
+    "playback_bar": test_playback_bar,
     "spectrum_drag": test_spectrum_drag,
     "help_and_restore": test_help_and_restore,
     "tune_level_per_band": test_tune_level_per_band,

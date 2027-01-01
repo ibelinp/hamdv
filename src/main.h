@@ -67,6 +67,7 @@
 #include <intrin.h>
 #endif
 
+#include "pipeline/PlaybackStep.h"
 #include "pipeline/modem_stats.h"
 
 #include "topFrame.h"
@@ -474,6 +475,10 @@ class MainFrame : public TopFrame
 
         void StopPlayFileToMicIn(void);
         void StopPlaybackFileFromRadio();
+        void finishPlaybackFromRadio_(); // at its end
+
+        // Messages go beside the playback controls while those are there.
+        void SetStatusText(wxString const& text, int number = 0) override;
         void StopRecFileFromRadio();
         void StopRecFileFromDecoder();
         void StopRecFileFromMic();
@@ -795,8 +800,23 @@ class MainFrame : public TopFrame
         // reported under this one's callsign.
         std::string syncedCallsign_;
 
-        // The one written on the waterfall for this over, which each has once.
+        // The one written on the waterfall for this over.
         wxString waterfallCallsign_;
+        bool isCallsignCurrent_ = false; // received since there's been sync
+        // The file played in place of the radio, which the controls for it can
+        // start again once it's over.
+        struct
+        {
+            wxString path;
+            double totalSecs = 0;
+            int64_t resumeAt = 0;
+        } playback_;
+        void openPlaybackFile_();
+        bool startPlaybackFromRadio_(wxString const& path);
+        void endPlaybackFromRadio_(int64_t resumeAt);
+        void showPlaybackPosition_();
+        void bindPlaybackBar_();
+
         int msWithoutSync_ = 0;
 
         // Signalled once the detached rig PTT/frequency controller disconnect

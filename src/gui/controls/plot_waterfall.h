@@ -85,7 +85,10 @@ class PlotWaterfall : public PlotPanel
 
         // A callsign just received: it's written beside the passband, and moves
         // along with the waterfall.
-        void addCallsign(wxString const& callsign);
+        void addCallsign(wxString const& callsign, int snrDb);
+
+        // Whether it's not on the waterfall, or about to leave it.
+        bool needsCallsign(wxString const& callsign) const;
 
         // For automated testing: those to be seen, the newest first.
         std::vector<wxString> callsigns() const;
@@ -175,11 +178,13 @@ class PlotWaterfall : public PlotPanel
         };
         std::deque<WaterfallSlice> waterfallSlices_;
         double slicesScale_ = 0; // display pixels to a logical one
+        wxSize slicesSize_; // the waterfall's, in logical ones
         void addRows_(const wxImage& block);
 
         struct CallsignLabel
         {
             wxString text;
+            wxString snr;
             int numRows;    // that have come since
             int lowX;       // the passband's edges at the time, from the waterfall's left
             int highX;

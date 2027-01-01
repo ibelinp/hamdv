@@ -38,6 +38,7 @@
 #include <wx/colour.h>
 #include <wx/settings.h>
 #include <wx/gauge.h>
+#include "gui/controls/PlaybackBar.h"
 #include "gui/controls/LevelMeterLed.h"
 #include <wx/textctrl.h>
 #include <wx/sizer.h>
@@ -128,6 +129,7 @@ class TopFrame : public wxFrame
         wxCheckBox* m_ckboxMicAuto;
         
         wxStatusBar* m_statusBar1;
+        PlaybackBar* m_playbackBar = nullptr;
 
         wxStaticBox* statsBox;
         wxButton*     m_BtnBerReset;

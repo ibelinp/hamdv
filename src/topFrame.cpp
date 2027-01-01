@@ -1098,6 +1098,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     m_statusBar1 = this->CreateStatusBar(1, wxSTB_DEFAULT_STYLE, wxID_ANY);
     DarkTheme::apply(m_statusBar1, DarkTheme::window(), DarkTheme::mutedText());
+    m_playbackBar = new PlaybackBar(m_statusBar1);
 
     //=====================================================
     // End of layout

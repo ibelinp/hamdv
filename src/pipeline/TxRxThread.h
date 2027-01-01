@@ -44,6 +44,7 @@
 #include <chrono>
 #include <ctime>
 
+#include "PlaybackStep.h"
 #include "AudioPipeline.h"
 #include "util/IRealtimeHelper.h"
 #include "util/realtime_fp.h"
@@ -70,6 +71,7 @@ struct TxRxThreadUiHooks
     std::function<void()> playFileToMicInFinished;
     std::function<void()> recFileFromRadioFinished;
     std::function<void()> playFileFromRadioFinished;
+    PlaybackStep::Controls* playFileFromRadioControls = nullptr;
 
     // Tone getters are realtime_fp (raw function pointers): ToneInterfererStep
     // and EitherOrStep only accept RT-safe function pointers, so the app wires

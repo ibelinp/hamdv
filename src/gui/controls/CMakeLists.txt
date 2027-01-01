@@ -12,6 +12,7 @@ add_library(fdv_gui_controls STATIC
     ColorsCombo.cpp
     ModeButtons.cpp
     PageButtons.cpp
+    PlaybackBar.cpp
     StateBar.cpp)
 
 # ReportMessageRenderer is only used for the Reporter's message column on

@@ -41,6 +41,7 @@ std::atomic<bool>                g_playFileFromRadio;
 std::atomic<int>    g_sfFs;
 std::atomic<int>    g_sfTxFs;
 std::atomic<bool>   g_loopPlayFileFromRadio;
+PlaybackStep::Controls g_playFileFromRadioControls;
 int                 g_playFileFromRadioEventId;
 
 std::atomic<SNDFILE*>            g_sfRecFileFromModulator;
@@ -93,6 +94,14 @@ void MainFrame::StopPlayFileToMicIn(void)
 
 void MainFrame::StopPlaybackFileFromRadio()
 {
+    endPlaybackFromRadio_(0);
+    playback_.resumeAt = 0;
+    m_playbackBar->Close();
+}
+
+// The controls stay, for it to be played again.
+void MainFrame::endPlaybackFromRadio_(int64_t resumeAt)
+{
     g_mutexProtectingCallbackData.Lock();
     if (g_playFileFromRadio.load(std::memory_order_acquire))
     {
@@ -103,10 +112,67 @@ void MainFrame::StopPlaybackFileFromRadio()
             sf_close(tmp);
             g_sfPlayFileFromRadio.store(nullptr, std::memory_order_release);
         }
+        g_playFileFromRadioControls.isPaused.store(false, std::memory_order_release);
+        g_playFileFromRadioControls.seekTo.store(-1, std::memory_order_release);
+        playback_.resumeAt = resumeAt;
+        m_playbackBar->SetPlaying(false);
+        m_playbackBar->SetPosition((double)resumeAt / std::max(1, g_sfFs.load(std::memory_order_acquire)));
         SetStatusText(wxT(""));
         m_menuItemPlayFileFromRadio->SetItemLabel(wxString(_("Start Play File - From Radio...")));
     }
     g_mutexProtectingCallbackData.Unlock();
+}
+
+void MainFrame::finishPlaybackFromRadio_()
+{
+    endPlaybackFromRadio_(0);
+}
+
+void MainFrame::SetStatusText(wxString const& text, int number)
+{
+    TopFrame::SetStatusText(text, number);
+    if (m_playbackBar != nullptr) m_playbackBar->SetMessage(text);
+}
+
+void MainFrame::showPlaybackPosition_()
+{
+    if (!g_playFileFromRadio.load(std::memory_order_acquire) ||
+        g_playFileFromRadioControls.seekTo.load(std::memory_order_acquire) >= 0) return;
+    m_playbackBar->SetPosition((double)g_playFileFromRadioControls.position.load(std::memory_order_acquire) /
+        std::max(1, g_sfFs.load(std::memory_order_acquire)));
+}
+
+void MainFrame::bindPlaybackBar_()
+{
+    m_playbackBar->onOpen = [this]() { openPlaybackFile_(); };
+    m_playbackBar->onPlayPause = [this]() {
+        if (g_playFileFromRadio.load(std::memory_order_acquire))
+        {
+            bool isPaused = !g_playFileFromRadioControls.isPaused.load(std::memory_order_acquire);
+            g_playFileFromRadioControls.isPaused.store(isPaused, std::memory_order_release);
+            m_playbackBar->SetPlaying(!isPaused);
+        }
+        else if (m_RxRunning.load(std::memory_order_acquire) && !g_tx.load(std::memory_order_acquire))
+        {
+            if (!startPlaybackFromRadio_(playback_.path)) m_playbackBar->Close();
+        }
+    };
+    m_playbackBar->onStop = [this]() { StopPlaybackFileFromRadio(); };
+    m_playbackBar->onSeek = [this](double secs) {
+        int64_t target = (int64_t)(secs * g_sfFs.load(std::memory_order_acquire));
+        if (g_playFileFromRadio.load(std::memory_order_acquire))
+        {
+            g_playFileFromRadioControls.seekTo.store(target, std::memory_order_release);
+        }
+        else
+        {
+            playback_.resumeAt = target;
+        }
+    };
+    m_playbackBar->onLoop = [this](bool isLooped) {
+        g_loopPlayFileFromRadio.store(isLooped, std::memory_order_relaxed);
+        m_menuItemLoopFileFromRadio->Check(isLooped);
+    };
 }
 
 //-------------------------------------------------------------------------
@@ -126,101 +192,142 @@ void MainFrame::OnPlayFileFromRadio(wxCommandEvent& event)
     }
     else
     {
-        wxString    soundFile;
-        SF_INFO     sfInfo;
-
-        wxFileDialog openFileDialog(
-                                    this,
-                                    _("Play File - From Radio"),
-                                    wxGetApp().appConfiguration.playFileFromRadioPath,
-                                    wxEmptyString,
-                                    _("WAV and RAW files (*.wav;*.raw)") + wxT("|*.wav;*.raw|") +
-                                    _("All files (*.*)") + wxT("|*.*"),
-                                    wxFD_OPEN | wxFD_FILE_MUST_EXIST
-                                    );
-
-        // add the loop check box
-        openFileDialog.SetExtraControlCreator(&createMyExtraPlayFilePanel);
-
-        if(ShowPathDialog(openFileDialog, soundFile) == wxID_CANCEL)
-        {
-            return;     // the user changed their mind...
-        }
-
-        wxString fileName, extension;
-        wxString tmpString = wxGetApp().appConfiguration.playFileFromRadioPath;
-        wxFileName::SplitPath(soundFile, &tmpString, &fileName, &extension);
-        sfInfo.format = 0;
-
-        if(!extension.IsEmpty())
-        {
-            extension.LowerCase();
-            if(extension == wxT("raw"))
-            {
-                sfInfo.format     = SF_FORMAT_RAW | SF_FORMAT_PCM_16;
-                sfInfo.channels   = 1;
-                sfInfo.samplerate = freedvInterface.getRxModemSampleRate();
-            }
-        }
-        SNDFILE* tmpPlayFile = sf_open(soundFile.c_str(), SFM_READ, &sfInfo);
-        if(tmpPlayFile == NULL)
-        {
-            wxString strErr = sf_strerror(NULL);
-            wxMessageBox(strErr, _("Couldn't open sound file"), wxOK);
-            return;
-        }
-
-        // Files with more than one channel would otherwise be played back at
-        // the wrong speed, as playback assumes one sample per frame.
-        if (sfInfo.channels != 1)
-        {
-            wxMessageBox(wxT("The selected file must only contain a single channel. Please use an audio editor to convert the file to a mono file."), wxT("Too Many Channels"), wxOK);
-            sf_close(tmpPlayFile);
-            return;
-        }
-
-        g_sfPlayFileFromRadio.store(tmpPlayFile, std::memory_order_release);
-        g_sfFs.store(sfInfo.samplerate, std::memory_order_release);
-        
-        // Save path for future use
-        wxGetApp().appConfiguration.playFileFromRadioPath = tmpString;
-
-        wxWindow * const ctrl = openFileDialog.GetExtraControl();
-
-        // Huh?! I just copied wxWidgets-2.9.4/samples/dialogs ....
-        // (There's no extra control if the dialog was never displayed, i.e.
-        // while a GUI test script is choosing the file.)
-        bool isLooped = m_menuItemLoopFileFromRadio->IsChecked();
-        if (ctrl != nullptr)
-        {
-            isLooped = static_cast<MyExtraPlayFilePanel*>(ctrl)->getLoopPlayFileToMicIn();
-        }
-        else if (g_pathDialogTestHook && g_pathDialogTestOptions.count(wxT("loop")) > 0)
-        {
-            isLooped = g_pathDialogTestOptions[wxT("loop")];
-        }
-        g_loopPlayFileFromRadio.store(isLooped, std::memory_order_relaxed);
-        m_menuItemLoopFileFromRadio->Check(isLooped);
-
-        wxString statusText = "";
-        if(extension == wxT("raw")) {
-            statusText = wxString::Format(_("Playing raw file %s as radio input (assuming Fs=%d)"), soundFile, (int)sfInfo.samplerate);
-        }
-        else
-        {
-            statusText = wxString::Format(_("Playing file %s as radio input"), soundFile);
-        }
-        SetStatusText(statusText, 0);
-        log_debug("OnPlayFileFromRadio:: Playing File Fs = %d", (int)sfInfo.samplerate);
-        m_menuItemPlayFileFromRadio->SetItemLabel(wxString(_("Stop Play File - From Radio...")));
-        g_playFileFromRadio.store(true, std::memory_order_release);
+        openPlaybackFile_();
     }
+}
+
+// Starts the modem too, if it isn't running.
+void MainFrame::openPlaybackFile_()
+{
+    // A Stop that's under way would close the file again.
+    if (onOffInProgress_) return;
+
+    wxString    soundFile;
+
+    wxFileDialog openFileDialog(
+                                this,
+                                _("Play File - From Radio"),
+                                wxGetApp().appConfiguration.playFileFromRadioPath,
+                                wxEmptyString,
+                                _("WAV and RAW files (*.wav;*.raw)") + wxT("|*.wav;*.raw|") +
+                                _("All files (*.*)") + wxT("|*.*"),
+                                wxFD_OPEN | wxFD_FILE_MUST_EXIST
+                                );
+
+    // add the loop check box
+    openFileDialog.SetExtraControlCreator(&createMyExtraPlayFilePanel);
+
+    if(ShowPathDialog(openFileDialog, soundFile) == wxID_CANCEL)
+    {
+        return;     // the user changed their mind...
+    }
+
+    // (What's being played goes on until there's another.)
+    StopPlaybackFileFromRadio();
+    if (!startPlaybackFromRadio_(soundFile))
+    {
+        m_playbackBar->Close();
+        return;
+    }
+
+    // Save path for future use
+    wxGetApp().appConfiguration.playFileFromRadioPath = wxFileName(soundFile).GetPath();
+
+    wxWindow * const ctrl = openFileDialog.GetExtraControl();
+
+    // Huh?! I just copied wxWidgets-2.9.4/samples/dialogs ....
+    // (There's no extra control if the dialog was never displayed, i.e.
+    // while a GUI test script is choosing the file.)
+    bool isLooped = m_menuItemLoopFileFromRadio->IsChecked();
+    if (ctrl != nullptr)
+    {
+        isLooped = static_cast<MyExtraPlayFilePanel*>(ctrl)->getLoopPlayFileToMicIn();
+    }
+    else if (g_pathDialogTestHook && g_pathDialogTestOptions.count(wxT("loop")) > 0)
+    {
+        isLooped = g_pathDialogTestOptions[wxT("loop")];
+    }
+    g_loopPlayFileFromRadio.store(isLooped, std::memory_order_relaxed);
+    m_menuItemLoopFileFromRadio->Check(isLooped);
+    m_playbackBar->SetLooped(isLooped);
+
+    // The file waits for it, and is closed if it can't start.
+    if (!m_RxRunning.load(std::memory_order_acquire) && m_togBtnOnOff->IsEnabled())
+    {
+        wxCommandEvent startEvent;
+        OnTogBtnOnOff(startEvent);
+    }
+}
+
+bool MainFrame::startPlaybackFromRadio_(wxString const& soundFile)
+{
+    SF_INFO sfInfo;
+    wxString folder, fileName, extension;
+    wxFileName::SplitPath(soundFile, &folder, &fileName, &extension);
+    sfInfo.format = 0;
+
+    if(!extension.IsEmpty())
+    {
+        extension.LowerCase();
+        if(extension == wxT("raw"))
+        {
+            sfInfo.format     = SF_FORMAT_RAW | SF_FORMAT_PCM_16;
+            sfInfo.channels   = 1;
+            sfInfo.samplerate = freedvInterface.getRxModemSampleRate();
+        }
+    }
+    SNDFILE* tmpPlayFile = sf_open(soundFile.c_str(), SFM_READ, &sfInfo);
+    if(tmpPlayFile == NULL)
+    {
+        wxString strErr = sf_strerror(NULL);
+        wxMessageBox(strErr, _("Couldn't open sound file"), wxOK);
+        return false;
+    }
+
+    // Files with more than one channel would otherwise be played back at
+    // the wrong speed, as playback assumes one sample per frame.
+    if (sfInfo.channels != 1)
+    {
+        wxMessageBox(wxT("The selected file must only contain a single channel. Please use an audio editor to convert the file to a mono file."), wxT("Too Many Channels"), wxOK);
+        sf_close(tmpPlayFile);
+        return false;
+    }
+
+    g_sfPlayFileFromRadio.store(tmpPlayFile, std::memory_order_release);
+    g_sfFs.store(sfInfo.samplerate, std::memory_order_release);
+    
+    wxString statusText = "";
+    if(extension == wxT("raw")) {
+        statusText = wxString::Format(_("Playing raw file %s as radio input (assuming Fs=%d)"), soundFile, (int)sfInfo.samplerate);
+    }
+    else
+    {
+        statusText = wxString::Format(_("Playing file %s as radio input"), soundFile);
+    }
+    SetStatusText(statusText, 0);
+    log_debug("OnPlayFileFromRadio:: Playing File Fs = %d", (int)sfInfo.samplerate);
+    m_menuItemPlayFileFromRadio->SetItemLabel(wxString(_("Stop Play File - From Radio...")));
+
+    playback_.path = soundFile;
+    playback_.totalSecs = (double)sfInfo.frames / std::max(1, sfInfo.samplerate);
+    g_playFileFromRadioControls.isPaused.store(false, std::memory_order_release);
+    g_playFileFromRadioControls.position.store(playback_.resumeAt, std::memory_order_release);
+    // (From the start too: it also drops what's left of the file before.)
+    g_playFileFromRadioControls.seekTo.store(playback_.resumeAt, std::memory_order_release);
+    m_playbackBar->SetMessage(wxEmptyString);
+    m_playbackBar->Open(wxFileName(soundFile).GetFullName(), playback_.totalSecs, sfInfo.seekable != 0);
+    m_playbackBar->SetPosition((double)playback_.resumeAt / std::max(1, sfInfo.samplerate));
+    m_playbackBar->SetLooped(g_loopPlayFileFromRadio.load(std::memory_order_relaxed));
+    m_playbackBar->SetPlaying(true);
+    g_playFileFromRadio.store(true, std::memory_order_release);
+    return true;
 }
 
 // Takes effect on a file that's being played too, when it gets to its end.
 void MainFrame::OnLoopFileFromRadio(wxCommandEvent& event)
 {
     g_loopPlayFileFromRadio.store(event.IsChecked(), std::memory_order_relaxed);
+    m_playbackBar->SetLooped(event.IsChecked());
 }
 
 void MainFrame::StopRecFileFromRadio()

@@ -135,8 +135,8 @@ void PlotWaterfall::OnSize(wxSizeEvent& event)
     m_imgHeight = std::max(1,m_rGrid.GetHeight());
     m_imgWidth = std::max(1,m_rGrid.GetWidth());
 
-    // Reset waterfall to black.
-    cleanupSlices_();
+    // (advance() starts afresh if the size is still another one by then: the
+    // window changes its size for a moment when the mode changes.)
 
     // Label positions depend on the geometry we just recalculated.
     graticuleLabelsValid_ = false;
@@ -555,11 +555,19 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
 //-------------------------------------------------------------------------
 // addCallsign()
 //-------------------------------------------------------------------------
-void PlotWaterfall::addCallsign(wxString const& callsign)
+void PlotWaterfall::addCallsign(wxString const& callsign, int snrDb)
 {
     float freqHzToPx = (float)m_imgWidth / (MAX_F_HZ - MIN_F_HZ);
     auto [low, high] = passbandEdges_(m_rxFreq, freqHzToPx, wxRect(0, 0, m_imgWidth, m_imgHeight));
-    m_callsigns.push_front({ callsign, 0, low, high });
+    m_callsigns.push_front({ callsign, wxString::Format("%d dB", snrDb), 0, low, high });
+}
+
+bool PlotWaterfall::needsCallsign(wxString const& callsign) const
+{
+    constexpr double LEAVING = 0.85; // of the way down
+
+    auto found = std::find_if(m_callsigns.begin(), m_callsigns.end(), [&](auto const& label) { return label.text == callsign; });
+    return found == m_callsigns.end() || found->numRows > LEAVING * m_imgHeight * slicesScale_;
 }
 
 std::vector<wxString> PlotWaterfall::callsigns() const
@@ -581,16 +589,20 @@ void PlotWaterfall::drawCallsigns_(wxGraphicsContext* ctx, wxRect const& data)
 
     if (m_callsigns.empty() || slicesScale_ <= 0) return;
 
-    ctx->SetFont(ctx->CreateFont(GetFont().Bold(), *wxWHITE));
+    wxGraphicsFont callsignFont = ctx->CreateFont(GetFont().Bold(), *wxWHITE);
+    wxGraphicsFont snrFont = ctx->CreateFont(GetFont(), wxColour(190, 200, 210));
     ctx->SetPen(*wxTRANSPARENT_PEN);
     ctx->SetBrush(wxBrush(wxColour(0, 0, 0, BACKGROUND_ALPHA)));
 
     double below = data.y;
     for (auto const& callsign : m_callsigns)
     {
-        double textWidth = 0, textHeight = 0;
+        double textWidth = 0, textHeight = 0, snrWidth = 0;
+        ctx->SetFont(snrFont);
+        ctx->GetTextExtent(callsign.snr, &snrWidth, &textHeight);
+        ctx->SetFont(callsignFont);
         ctx->GetTextExtent(callsign.text, &textWidth, &textHeight);
-        double width = textWidth + 2 * FromDIP(PADDING_DIP);
+        double width = textWidth + snrWidth + 3 * FromDIP(PADDING_DIP);
 
         // Right of the signal, or else left of it, or else (for the widest
         // modes) over its right end.
@@ -605,6 +617,8 @@ void PlotWaterfall::drawCallsigns_(wxGraphicsContext* ctx, wxRect const& data)
 
         ctx->DrawRoundedRectangle(left, top, width, textHeight, FromDIP(CORNER_DIP));
         ctx->DrawText(callsign.text, left + FromDIP(PADDING_DIP), top);
+        ctx->SetFont(snrFont);
+        ctx->DrawText(callsign.snr, left + 2 * FromDIP(PADDING_DIP) + textWidth, top);
     }
 }
 
@@ -816,10 +830,12 @@ void PlotWaterfall::advance(float secs)
     double pixelScale = GetContentScaleFactor();
     int widthPx = std::max(1, (int)std::lround(m_imgWidth * pixelScale));
     float rowsPerSec = (float)(Y_PER_SECOND * pixelScale);
-    if (slicesScale_ != pixelScale)
+    wxSize size(m_imgWidth, m_imgHeight);
+    if (slicesScale_ != pixelScale || slicesSize_ != size)
     {
         cleanupSlices_();
         slicesScale_ = pixelScale;
+        slicesSize_ = size;
     }
 
     WaterfallScale scale = waterfallScaleFor(m_modem_stats_max_f_hz, MODEM_STATS_NSPEC, MAX_F_HZ);

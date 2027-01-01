@@ -55,11 +55,13 @@ using namespace std::chrono_literals;
 
 PlaybackStep::PlaybackStep(
     int inputSampleRate, std::function<int()> fileSampleRateFn, 
-    std::function<SNDFILE*()> getSndFileFn, std::function<void()> fileCompleteFn)
+    std::function<SNDFILE*()> getSndFileFn, std::function<void()> fileCompleteFn,
+    Controls* controls)
     : inputSampleRate_(inputSampleRate)
     , fileSampleRateFn_(std::move(fileSampleRateFn))
     , getSndFileFn_(std::move(getSndFileFn))
     , fileCompleteFn_(std::move(fileCompleteFn))
+    , controls_(controls)
     , nonRtThreadEnding_(false)
     , playbackResampler_(nullptr)
     , outputFifo_(inputSampleRate * NUM_SECONDS_TO_READ)
@@ -100,6 +102,14 @@ short* PlaybackStep::execute(short*, int numInputSamples, int* numOutputSamples)
     // it (the FIFO keeps the rest), and don't turn a negative count into an
     // enormous one below.
     numInputSamples = std::max(0, std::min(numInputSamples, inputSampleRate_));
+
+    if (controls_ != nullptr && controls_->isPaused.load(std::memory_order_acquire))
+    {
+        // Nothing at all, rather than silence: whatever follows waits.
+        *numOutputSamples = 0;
+        fileIoThreadSem_.signal();
+        return outputSamples_.get();
+    }
 
     unsigned int nsf = numInputSamples * getOutputSampleRate()/getInputSampleRate();
     *numOutputSamples = std::min((unsigned int)outputFifo_.numUsed(), nsf);
@@ -168,6 +178,8 @@ void PlaybackStep::nonRtThreadEntry_()
                 assert(buf != nullptr);
             } 
 
+            if (controls_ != nullptr) seek_(playFile);
+
             unsigned int nsf = outputFifo_.numFree();
             //log_info("nsf = %d", (int)nsf);
             while (nsf > 0)
@@ -232,6 +244,8 @@ void PlaybackStep::nonRtThreadEntry_()
 
                 nsf = outputFifo_.numFree();
             }
+
+            if (controls_ != nullptr) showPosition_(playFile, fileSampleRate);
         }
         else if (playbackResampler_ != nullptr)
         {
@@ -250,6 +264,34 @@ void PlaybackStep::nonRtThreadEntry_()
     {
         delete playbackResampler_;
     }
+}
+
+void PlaybackStep::seek_(SNDFILE* playFile)
+{
+    int64_t target = controls_->seekTo.load(std::memory_order_acquire);
+    if (target < 0) return;
+
+    {
+        std::unique_lock<std::mutex> lk(g_mutexProtectingPlayFiles);
+        if (getSndFileFn_() != playFile) return;
+        sf_seek(playFile, target, SEEK_SET);
+    }
+    if (playbackResampler_ != nullptr) playbackResampler_->reset();
+    outputFifo_.reset();
+
+    // (Unless there's been yet another meanwhile, for the next time around.)
+    controls_->position.store(target, std::memory_order_release);
+    controls_->seekTo.compare_exchange_strong(target, -1, std::memory_order_acq_rel);
+}
+
+void PlaybackStep::showPosition_(SNDFILE* playFile, int fileSampleRate)
+{
+    // What's been read, other than what's still to be played.
+    std::unique_lock<std::mutex> lk(g_mutexProtectingPlayFiles);
+    if (getSndFileFn_() != playFile) return;
+    int64_t numRead = sf_seek(playFile, 0, SEEK_CUR);
+    int64_t numWaiting = (int64_t)outputFifo_.numUsed() * fileSampleRate / inputSampleRate_;
+    if (numRead >= 0) controls_->position.store(std::max((int64_t)0, numRead - numWaiting), std::memory_order_release);
 }
 
 void PlaybackStep::reset() FREEDV_NONBLOCKING

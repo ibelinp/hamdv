@@ -97,6 +97,7 @@ extern std::atomic<SNDFILE*> g_sfRecFile;
 extern std::atomic<bool> g_recFileFromRadio;
 
 extern std::atomic<bool>                g_playFileFromRadio;
+extern PlaybackStep::Controls g_playFileFromRadioControls;
 
 extern std::atomic<SNDFILE*> g_sfRecMicFile;
 
@@ -1651,7 +1652,7 @@ void MainFrame::togglePTT(void) {
     // If we're playing a RX file, we want to stop it before TX.
     if (g_playFileFromRadio.load(std::memory_order_acquire))
     {
-        StopPlaybackFileFromRadio();
+        endPlaybackFromRadio_(g_playFileFromRadioControls.position.load(std::memory_order_acquire));
     }
 
     std::chrono::high_resolution_clock highResClock;

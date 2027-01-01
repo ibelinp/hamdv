@@ -369,7 +369,8 @@ void TxRxThread::initializePipeline_()
                     // would stall file I/O and drain the playback FIFO.
                     uiHooks_.playFileFromRadioFinished();
                 }
-            }
+            },
+            uiHooks_.playFileFromRadioControls
         );
         eitherOrPlayRadio->appendPipelineStep(playRadio);
         

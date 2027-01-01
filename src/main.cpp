@@ -235,6 +235,7 @@ extern std::atomic<bool>                g_playFileFromRadio;
 extern std::atomic<int>    g_sfFs;
 extern std::atomic<int>    g_sfTxFs;
 extern std::atomic<bool>   g_loopPlayFileFromRadio;
+extern PlaybackStep::Controls g_playFileFromRadioControls;
 extern int                 g_playFileFromRadioEventId;
 
 extern std::atomic<SNDFILE*>            g_sfRecFileFromModulator;
@@ -1702,6 +1703,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         applyTxLevel();
     });
 
+    bindPlaybackBar_();
     m_sliderMicLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) { setMicLevel(m_sliderMicLevel->GetValue() / 10.0f); });
     m_sliderMicLevel->Bind(wxEVT_MIDDLE_DOWN, [this](wxMouseEvent&) { setMicLevel(0); });
     m_ckboxMicAuto->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { setMicAuto(m_ckboxMicAuto->GetValue()); });
@@ -2701,6 +2703,8 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         }
         g_prev_State.store(state, std::memory_order_release);
 
+        showPlaybackPosition_();
+
         // (Sync that's only lost for a moment, as in a fade, isn't another over.)
         constexpr int OVERS_APART_MS = 2000;
         if (!syncState)
@@ -2711,6 +2715,17 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         {
             if (msWithoutSync_ >= OVERS_APART_MS) waterfallCallsign_.clear();
             msWithoutSync_ = 0;
+        }
+
+        // Once more in a long over, before it's gone, if it's certain to be
+        // the same station: heard since there's been sync.
+        if (!syncState)
+        {
+            isCallsignCurrent_ = false;
+        }
+        else if (isCallsignCurrent_ && !waterfallCallsign_.empty() && m_panelWaterfall->needsCallsign(waterfallCallsign_))
+        {
+            m_panelWaterfall->addCallsign(waterfallCallsign_, (int)std::lround(g_snr));
         }
 
         // The station heard is shown whether or not anything's reported.
@@ -2811,10 +2826,11 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                     m_lastReportedCallsignListView->SetColumnWidth(3, getIdealStationsHeardColumnLength_(3));
                     
                     m_cboLastReportedCallsigns->SetText(rxCallsign);
+                    isCallsignCurrent_ = syncState;
                     if (rxCallsign != waterfallCallsign_)
                     {
                         waterfallCallsign_ = rxCallsign;
-                        m_panelWaterfall->addCallsign(rxCallsign);
+                        m_panelWaterfall->addCallsign(rxCallsign, (int)std::lround(g_snr));
                     }
                     m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
            
@@ -3228,6 +3244,7 @@ void MainFrame::performFreeDVOn_()
     lastReportedFrequency_ = 0;
     syncedCallsign_.clear();
     waterfallCallsign_.clear();
+    isCallsignCurrent_ = false;
     msWithoutSync_ = 0;
 
     executeOnUiThreadAndWait_([&]() 
@@ -4261,15 +4278,19 @@ void MainFrame::applySettingsWhileRunning_(uint32_t effects)
         executeOnUiThreadAndWait_([&]() {
             stopSessionTimers_();
 
-            // Recordings and playback are of the audio being restarted, at
-            // its sample rate.
-            StopRecFileFromRadio();
-            StopRecFileFromDecoder();
-            StopPlaybackFileFromRadio();
+            // (Recordings and playback carry on: their files have sample
+            // rates of their own.)
         });
 
         isModemRunning.store(false, std::memory_order_release);
         stopRxStream();
+        if (g_playFileFromRadio.load(std::memory_order_acquire) &&
+            g_playFileFromRadioControls.seekTo.load(std::memory_order_acquire) < 0)
+        {
+            // Some of the file had been read ahead, which is gone now.
+            g_playFileFromRadioControls.seekTo.store(
+                g_playFileFromRadioControls.position.load(std::memory_order_acquire), std::memory_order_release);
+        }
         stopModem_();
 
         if (configuredMode_().site != freedvInterface.getMode().site)
@@ -4678,7 +4699,8 @@ static TxRxThreadUiHooks MakeTxRxUiHooks()
     TxRxThreadUiHooks hooks;
     hooks.playFileToMicInFinished = []() { g_parent->CallAfter(&MainFrame::StopPlayFileToMicIn); };
     hooks.recFileFromRadioFinished = []() { g_parent->CallAfter(&MainFrame::StopRecFileFromRadio); };
-    hooks.playFileFromRadioFinished = []() { g_parent->CallAfter(&MainFrame::StopPlaybackFileFromRadio); };
+    hooks.playFileFromRadioFinished = []() { g_parent->CallAfter(&MainFrame::finishPlaybackFromRadio_); };
+    hooks.playFileFromRadioControls = &g_playFileFromRadioControls;
     hooks.toneFreqHz = +[]() FREEDV_NONBLOCKING -> float {
         FREEDV_BEGIN_VERIFIED_SAFE
         auto value = (float)wxGetApp().m_tone_freq_hz.load(std::memory_order_acquire);
