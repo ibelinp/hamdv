@@ -3155,7 +3155,7 @@ def test_receive_without_reporting():
                 app.wait_for_window("beginRecording")
                 app.click("beginRecording.btnStart")
                 app.wait_for_window_closed("beginRecording")
-                time.sleep(12)
+                time.sleep(20)  # the callsign, whole, wherever in it the receiver starts
                 app.click("main.btnRecord")
                 app.click("main.btnPTT")
                 wait_for_transmit(app, False)
@@ -3186,7 +3186,7 @@ def test_receive_without_reporting():
 
                 app.choose_next_path(with_callsign)
                 app.menu("Tools/Start Play File - From Radio...")
-                app.wait_until(lambda: app.get("main.cboLastReportedCallsigns")["value"] == CALLSIGN, timeout=20,
+                app.wait_until(lambda: app.get("main.cboLastReportedCallsigns")["value"] == CALLSIGN, timeout=30,
                                description="the callsign to be shown")
                 app.menu("Tools/Stop Play File - From Radio...")
                 app.wait_until(lambda: app.get("main.btnQrz")["enabled"], timeout=5, description="QRZ to be available")
