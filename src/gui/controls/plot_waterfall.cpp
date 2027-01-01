@@ -55,7 +55,7 @@ void clickTune(float frequency); // callback to pass new click freq
 
 // What the chart beside the waterfall shows, in dB.
 constexpr float SNR_CHART_MIN = -15;
-constexpr float SNR_CHART_MAX = 15;
+constexpr float SNR_CHART_MAX = 20;
 
 BEGIN_EVENT_TABLE(PlotWaterfall, PlotPanel)
     EVT_PAINT           (PlotWaterfall::OnPaint)
