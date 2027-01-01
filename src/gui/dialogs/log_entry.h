@@ -24,6 +24,7 @@
 
 #include "../../main.h"
 #include "defines.h"
+#include "../../logging/AdifRecord.h"
 #include "../../logging/ILogger.h"
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=-=-=-=
@@ -38,6 +39,9 @@ class LogEntryDialog : public wxDialog
                 const wxSize& size = wxSize(250,-1), 
                 long style = wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER|wxTAB_TRAVERSAL );
         virtual ~LogEntryDialog();
+
+        // The contact, if it was logged.
+        std::shared_ptr<AdifRecord> contact() const { return contact_; }
 
         void ShowDialog(wxString const& dxCall, wxString const& dxGrid, wxDateTime const& logTime, int64_t freqHz, int snr);
         
@@ -66,6 +70,7 @@ class LogEntryDialog : public wxDialog
 
      private:
         std::shared_ptr<ILogger> logger_;
+        std::shared_ptr<AdifRecord> contact_;
         wxDateTime logTime_;
         int snr_;
 };

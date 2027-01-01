@@ -645,11 +645,20 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // The radio's own mode, in front of its frequency.
     // (Two dashes while it isn't known.)
     m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
-                                       static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxST_NO_AUTORESIZE));
+                                       static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_txtModeStatus->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
     m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
     m_txtModeStatus->SetMinSize(wxSize(m_txtModeStatus->GetTextExtent("USB-D").x + gap, -1));
-    reportFrequencySizer->Add(m_txtModeStatus, 0, centred | static_cast<int>(wxLEFT), gap);
+
+    // (Below it rather than in a column of its own, for the window to be as
+    // narrow as it could.)
+    m_btnFreqBack = new FlatButton(m_freqBox, _("Back"), wxBU_EXACTFIT);
+    m_btnFreqBack->SetName("main.btnFreqBack");
+    m_btnFreqBack->Disable();
+    wxBoxSizer* radioModeSizer = new wxBoxSizer(wxVERTICAL);
+    radioModeSizer->Add(m_txtModeStatus, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL) | static_cast<int>(wxBOTTOM), gap / 2);
+    radioModeSizer->Add(m_btnFreqBack, 0, expanded);
+    reportFrequencySizer->Add(radioModeSizer, 0, centred | static_cast<int>(wxLEFT), gap);
     
     // A wxComboCtrl with our own list (rather than a native wxComboBox), so
     // that a frequency can be deleted from the open list: with Del on the
@@ -694,21 +703,15 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxStaticBox* stationBox = new CardBox(m_panel, _("Hearing"));
     wxStaticBoxSizer* stationSizer = new wxStaticBoxSizer(stationBox, wxHORIZONTAL);
 
-    // Either the text received or, when reporting, the callsigns heard.
+    // The callsigns heard.
     const wxFont callsignFont = normalFont.Bold().Scaled(LARGE_FONT_SCALE);
-    m_txtCtrlCallSign = new wxTextCtrl(stationBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
-                                       static_cast<int>(wxTE_READONLY) | static_cast<int>(wxBORDER_NONE));
-    m_txtCtrlCallSign->SetFont(callsignFont);
-    m_txtCtrlCallSign->SetToolTip(_("Call Sign of transmitting station will appear here"));
-    m_txtCtrlCallSign->SetMinSize(FromDIP(wxSize(180, -1)));
-    DarkTheme::apply(m_txtCtrlCallSign, DarkTheme::field(), DarkTheme::text());
 
     m_cboLastReportedCallsigns = new FlatComboCtrl(stationBox, wxCB_READONLY);
     m_BtnCallSignReset = new FlatButton(stationBox, _("&Clear"), wxBU_EXACTFIT);
     m_lastReportedCallsignListView = new wxListViewComboPopup(m_BtnCallSignReset);
     m_cboLastReportedCallsigns->SetPopupControl(m_lastReportedCallsignListView);
     m_cboLastReportedCallsigns->SetFont(callsignFont);
-    m_cboLastReportedCallsigns->SetMinSize(FromDIP(wxSize(180, -1)));
+    m_cboLastReportedCallsigns->SetMinSize(FromDIP(wxSize(160, -1)));
     m_cboLastReportedCallsigns->SetPopupMinWidth(FromDIP(420));
     m_cboLastReportedCallsigns->SetPopupMaxHeight(150);
     
@@ -718,7 +721,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_lastReportedCallsignListView->InsertColumn(2, _("Date/Time"), wxLIST_FORMAT_LEFT, 175);
     m_lastReportedCallsignListView->InsertColumn(3, _("SNR"), wxLIST_FORMAT_RIGHT, 50);
 
-    stationSizer->Add(m_txtCtrlCallSign, 1, centred | sides, gap);
     stationSizer->Add(m_cboLastReportedCallsigns, 1, centred | sides, gap);
     // (Always there, for nothing to move when a station's heard.)
     m_btnQrz = new FlatButton(stationBox, wxT("QRZ"), wxBU_EXACTFIT);
@@ -727,6 +729,17 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_btnQrz->Disable();
     stationSizer->Add(m_btnQrz, 0, centred | static_cast<int>(wxRIGHT), gap);
     stationSizer->Add(m_BtnCallSignReset, 0, centred | static_cast<int>(wxRIGHT), 2 * gap);
+
+    // The bands that station's been worked on. (Always as wide.)
+    wxBoxSizer* workedSizer = new wxBoxSizer(wxVERTICAL);
+    workedSizer->Add(new wxStaticText(stationBox, wxID_ANY, _("Worked")), 0);
+    m_textWorked = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
+                                    static_cast<int>(wxST_NO_AUTORESIZE) | static_cast<int>(wxST_ELLIPSIZE_END));
+    m_textWorked->SetName("main.textWorked");
+    m_textWorked->SetFont(normalFont.Bold());
+    m_textWorked->SetMinSize(wxSize(m_textWorked->GetTextExtent("80m, 40m").x + gap, -1));
+    workedSizer->Add(m_textWorked, 0);
+    stationSizer->Add(workedSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
 
     wxBoxSizer* syncSizer = new wxBoxSizer(wxVERTICAL);
     m_textSync = new wxStaticText(stationBox, wxID_ANY, _("Modem"));
@@ -807,12 +820,24 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxBoxSizer* rightSizer = new wxBoxSizer(wxVERTICAL);
     rightSizer->SetMinSize(FromDIP(wxSize(RIGHT_COLUMN_DIP, -1)));
 
-    // PTT button: Toggle Transmit/Receive mode
-    m_btnTogPTT = new FlatToggleButton(m_panel, _("&XMIT"), DarkTheme::transmitButton());
-    m_btnTogPTT->SetToolTip(_("Switch between Receive and Transmit. Right-click for additional options."));
-    m_btnTogPTT->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
-    m_btnTogPTT->SetMinSize(FromDIP(wxSize(-1, TRANSMIT_HEIGHT_DIP)));
-    rightSizer->Add(m_btnTogPTT, 0, expanded | static_cast<int>(wxBOTTOM), gap);
+    // PTT: transmit while the one button's held, or until the other's clicked
+    // again
+    wxBoxSizer* pttSizer = new wxBoxSizer(wxHORIZONTAL);
+    m_btnPttHold = new FlatButton(m_panel, _("PTT Hold"));
+    m_btnPttHold->SetBackgroundColour(DarkTheme::transmitButton());
+    m_btnPttHold->SetToolTip(_("Transmits for as long as you hold the mouse button down here."));
+    m_btnPttHold->SetFont(normalFont.Bold());
+    m_btnPttHold->SetMinSize(FromDIP(wxSize(1, TRANSMIT_HEIGHT_DIP)));
+    m_btnPttHold->SetName("main.btnPttHold");
+    m_btnPttHold->Disable();
+    pttSizer->Add(m_btnPttHold, 1, expanded | static_cast<int>(wxRIGHT), gap);
+
+    m_btnTogPTT = new FlatToggleButton(m_panel, _("PTT Lock"), DarkTheme::transmitButton());
+    m_btnTogPTT->SetToolTip(_("Click to transmit, and click again to go back to receiving. Right-click for additional options."));
+    m_btnTogPTT->SetFont(normalFont.Bold());
+    m_btnTogPTT->SetMinSize(FromDIP(wxSize(1, TRANSMIT_HEIGHT_DIP)));
+    pttSizer->Add(m_btnTogPTT, 1, expanded);
+    rightSizer->Add(pttSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Start/Stop signal processing (rx and tx)
     m_togBtnOnOff = new FlatToggleButton(m_panel, _("&Start Modem"), DarkTheme::startButton());
@@ -1088,7 +1113,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_auiNbookCtrl->SetName("main.notebook");
     m_txtModeStatus->SetName("main.textModeStatus");
     m_BtnCallSignReset->SetName("main.btnCallSignReset");
-    m_txtCtrlCallSign->SetName("main.textCallSign");
     m_cboLastReportedCallsigns->SetName("main.cboLastReportedCallsigns");
     m_lastReportedCallsignListView->SetName("main.listLastReportedCallsigns");
     m_btnTxLevelM->SetName("main.btnTxLevelDecr");

@@ -231,11 +231,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
         // Update reporting list.
         updateReportingFreqList_();
 
-        // UDP logging may have been turned on or off.
-        if (!m_RxRunning.load(std::memory_order_acquire))
-        {
-            m_logQSO->Enable(canLogQso_());
-        }
+        loadWorkedLog_();
     
         // Show/hide frequency box based on CAT control configuration.
         m_freqBox->Show(isFrequencyControlEnabled_());
@@ -269,8 +265,6 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
             fitWindow_();
         });
 
-        showCallsignListOrBox_();
-        
         // Update voice keyer file if different
         wxFileName fullVKPath(wxGetApp().appConfiguration.voiceKeyerWaveFilePath, wxGetApp().appConfiguration.voiceKeyerWaveFile);
         if (wxString::FromUTF8(vkFileName_.c_str()) != fullVKPath.GetFullPath())
@@ -1230,6 +1224,73 @@ void MainFrame::OnTogBtnPTTRightClick( wxContextMenuEvent& )
 }
 
 //-------------------------------------------------------------------------
+// PTT Hold
+//-------------------------------------------------------------------------
+void MainFrame::startPttHold_()
+{
+    constexpr int PTT_HOLD_POLL_MS = 30;
+
+    if (isPttHeld_ || isPttHoldEnding_ || txChangeoverOccurring_ || applyingSettings_ ||
+        !m_RxRunning.load(std::memory_order_acquire) || !canTransmit() ||
+        !m_btnTogPTT->IsEnabled() || m_btnTogPTT->GetValue() || g_tx.load(std::memory_order_acquire))
+    {
+        return;
+    }
+    if (vk_state != VK_IDLE)
+    {
+        // As the PTT key does.
+        VoiceKeyerProcessEvent(VK_SPACE_BAR);
+        return;
+    }
+
+    // (A frequency being typed in is used, as when clicking elsewhere.)
+    m_btnPttHold->SetFocus();
+
+    isPttHeld_ = true;
+    isPttHeldByMouse_ = wxGetMouseState().LeftIsDown();
+    if (!m_btnPttHold->HasCapture()) m_btnPttHold->CaptureMouse();
+    pttHoldTimer_.Start(PTT_HOLD_POLL_MS, wxTIMER_CONTINUOUS);
+
+    m_btnPttHold->SetBackgroundColour(*wxRED);
+    m_btnPttHold->Refresh();
+    m_btnTogPTT->SetValue(true);
+    togglePTT();
+}
+
+void MainFrame::endPttHold_()
+{
+    if (!isPttHeld_) return;
+
+    isPttHeld_ = false;
+    isPttHoldEnding_ = true;
+    if (m_btnPttHold->HasCapture()) m_btnPttHold->ReleaseMouse();
+    onPttHoldTimer_();
+}
+
+void MainFrame::onPttHoldTimer_()
+{
+    if (isPttHeld_ && isPttHeldByMouse_ && !wxGetMouseState().LeftIsDown())
+    {
+        endPttHold_();
+        return;
+    }
+
+    // Transmitting can't be stopped while it's still being started (e.g.
+    // during the TX/RX delay), so that waits for the timer.
+    if (!isPttHoldEnding_ || txChangeoverOccurring_) return;
+
+    isPttHoldEnding_ = false;
+    pttHoldTimer_.Stop();
+
+    // (It may have been stopped already, e.g. by the Time-Out Timer.)
+    if (g_tx.load(std::memory_order_acquire) && vk_state == VK_IDLE)
+    {
+        m_btnTogPTT->SetValue(false);
+        togglePTT();
+    }
+}
+
+//-------------------------------------------------------------------------
 // OnTogBtnPTTMouseDown()
 // Set TX colour immediately on mouse press when going RX->TX, avoiding a GTK
 // blue-flash during the TX delay before togglePTT() sets it on release.
@@ -1753,7 +1814,8 @@ void MainFrame::togglePTT(void) {
     else
     {
         // Force PTT button colors ASAP to avoid latency after mouse up.
-        m_btnTogPTT->SetBackgroundColour(*wxRED);
+        // (Held, it's the other button that's lit: nothing's locked.)
+        m_btnTogPTT->SetBackgroundColour(isPttHeld_ ? DarkTheme::transmitButton() : *wxRED);
 #if !defined(__APPLE__)
         // macOS limitations prevent the foreground color of toggle buttons from being 
         // reliably set, so don't mess with it in the first place.
@@ -1892,8 +1954,9 @@ void MainFrame::togglePTT(void) {
     // here (similar to what's already done for ending TX while
     // using the voice keyer).
     m_btnTogPTT->SetValue(newTx);
-    m_btnTogPTT->SetLabel(_("&XMIT"));
-    m_btnTogPTT->SetBackgroundColour(m_btnTogPTT->GetValue() ? *wxRED : wxNullColour);
+    m_btnTogPTT->SetLabel(_("PTT Lock"));
+    m_btnTogPTT->SetBackgroundColour(!m_btnTogPTT->GetValue() ? wxNullColour :
+                                     isPttHeld_ ? DarkTheme::transmitButton() : *wxRED);
 #if !defined(__APPLE__)
     // macOS limitations prevent the foreground color of toggle buttons from being 
     // reliably set, so don't mess with it in the first place.
@@ -2074,12 +2137,6 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
 
 void MainFrame::OnCallSignReset(wxCommandEvent&)
 {
-    m_pcallsign = m_callsign;
-    memset(m_callsign, 0, MAX_CALLSIGN);
-    wxString s;
-    s.Printf("%s", m_callsign);
-    m_txtCtrlCallSign->SetValue(s);
-    
     m_lastReportedCallsignListView->DeleteAllItems();
     m_cboLastReportedCallsigns->SetText(wxT(""));
 }
@@ -2157,7 +2214,9 @@ void MainFrame::OnLogQSO(wxCommandEvent&)
     // Show log contact dialog 
     auto logDialog = new LogEntryDialog(this);
     logDialog->ShowDialog(dxCall.ToUTF8(), dxGrid.ToUTF8(), logTimeObj, (int64_t)dxFreqHz, (int)snr);
+    auto contact = logDialog->contact();
     logDialog->Destroy();
+    if (contact != nullptr) keepContact_(*contact);
 }
 
 // Deselects item on right-click
@@ -2388,6 +2447,22 @@ void MainFrame::setReportFrequencyBoxText_(wxString const& text)
     reportFrequencyBoxAsKhz_ = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
     reportFrequencyBoxOffsetHz_ = wxGetApp().frequencyDisplayOffsetHz();
     m_cboReportFrequency->SetValue(text);
+}
+
+void MainFrame::updateFrequencyBack_()
+{
+    frequencyBack_.update(
+        wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency, std::chrono::steady_clock::now());
+
+    // (Not while transmitting, as with the box.)
+    uint64_t hz = frequencyBack_.target();
+    bool isUsable = hz != 0 && m_cboReportFrequency->IsEnabled();
+    if (m_btnFreqBack->IsEnabled() != isUsable) m_btnFreqBack->Enable(isUsable);
+
+    // TRANSLATORS: %s is a frequency.
+    wxString toolTip = hz != 0 ? wxString::Format(_("Back to %s"), wxGetApp().dialToDisplayedFrequency(hz)) :
+                                 _("Goes back to the frequency before this one.");
+    if (m_btnFreqBack->GetToolTipText() != toolTip) m_btnFreqBack->SetToolTip(toolTip);
 }
 
 // The frequency typed or shown in the box as the predefined list shows it
@@ -2719,7 +2794,6 @@ bool MainFrame::startReportingTo_(ConfigurationDataElement<bool>& site)
     site = true;
     reporting.reportingEnabled = true;
 
-    showCallsignListOrBox_();
     m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
     m_panel->Layout();
 
@@ -2798,14 +2872,6 @@ void MainFrame::updateReportingButtons_()
     show(m_reporterHidden, isOnFreeDV, !isOnFreeDV);
     bool isOnHamDV = reporting.reportingEnabled && reporting.hamdvReporterEnabled;
     show(m_hamdvReporting, isOnHamDV, isOnHamDV);
-}
-
-// With reporting there's a list of the callsigns heard.
-void MainFrame::showCallsignListOrBox_()
-{
-    bool isReporting = wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled;
-    m_cboLastReportedCallsigns->Show(isReporting);
-    m_txtCtrlCallSign->Show(!isReporting);
 }
 
 // It never transmits; it only says something on the map.

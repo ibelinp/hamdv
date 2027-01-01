@@ -37,6 +37,7 @@
 #include <wx/stdpaths.h>
 #include <wx/uiaction.h>
 #include <wx/translation.h>
+#include <wx/file.h>
 #include <wx/filename.h>
 
 #if wxCHECK_VERSION(3,2,0)
@@ -1449,9 +1450,9 @@ void MainFrame::loadConfiguration_()
     m_freqBox->Show(isFrequencyControlEnabled_());
 
     restoreCallsignListFromCsv_();
+    loadWorkedLog_();
     m_logQSO->Enable(canLogQso_());
 
-    showCallsignListOrBox_();
     m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
     updateReportingButtons_();
     
@@ -1683,8 +1684,9 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         if (Callsign::IsValid(callsign)) LaunchBrowser("https://www.qrz.com/db/" + callsign);
     });
     m_btnQrz->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& event) {
-        event.Enable(m_cboLastReportedCallsigns->IsShown() && Callsign::IsValid(m_cboLastReportedCallsigns->GetValue()));
+        event.Enable(Callsign::IsValid(m_cboLastReportedCallsigns->GetValue()));
     });
+    m_textWorked->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateWorked_(); });
     m_sliderTxLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         (m_btnTogTune->GetValue() ? g_tuneLevel : g_txLevel) = m_sliderTxLevel->GetValue();
         applyTxLevel();
@@ -1747,6 +1749,36 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_btnTogPTT->Bind(wxEVT_LEFT_DOWN, &MainFrame::OnTogBtnPTTMouseDown, this);
     m_btnTogPTT->Bind(wxEVT_LEFT_DCLICK, &MainFrame::OnTogBtnPTTMouseDown, this);
     m_btnTogPTT->Bind(wxEVT_LEAVE_WINDOW, &MainFrame::OnTogBtnPTTMouseLeave, this);
+
+    // (Not passed on: the button itself would wait for the mouse button. A
+    // second press soon after the first comes as a double click.)
+    m_btnPttHold->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent&) { startPttHold_(); });
+    m_btnPttHold->Bind(wxEVT_LEFT_DCLICK, [this](wxMouseEvent&) { startPttHold_(); });
+    m_btnPttHold->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent&) { endPttHold_(); });
+    m_btnPttHold->Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent&) {
+        if (!isPttHeldByMouse_ || !wxGetMouseState().LeftIsDown()) endPttHold_();
+    });
+    m_btnPttHold->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& event) {
+        bool isTransmitting = m_btnTogPTT->GetValue();
+        event.Enable(isPttHeld_ || (m_btnTogPTT->IsEnabled() && !isTransmitting));
+        const wxColour colour = isPttHeld_ && isTransmitting ? *wxRED : DarkTheme::transmitButton();
+        if (m_btnPttHold->GetBackgroundColour() != colour)
+        {
+            m_btnPttHold->SetBackgroundColour(colour);
+            m_btnPttHold->Refresh();
+        }
+    });
+    pttHoldTimer_.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { onPttHoldTimer_(); });
+
+    m_btnFreqBack->Bind(wxEVT_BUTTON, [this](wxCommandEvent& event) {
+        updateFrequencyBack_();
+        uint64_t hz = frequencyBack_.goBack(std::chrono::steady_clock::now());
+        if (hz == 0) return;
+        setReportFrequencyBoxText_(wxGetApp().dialToDisplayedFrequency(hz));
+        // (The box doesn't pass it on while it's being typed in.)
+        OnChangeReportFrequency(event);
+    });
+    m_btnFreqBack->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateFrequencyBack_(); });
 
     loadConfiguration_();
     
@@ -1934,6 +1966,72 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     #endif
 
     g_dump_fifo_state.store(0, std::memory_order_relaxed);
+}
+
+wxString MainFrame::ownLogPath_()
+{
+    wxFileName path(wxGetApp().appConfiguration.reportingConfiguration.csvLogFilePath.get());
+    path.SetFullName("hamdv_log.adi");
+    return path.GetFullPath();
+}
+
+void MainFrame::loadWorkedLog_()
+{
+    workedLog_.clear();
+    for (wxString const& path : { ownLogPath_(), wxGetApp().appConfiguration.reportingConfiguration.adifLogFilePath.get() })
+    {
+        if (path.IsEmpty() || !wxFileExists(path)) continue;
+
+        // (As bytes: logs aren't all in UTF-8, and what's read isn't either.)
+        wxLogNull noMessages;
+        wxFile file(path);
+        wxFileOffset length = file.IsOpened() ? file.Length() : wxInvalidOffset;
+        std::string text(length > 0 ? (size_t)length : 0, '\0');
+        if (length == wxInvalidOffset || file.Read(text.data(), text.size()) != (ssize_t)text.size())
+        {
+            log_warn("Could not read the log %s", (const char*)path.ToUTF8());
+            continue;
+        }
+        workedLog_.addAdif(text);
+    }
+}
+
+void MainFrame::keepContact_(AdifRecord const& contact)
+{
+    wxString path = ownLogPath_();
+    std::string text = contact.toRecord() + "\n";
+    if (!wxFileExists(path)) text = AdifRecord::Header(GetFreeDVVersion()) + text;
+
+    wxLogNull noMessages;
+    wxFile file(path, wxFile::write_append);
+    if (!file.IsOpened() || file.Write(text.data(), text.size()) != text.size() || !file.Close())
+    {
+        wxMessageBox(wxString::Format(_("The contact couldn't be written to %s."), path), _("Error"), wxOK | wxICON_ERROR, this);
+        return;
+    }
+    workedLog_.add(contact.dxCall(), AdifRecord::BandForFrequency(contact.freqHz()));
+}
+
+// The station shown in the box, whether just heard or chosen from the list.
+void MainFrame::updateWorked_()
+{
+    wxString callsign = m_cboLastReportedCallsigns->GetValue();
+    wxString text = wxT("--");
+    if (!workedLog_.empty() && Callsign::IsValid(callsign))
+    {
+        text.clear();
+        for (auto const& band : workedLog_.bandsWorked(callsign.ToStdString()))
+        {
+            text += (text.IsEmpty() ? "" : ", ") + band;
+        }
+        // TRANSLATORS: A station that hasn't been worked before.
+        if (text.IsEmpty()) text = _("New");
+    }
+    if (m_textWorked->GetLabelText() != text)
+    {
+        m_textWorked->SetLabelText(text);
+        m_textWorked->SetToolTip(text);
+    }
 }
 
 void MainFrame::restoreCallsignListFromCsv_()
@@ -2547,11 +2645,8 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                         
                         // Clear RX text to reduce the incidence of incorrect callsigns extracted with
                         // the PSK Reporter callsign extraction logic.
-                        m_txtCtrlCallSign->SetValue(EMPTY_STR);
                         m_cboLastReportedCallsigns->SetValue(EMPTY_STR);
                         m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
-                        memset(m_callsign, 0, MAX_CALLSIGN);
-                        m_pcallsign = m_callsign;
             
                         // Get current time to enforce minimum sync time requirement for PSK Reporter.
                         g_sync_time = time(0);
@@ -2577,6 +2672,8 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         }
         g_prev_State.store(state, std::memory_order_release);
 
+        // The station heard is shown whether or not anything's reported.
+        //
         // We should only report to reporters when all of the following are true:
         // a) The callsign encoder indicates a valid callsign has been received.
         // b) We detect a valid format callsign in the text (see https://en.wikipedia.org/wiki/Amateur_radio_call_signs).
@@ -2596,7 +2693,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
             hamdvQuietUntil_ = now + std::chrono::seconds(2);
         }
         updateMapStatus_();
-        if (wxGetApp().m_reporters.size() > 0 && wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
+        bool isReporting = wxGetApp().m_reporters.size() > 0 && wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled;
         {
             bool isHamDVQuiet = now < hamdvQuietUntil_;
             bool holdReports =
@@ -2688,7 +2785,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
 
                     // Only report if there's a valid reporting frequency and if we're not playing 
                     // a recording through ourselves (to avoid false reports).
-                    if (freq > 0)
+                    if (isReporting && freq > 0)
                     {
                         long long freqLongLong = freq;
                         log_info(
@@ -2727,7 +2824,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                              (const char*)wxCallsign.ToUTF8());
                 }
             }
-            else if (syncState && !liveReporters_().empty())
+            else if (isReporting && syncState && !liveReporters_().empty())
             {
                 // Special case for RADE: report that we're receiving *something*
                 // while there's sync but no new callsign - as the station
@@ -3094,14 +3191,13 @@ void MainFrame::performFreeDVOn_()
         g_levelMeterTxRawFifo.reset();
         g_plotSpeechInFifoAfterAGC.reset();
 
-        // m_callsign/m_pcallsign are also written by UI handlers (callsign
-        // clear/edit controls stay live while this worker runs), so reset
-        // them here, on the UI thread.
-        memset(m_callsign, 0, sizeof(m_callsign));
-        m_pcallsign = m_callsign;
-        m_txtCtrlCallSign->SetValue(wxT(""));
-        m_lastReportedCallsignListView->DeleteAllItems();
-        restoreCallsignListFromCsv_();
+        // (Without reporting, nothing's kept in the file, so what's been heard
+        // stays as it is.)
+        if (wxGetApp().appConfiguration.reportingConfiguration.reportingEnabled)
+        {
+            m_lastReportedCallsignListView->DeleteAllItems();
+            restoreCallsignListFromCsv_();
+        }
         m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
         m_cboLastReportedCallsigns->SetText(wxT(""));
         
@@ -3163,10 +3259,7 @@ void MainFrame::performFreeDVOn_()
         m_levelStep.reset();
         showLevelWord_(StickyStep::NONE);
         
-        if (wxGetApp().logger != nullptr)
-        {
-            m_logQSO->Enable(true);
-        }
+        m_logQSO->Enable(true);
     });
     
     // attempt to start sound cards and tx/rx processing
@@ -4142,7 +4235,7 @@ void MainFrame::applySettingsWhileRunning_(uint32_t effects)
                     (const char*)wxGetApp().appConfiguration.reportingConfiguration.udpReportingHostname.get().ToUTF8(),
                     wxGetApp().appConfiguration.reportingConfiguration.udpReportingPort);
             }
-            m_logQSO->Enable(wxGetApp().logger != nullptr);
+            m_logQSO->Enable(true);
         });
 
         startReporting_();

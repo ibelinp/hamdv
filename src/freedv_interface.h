@@ -68,7 +68,9 @@ public:
     VoiceMode const& getMode() const { return *mode_.load(); }
 
     // Not running afterwards if the mode's weights couldn't be used.
-    void start(int fifoSizeMs, bool usingReliableText, bool verbose = false);
+    // Callsigns are always received; sendsCallsign: whether RADE's own text
+    // (see setReliableText()) is sent too.
+    void start(int fifoSizeMs, bool sendsCallsign, bool verbose = false);
     void stop();
     bool isRunning() const { return rade_.load() != nullptr || codecsRunning_.load(); }
     
@@ -141,7 +143,7 @@ private:
     static void OnRadeTextRx_(rade_text_t rt, const char* txt_ptr, int length, void* state);
     
     static void OnCodecStatus_(void* state, IVoiceCodec::RxStatus const& status, const char* newCallsign) FREEDV_NONBLOCKING;
-    void startCodecs_(bool usingReliableText);
+    void startCodecs_();
 
     static float GetMinimumSNR_(int mode);
     
@@ -188,7 +190,7 @@ private:
     std::unique_ptr<IVoiceCodec> rxCodec_;
     VoiceCodecTransmitStep* codecTxStep_; // owned by the TX pipeline, as radeTxStep_
     realtime_fp<std::atomic<int>*()> codecRxStateFn_;
-    std::atomic<bool> codecUsesReliableText_;
+    bool sendsReliableText_ = false;
 
     static constexpr int STATION_ID_FIFO_SIZE = 64;
     GenericFIFO<VoiceCodecTransmitStep::StationId> stationIdFifo_;

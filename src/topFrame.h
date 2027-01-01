@@ -112,7 +112,6 @@ class TopFrame : public wxFrame
 
         wxButton*     m_BtnCallSignReset;
         wxButton*     m_btnQrz;
-        wxTextCtrl*   m_txtCtrlCallSign;
         
         wxComboCtrl*   m_cboLastReportedCallsigns;
         wxListViewComboPopup* m_lastReportedCallsignListView;
@@ -284,6 +283,9 @@ class TopFrame : public wxFrame
         wxToggleButton* m_togBtnAnalog;
         wxToggleButton* m_togBtnVoiceKeyer;
         wxToggleButton* m_btnTogPTT;
+        wxButton* m_btnPttHold;
+        wxStaticText* m_textWorked;
+        wxButton* m_btnFreqBack;
         wxToggleButton* m_btnTogTune;
         wxAuiNotebook* m_auiNbookCtrl;
         wxComboCtrl*  m_cboReportFrequency;

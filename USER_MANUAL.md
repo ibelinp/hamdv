@@ -358,7 +358,7 @@ transmit filtering, so using additional narrow filtering on the radio will likel
 The Voice Keyer Button on the front page puts FreeDV and your radio into 
 transmit, reads a wave file of your voice to call CQ, and then switches to 
 receive to see if anyone is replying.  If you press the space bar or click
-the XMIT button, the voice keyer stops.  If a signal with a valid sync is 
+PTT Lock, the voice keyer stops.  If a signal with a valid sync is 
 received for a few seconds the voice keyer also stops.
 
 The Audio tab inside Settings-Edit Settings can be used to select the wave file, set 
@@ -374,7 +374,7 @@ Additional options are also available if you right-click on the Voice Keyer butt
 
 FreeDV has the ability to monitor transmit audio. This can be useful for adjusting 
 microphone filters when your radio is plugged into a dummy load. To enable this,
-right-click on the XMIT button and choose "Monitor transmitted audio". A checkmark
+right-click on PTT Lock and choose "Monitor transmitted audio". A checkmark
 will appear next to this menu option when enabled.
 
 # Quick Record
@@ -553,7 +553,12 @@ Once FreeDV decodes a callsign, it will appear in the drop-down list on the bott
 this contact (or any other contact received by the application), simply choose that callsign from the list and
 click the "Log QSO" button on the left side of the window. You will then see a dialog box that will let you 
 enter any additional information about the contact. Upon clicking the OK button, this information will be 
-transmitted to your logging tool.
+transmitted to your logging tool, if that's enabled. HamDV also keeps it in a log of its own, hamdv_log.adi, in the
+same folder as the log of the stations heard.
+
+"Worked" beside the callsign shows the bands that station has been worked on, or "New". To have contacts you logged
+elsewhere counted too, export them from your logging program as an ADIF file and choose it in Settings->Edit 
+Settings->Reporting. HamDV only reads that file, when it starts and when Settings is closed.
 
 You can also log a contact if they're using FreeDV Reporter. Simply left-click on a row in the FreeDV Reporter
 window and then click on the Log QSO button. This will autofill the callsign, grid square/locator and frequency
@@ -882,7 +887,7 @@ Verify audio device settings in FreeDV. If your audio settings are correct,
 there are a few other possibilities:
 
 1. If on Windows, make sure all audio effects are disabled on all devices used with FreeDV.
-2. Turn off TX monitoring (right-click on XMIT button and make sure "Monitor transmitted audio" is unchecked).
+2. Turn off TX monitoring (right-click on PTT Lock and make sure "Monitor transmitted audio" is unchecked).
 
 ## The signal is strong but FreeDV won't get sync and decode
 
@@ -983,14 +988,19 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.1.10 (not released yet)
+## HamDV V3.2.0 (not released yet)
 
 1. Enhancements:
     * TX Attenuation is a slider, with − and + for exact 0.2 dB steps.
     * The level meter says what it shows: "From radio" on receive, "Mic" on transmit.
     * The chart beside the waterfall is labeled "SNR". The SNR tab, which showed the same, is gone.
     * "Slow", for the SNR, is now "Slow SNR" in Settings (Display).
-    * "QRZ" in the Hearing box opens the qrz.com page of the station shown there, with reporting on.
+    * Hearing shows the callsigns received with reporting off too. Nothing is sent anywhere.
+    * "Worked" in the Hearing box shows the bands you've worked that station on, or "New". It counts contacts logged with Log QSO, and your own log if you choose it in Settings (Reporting).
+    * Log QSO works without a logging program: HamDV keeps its own log.
+    * "QRZ" in the Hearing box opens the qrz.com page of the station shown there.
+    * "Back", beside the frequency, returns to the frequency you were on before.
+    * XMIT is now two buttons: "PTT Hold" transmits while you hold it down, "PTT Lock" until you click it again.
     * "--" instead of "unk" where nothing is known yet.
 
 ## HamDV V3.1.9 December 2026

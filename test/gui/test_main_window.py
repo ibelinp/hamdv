@@ -175,7 +175,7 @@ def quit_and_check_log(app):
 # ---------------------------------------------------------------------------
 
 def test_transmit():
-    """The XMIT button, and what else changes while transmitting."""
+    """The PTT Lock button, and what else changes while transmitting."""
     with audio_devices():
         with freedvtest.start(settings=settings()) as app:
             app.wait_for_window("main")
@@ -188,7 +188,7 @@ def test_transmit():
             start_modem(app)
             for button in ["main.btnPTT", "main.btnTune", "main.btnVoiceKeyer", "main.btnAnalog"]:
                 check_equal(app.get(button)["enabled"], True, button + " enabled once started")
-            check_equal(label(app, "main.btnPTT"), "XMIT", "PTT button's label")
+            check_equal(label(app, "main.btnPTT"), "PTT Lock", "PTT button's label")
             check_silent(RADIO_TX_MONITOR, "Something is being sent to the radio while receiving")
 
             # Each of the tabs can be looked at.
@@ -220,7 +220,7 @@ def test_transmit():
             app.click("main.btnPTT")
             wait_for_transmit(app, False)
             check_equal(app.get("main.btnPTT")["value"], False, "PTT button pressed")
-            check_equal(label(app, "main.btnPTT"), "XMIT", "PTT button's label")
+            check_equal(label(app, "main.btnPTT"), "PTT Lock", "PTT button's label")
             for control in ["main.btnOnOff", "main.btnTune", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], True, control + " enabled after transmitting")
             check_equal(app.get("main.notebook")["value"], TABS.index("Waterfall"), "Tab displayed after transmitting")
@@ -253,6 +253,78 @@ def test_transmit():
             check_equal(app.message_boxes(), [], "Errors displayed")
             check_equal(app.quit(), 0, "FreeDV's exit code")
             check_silent(RADIO_TX_MONITOR, "Something is still being sent to the radio after closing")
+
+
+def test_ptt_hold():
+    """The PTT Hold button, which transmits only while it's held."""
+    def hold(app, event="left_down"):
+        app.mouse("main.btnPttHold", event)
+
+    def let_go(app):
+        app.mouse("main.btnPttHold", "left_up")
+
+    def wait_until_enabled(app, enabled):
+        app.wait_until(lambda: app.get("main.btnPttHold")["enabled"] == enabled, timeout=5,
+                       description="PTT Hold to be %s" % ("enabled" if enabled else "disabled"))
+
+    with audio_devices():
+        with freedvtest.start(settings=settings(Rig__TotTimerSecs=5)) as app:
+            app.wait_for_window("main")
+            check_equal(app.get("main.btnPttHold")["enabled"], False, "PTT Hold enabled before starting")
+            start_modem(app)
+            wait_until_enabled(app, True)
+
+            hold(app)
+            wait_for_transmit(app)
+            time.sleep(1)
+            check_equal(transmitting(app), True, "Transmitting while PTT Hold is held")
+            check_equal(app.get("main.btnPttHold")["enabled"], True, "PTT Hold enabled while it's held")
+            let_go(app)
+            wait_for_transmit(app, False)
+            check_equal(app.get("main.btnPTT")["value"], False, "PTT Lock pressed after PTT Hold")
+            wait_until_enabled(app, True)
+
+            # Let go while it's still ending, and pressed again soon after.
+            let_go(app)
+            hold(app, "left_dclick")
+            wait_for_transmit(app)
+            let_go(app)
+            wait_for_transmit(app, False)
+
+            # Timed out while still held: it stays off, also once let go.
+            wait_until_enabled(app, True)
+            hold(app)
+            wait_for_transmit(app)
+            wait_for_transmit(app, False, timeout=15)
+            time.sleep(1)
+            check_equal(transmitting(app), False, "Transmitting after timing out with PTT Hold held")
+            let_go(app)
+            time.sleep(0.5)
+            check_equal(transmitting(app), False, "Transmitting after letting go of PTT Hold")
+
+            # It's of no use while PTT Lock is on.
+            wait_until_enabled(app, True)
+            app.click("main.btnPTT")
+            wait_for_transmit(app)
+            wait_until_enabled(app, False)
+            app.click("main.btnPTT")
+            wait_for_transmit(app, False)
+            stop_modem(app)
+            wait_until_enabled(app, False)
+            quit_and_check_log(app)
+
+        # Let go before transmitting has even begun.
+        with freedvtest.start(settings=settings(Audio__TxRxDelayMilliseconds=1500)) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            wait_until_enabled(app, True)
+            hold(app)
+            let_go(app)
+            time.sleep(4)
+            wait_for_transmit(app, False, timeout=10)
+            check_equal(app.get("main.btnPTT")["value"], False, "PTT Lock pressed after a short PTT Hold")
+            stop_modem(app)
+            quit_and_check_log(app)
 
 
 def test_ptt_key():
@@ -415,7 +487,7 @@ def test_ptt_key_elsewhere():
         with freedvtest.start(settings=settings(Reporting__FreeDV__ForceReceiveOnly=True, **reporting)) as app:
             app.wait_for_window("main")
             start_modem(app)
-            check_equal(app.get("main.btnPTT")["enabled"], True, "XMIT enabled with Force RX Only reporting")
+            check_equal(app.get("main.btnPTT")["enabled"], True, "PTT Lock enabled with Force RX Only reporting")
             app.activate("main")
             app.key("main.notebook", "Space")
             wait_for_transmit(app)
@@ -957,7 +1029,7 @@ def test_voice_keyer():
                 check_equal(count_transmissions(app, 4), 0, "Transmissions after the voice keyer finished")
 
                 # It can be stopped part of the way through with its own
-                # button, the XMIT button or the PTT key.
+                # button, the PTT Lock button or the PTT key.
                 for stop in [lambda: app.click("main.btnVoiceKeyer"),
                              lambda: app.click("main.btnPTT"),
                              lambda: app.key("main.notebook", "Space")]:
@@ -2160,6 +2232,38 @@ def test_frequency_units():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def test_frequency_back():
+    """The Back button beside the frequency."""
+    def frequency(app):
+        return app.state()["config"]["reporting"]["reportingFrequency"]
+
+    def go_to(app, mhz):
+        app.set_value("main.cboReportFrequency", mhz)
+        app.key("main.cboReportFrequency", "Enter")
+
+    def wait_until_enabled(app):
+        app.wait_until(lambda: app.get("main.btnFreqBack")["enabled"], timeout=5, description="Back to be available")
+
+    with freedvtest.start(settings=settings(Reporting__Frequency=14236000)) as app:
+        app.wait_for_window("main")
+        check_equal(app.get("main.btnFreqBack")["enabled"], False, "Back with nowhere to go")
+        time.sleep(6)
+
+        # (Frequencies only passed on the way don't count.)
+        for mhz in ["21.3130", "10.1310", "7.1770"]:
+            go_to(app, mhz)
+        wait_until_enabled(app)
+        app.click("main.btnFreqBack")
+        check_equal(frequency(app), 14236000, "Frequency after going back")
+        check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "14.2360", "Frequency displayed")
+
+        # And where that was.
+        wait_until_enabled(app)
+        app.click("main.btnFreqBack")
+        check_equal(frequency(app), 7177000, "Frequency after going back again")
+        quit_and_check_log(app)
+
+
 def test_invalid_frequency():
     """The frequency box in the main window, filled with what a user can
     type: words, a negative, something far too big or too small to round to
@@ -3026,6 +3130,86 @@ def test_receive_reports():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def test_receive_without_reporting():
+    """With reporting off, the callsigns received are shown all the same, and
+    nobody's told of them."""
+    folder = tempfile.mkdtemp(prefix="freedvtest-files-")
+    listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        listener.bind(("127.0.0.1", 0))
+        csv_log = os.path.join(folder, "heard.csv")
+        extra = dict(Reporting__Callsign=CALLSIGN, Reporting__GridSquare="DM12", Reporting__Frequency=14236000,
+                     Reporting__CSV__LogFilePath=csv_log, QuickRecord__SavePath=folder,
+                     Reporting__UDPBroadcast__Enable=True, Reporting__UDPBroadcast__Address="127.0.0.1",
+                     Reporting__UDPBroadcast__Port=listener.getsockname()[1])
+
+        def transmission(reporting):
+            """A recording of what's sent to the radio."""
+            before = set(os.listdir(folder))
+            with freedvtest.start(settings=settings(Reporting__Enable=reporting, **extra)) as app:
+                app.wait_for_window("main")
+                start_modem(app)
+                app.click("main.btnPTT")
+                wait_for_transmit(app)
+                app.click("main.btnRecord")
+                app.wait_for_window("beginRecording")
+                app.click("beginRecording.btnStart")
+                app.wait_for_window_closed("beginRecording")
+                time.sleep(12)
+                app.click("main.btnRecord")
+                app.click("main.btnPTT")
+                wait_for_transmit(app, False)
+                stop_modem(app)
+                quit_and_check_log(app)
+            files = [name for name in set(os.listdir(folder)) - before if name.endswith(".wav")]
+            check_equal(len(files), 1, "Number of recordings")
+            return os.path.join(folder, files[0])
+
+        with audio_devices():
+            with_callsign = transmission(True)
+            without_callsign = transmission(False)
+            if os.path.exists(csv_log):
+                os.remove(csv_log)
+
+            with freedvtest.start(settings=settings(Reporting__Enable=False, **extra)) as app:
+                app.wait_for_window("main")
+                check_equal(app.get("main.cboLastReportedCallsigns")["shown"], True, "Callsign list shown")
+                start_modem(app)
+
+                # Without reporting, a station doesn't say who it is either.
+                app.choose_next_path(without_callsign)
+                app.menu("Tools/Start Play File - From Radio...")
+                app.wait_until(lambda: app.state()["sync"] == 1, timeout=20, description="FreeDV to sync")
+                time.sleep(8)
+                check_equal(app.get("main.cboLastReportedCallsigns")["value"], "", "Callsign of a station not reporting")
+                app.menu("Tools/Stop Play File - From Radio...")
+
+                app.choose_next_path(with_callsign)
+                app.menu("Tools/Start Play File - From Radio...")
+                app.wait_until(lambda: app.get("main.cboLastReportedCallsigns")["value"] == CALLSIGN, timeout=20,
+                               description="the callsign to be shown")
+                app.menu("Tools/Stop Play File - From Radio...")
+                app.wait_until(lambda: app.get("main.btnQrz")["enabled"], timeout=5, description="QRZ to be available")
+
+                # It's still listed after stopping and starting.
+                stop_modem(app)
+                start_modem(app)
+                check_equal([item["columns"][0] for item in app.get("main.listLastReportedCallsigns")["items"]],
+                            [CALLSIGN], "Stations heard")
+                stop_modem(app)
+                quit_and_check_log(app)
+
+        check(not os.path.exists(csv_log), "The station heard was logged with reporting off")
+        listener.settimeout(0.5)
+        try:
+            check(False, "Other programs were told: %r" % listener.recv(65536))
+        except socket.timeout:
+            pass
+    finally:
+        listener.close()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def test_receive_not_a_callsign():
     """Received text that only starts like a callsign isn't reported at all:
     here an 11 m CB callsign (#1662), which ends in a digit. FreeDV used to
@@ -3416,27 +3600,26 @@ def test_exit_during_on_off():
 
 def test_udp_reporting_while_running():
     """UDP reporting turned on and off while the modem is running: reporting
-    restarts with it, which is what makes the Log QSO button usable."""
+    restarts with it. Log QSO can be used either way, as HamDV keeps a log."""
     extra = dict(Reporting__Enable=True, Reporting__Callsign=CALLSIGN, Reporting__GridSquare="DM12",
                  Reporting__Frequency=14236000)
     with audio_devices():
         with freedvtest.start(settings=settings(**extra)) as app:
             app.wait_for_window("main")
             start_modem(app)
-            check_equal(app.get("main.btnLogQSO")["enabled"], False, "Log QSO before UDP reporting is turned on")
+            check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO before UDP reporting is turned on")
 
             change_settings(app, "Reporting", ckboxUDPReportingEnable=True)
-            app.wait_until(lambda: app.get("main.btnLogQSO")["enabled"], timeout=20,
-                           description="the Log QSO button to come up with UDP reporting on")
+            check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO with UDP reporting on")
             check_equal(freedvtest.read_config(app.config_path).get("/Reporting/UDP/Enable"), "1",
                         "Saved UDP reporting")
             check_equal(app.message_boxes(), [], "Errors displayed turning UDP reporting on")
 
-            # Back off again: with nothing to send contacts to, there's no
-            # logging program to log one with.
+            # Back off again.
             change_settings(app, "Reporting", ckboxUDPReportingEnable=False)
-            app.wait_until(lambda: not app.get("main.btnLogQSO")["enabled"], timeout=20,
-                           description="the Log QSO button to go with UDP reporting off")
+            check_equal(freedvtest.read_config(app.config_path).get("/Reporting/UDP/Enable"), "0",
+                        "Saved UDP reporting, turned off")
+            check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO with UDP reporting off")
             stop_modem(app)
             quit_and_check_log(app)
 
@@ -3633,7 +3816,7 @@ def test_stop_while_playing_file():
 
 
 def test_flapping_transmit():
-    """XMIT clicked again while a transmission is still ending, and the mode
+    """PTT Lock clicked again while a transmission is still ending, and the mode
     switched part way through: the state machine has to settle down either
     way, with nothing left being sent."""
     with audio_devices():
@@ -3652,7 +3835,7 @@ def test_flapping_transmit():
                 wait_for_transmit(app, False)
                 check_equal(transmitting(app), False, "Transmitting after cycle %d" % cycle)
                 check_equal(app.get("main.btnPTT")["value"], False, "PTT button pressed after cycle %d" % cycle)
-                check_equal(label(app, "main.btnPTT"), "XMIT", "PTT button's label after cycle %d" % cycle)
+                check_equal(label(app, "main.btnPTT"), "PTT Lock", "PTT button's label after cycle %d" % cycle)
                 check_equal(app.get("main.btnOnOff")["enabled"], True, "Start/Stop button after cycle %d" % cycle)
                 check_silent(RADIO_TX_MONITOR, "Something is still being sent to the radio after cycle %d" % cycle)
             check_equal(app.state()["analog"], True, "Analog mode")
@@ -3792,6 +3975,7 @@ def test_voice_keyer_recording_while_running():
 
 SCENARIOS = {
     "transmit": test_transmit,
+    "ptt_hold": test_ptt_hold,
     "ptt_key": test_ptt_key,
     "ptt_key_elsewhere": test_ptt_key_elsewhere,
     "tx_level": test_tx_level,
@@ -3817,6 +4001,7 @@ SCENARIOS = {
     "reporting_without_callsign": test_reporting_without_callsign,
     "band_names": test_band_names,
     "frequency_units": test_frequency_units,
+    "frequency_back": test_frequency_back,
     "invalid_frequency": test_invalid_frequency,
     "config_migration_failure": test_config_migration_failure,
     "default_config": test_default_config,
@@ -3831,6 +4016,7 @@ SCENARIOS = {
     "window_geometry": test_window_geometry,
     "window_position": test_window_position,
     "receive_reports": test_receive_reports,
+    "receive_without_reporting": test_receive_without_reporting,
     "receive_not_a_callsign": test_receive_not_a_callsign,
     "callsign_change_while_transmitting": test_callsign_change_while_transmitting,
     "test_tone": test_test_tone,

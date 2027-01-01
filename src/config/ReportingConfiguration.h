@@ -104,6 +104,10 @@ public:
 
     ConfigurationDataElement<wxString> csvLogFilePath;
 
+    // Another program's log (ADIF), read to show the bands a station's been
+    // worked on. Empty: only HamDV's own.
+    ConfigurationDataElement<wxString> adifLogFilePath;
+
     virtual void load(wxConfigBase* config) override;
     virtual void save(wxConfigBase* config) override;
 

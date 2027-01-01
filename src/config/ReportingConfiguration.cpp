@@ -108,6 +108,7 @@ ReportingConfiguration::ReportingConfiguration()
     , reportingFrequencyAsCentre("/Reporting/FrequencyAsCentre", false)
     , reportingDirectionAsCardinal("/Reporting/DirectionAsCardinal", false)
     , csvLogFilePath("/Reporting/CSV/LogFilePath", wxT(""), ConfigChange::RESTARTS_REPORTING)
+    , adifLogFilePath("/Reporting/ADIF/LogFilePath", wxT(""))
 {
     // Ports, whatever's typed into Settings or written into the config file.
     udpReportingPort.setLimits(1, 65535);
@@ -310,6 +311,7 @@ void ReportingConfiguration::load(wxConfigBase* config)
     load_(config, reportingDirectionAsCardinal);
 
     load_(config, csvLogFilePath);
+    load_(config, adifLogFilePath);
 
     // Set default CSV log file path to Documents/freedv_rx_log.csv if not configured.
     if (csvLogFilePath.get().IsEmpty())
@@ -416,6 +418,7 @@ void ReportingConfiguration::save(wxConfigBase* config)
     save_(config, reportingDirectionAsCardinal);
 
     save_(config, csvLogFilePath);
+    save_(config, adifLogFilePath);
 
     // Special save handling for reporting below. (Not through save_(), so
     // it isn't one of elements(): it's the frequency the radio's on, kept up

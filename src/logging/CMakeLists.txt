@@ -1,5 +1,6 @@
 add_library(fdv_logging STATIC
     AdifRecord.cpp
+    WorkedLog.cpp
     WSJTXNetworkLogger.cpp
 )
 
@@ -10,5 +11,6 @@ if(UNITTEST)
 DefineFreeDVUnitTest(logging WSJTXPacketBuilderTest fdv_logging)
 DefineFreeDVUnitTest(logging WSJTXNetworkLoggerTest fdv_logging)
 DefineFreeDVUnitTest(logging AdifRecordTest fdv_logging)
+DefineFreeDVUnitTest(logging WorkedLogTest fdv_logging)
 target_include_directories(WSJTXNetworkLoggerTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 endif(UNITTEST)

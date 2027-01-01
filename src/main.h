@@ -87,7 +87,10 @@
 #include "reporting/IReporter.h"
 #include "reporting/FreeDVReporter.h"
 #include "reporting/HamDVReporter.h"
+#include "gui/util/FrequencyBack.h"
 #include "gui/util/MapStatus.h"
+#include "logging/AdifRecord.h"
+#include "logging/WorkedLog.h"
 #include "freedv_interface.h"
 #include "gui/controls/StateBar.h"
 #include "vocoders/ModeDetector.h"
@@ -668,10 +671,6 @@ class MainFrame : public TopFrame
         wxTextCtrl* m_tc;
         float       m_snrBeta;
 
-        // Callsign/text messaging
-        char        m_callsign[MAX_CALLSIGN];
-        char       *m_pcallsign;
-
         // Events
         void        processTxtEvent(char event[]);
         class OptionsDlg *optionsDlg;
@@ -752,6 +751,19 @@ class MainFrame : public TopFrame
         // Until when nothing heard is reported to the HamDV map: 2 seconds
         // after transmitting.
         std::chrono::steady_clock::time_point hamdvQuietUntil_;
+
+        // PTT Hold: transmits until the mouse button's let go, which the timer
+        // looks for too, as being told of it can't be counted on.
+        void startPttHold_();
+        void endPttHold_();
+        void onPttHoldTimer_();
+        wxTimer pttHoldTimer_;
+        bool isPttHeld_ = false;
+        bool isPttHeldByMouse_ = false; // (and not by a test)
+        bool isPttHoldEnding_ = false;  // let go, and still to stop transmitting
+
+        FrequencyBack frequencyBack_;
+        void updateFrequencyBack_();
 
         // What the operator says on the HamDV map (see MapStatus).
         MapStatus mapStatus_;
@@ -840,7 +852,6 @@ class MainFrame : public TopFrame
         bool askWhoIsReporting_();
         bool isReportingToFreeDV_() const;
         void updateReportingButtons_();
-        void showCallsignListOrBox_();
         void stopHamDVReporting_();
         void openRigControllers_();
         void closeRigControllers_();
@@ -955,14 +966,19 @@ class MainFrame : public TopFrame
 #endif // 0
         }
         
-        // A contact can only be logged by sending it to a
-        // logging program over UDP, so only allow Log QSO if that's enabled.
+        // (HamDV keeps its own log, so no logging program's needed.)
         bool canLogQso_()
         {
-            return
-                wxGetApp().appConfiguration.reportingConfiguration.udpReportingEnabled &&
-                m_lastReportedCallsignListView->GetItemCount() > 0;
+            return m_lastReportedCallsignListView->GetItemCount() > 0;
         }
+
+        // The stations worked: HamDV's own log, which is beside that of the
+        // stations heard, and the other one chosen in Settings.
+        WorkedLog workedLog_;
+        wxString ownLogPath_();
+        void loadWorkedLog_();
+        void keepContact_(AdifRecord const& contact);
+        void updateWorked_();
         
         int getIdealStationsHeardColumnLength_(int col);
 };

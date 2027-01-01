@@ -147,7 +147,6 @@
 #define SNRSLOW_BETA        0.5                           // time constant for slow SNR for display
 
 // Text messaging Data
-#define MAX_CALLSIGN         80
 
 // Maximum length (in characters) of the callsign reported over the air
 // (e.g. via RADE's reliable text feature) and to FreeDV Reporter/PSK Reporter.

@@ -44,9 +44,21 @@ public:
     // as UTF-8 with its UTF-8 length.
     std::string toLoggedAdif(std::string const& programVersion) const;
 
+    // The same in two parts, for a file with more than one.
+    static std::string Header(std::string const& programVersion);
+    std::string toRecord() const;
+
+    std::string const& dxCall() const { return dxCall_; }
+    uint64_t freqHz() const { return freqHz_; }
+
     // The ADIF Band enumeration value for a frequency, e.g. "20m", or "" if
     // it's in none of the bands ADIF defines.
     static std::string BandForFrequency(uint64_t freqHz);
+
+    // Where a band (in either case) is among ADIF's, from the longest
+    // wavelength to the shortest, or -1 if it isn't; and the other way round.
+    static int BandIndex(std::string const& band);
+    static std::string BandName(int index) { return BANDS_[index].name; }
 
     // A frequency in MHz as ADIF's FREQ field has it, exactly, e.g. "14.236".
     static std::string FrequencyMHz(uint64_t freqHz);

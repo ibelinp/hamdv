@@ -1323,10 +1323,8 @@ def test_reporting():
     with freedvtest.start(settings={"/Reporting/FreeDV/Hostname": NOWHERE, "/Reporting/FreeDV/UseTls": False}) as app:
         app.wait_for_window("main")
 
-        # Without reporting, the main window just has somewhere to show the
-        # last callsign received.
-        check_equal(app.get("main.textCallSign")["shown"], True, "Callsign box shown")
-        check_equal(app.get("main.cboLastReportedCallsigns")["shown"], False, "Callsign list shown")
+        # The callsigns received are shown with or without reporting.
+        check_equal(app.get("main.cboLastReportedCallsigns")["shown"], True, "Callsign list shown")
         check_equal(app.get("main.btnReporterHidden")["label"], "Turn On", "FreeDV Reporter button")
 
         open_settings(app, "Reporting")
@@ -1393,6 +1391,10 @@ def test_reporting():
         app.click(name("buttonChooseCsvLogFilePath"))
         check_values(app, {"txtCtrlCsvLogFilePath": "/tmp/freedvtest-log.csv"})
         check_equal(app.path_dialogs(clear=True), ["Choose CSV log file location"] * 2, "File choosers displayed")
+        app.choose_next_path("/tmp/freedvtest-log.adi")
+        app.click(name("buttonChooseAdifLogFilePath"))
+        check_values(app, {"txtCtrlAdifLogFilePath": "/tmp/freedvtest-log.adi"})
+        check_equal(app.path_dialogs(clear=True), ["Choose your log"], "File choosers displayed")
 
         press_ok(app)
         check_saved(app, {
@@ -1404,12 +1406,12 @@ def test_reporting():
             "/Reporting/UDP/Hostname": "192.0.2.1", "/Reporting/UDP/Port": 2238,
             "/Reporting/UDPBroadcast/Enable": 1, "/Reporting/UDPBroadcast/Address": "224.0.0.2",
             "/Reporting/UDPBroadcast/Port": 7178, "/Reporting/CSV/LogFilePath": "/tmp/freedvtest-log.csv",
+            "/Reporting/ADIF/LogFilePath": "/tmp/freedvtest-log.adi",
             "/CallsignList/UseUTCTime": 1,
         })
 
-        # With reporting, the main window keeps a list of callsigns and can
+        # With reporting, the main window can
         # hide FreeDV from FreeDV Reporter.
-        check_equal(app.get("main.textCallSign")["shown"], False, "Callsign box shown")
         check_equal(app.get("main.cboLastReportedCallsigns")["shown"], True, "Callsign list shown")
         check_equal(app.get("main.btnReporterHidden")["label"], "Turn Off", "FreeDV Reporter button")
 
@@ -1431,6 +1433,7 @@ def test_reporting():
             "udpBroadcastPort": "7178", "useMetricDistances": False, "useCardinalDirections": True,
             "ckboxFreeDVReporterForceReceiveOnly": True, "ckbox_use_utc_time": True,
             "txtCtrlCsvLogFilePath": "/tmp/freedvtest-log.csv",
+            "txtCtrlAdifLogFilePath": "/tmp/freedvtest-log.adi",
         })
 
         # Not reporting to FreeDV Reporter in particular.
@@ -1446,8 +1449,7 @@ def test_reporting():
                       False)
         press_ok(app)
         check_saved(app, {"/Reporting/Enable": 0, "/Reporting/Callsign": "AA1ZZZ", "/Reporting/GridSquare": "DM12"})
-        check_equal(app.get("main.textCallSign")["shown"], True, "Callsign box shown")
-        check_equal(app.get("main.cboLastReportedCallsigns")["shown"], False, "Callsign list shown")
+        check_equal(app.get("main.cboLastReportedCallsigns")["shown"], True, "Callsign list shown")
 
         # With reporting off, neither is needed.
         open_settings(app, "Reporting")

@@ -61,7 +61,6 @@ FreeDVInterface::FreeDVInterface() :
     mode_(&VoiceModes::Default()),
     codecsRunning_(false),
     codecTxStep_(nullptr),
-    codecUsesReliableText_(false),
     stationIdFifo_(STATION_ID_FIFO_SIZE + 1)
 {
     // The RX statistics block belongs to the interface rather than to a
@@ -124,12 +123,13 @@ const char* FreeDVInterface::getReliableText()
     return ret;
 }
 
-void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
+void FreeDVInterface::start(int, bool sendsCallsign, bool verbose)
 {
     // A callsign can be handed over on another thread while this one is
     // turning the modem off (or on).
     std::lock_guard<std::mutex> lock(modemLifetimeMutex_);
 
+    sendsReliableText_ = sendsCallsign;
     sync_.store(0, std::memory_order_release);
     // The plots ask for this every tick, so a stop and a start must not carry
     // the last arrow in.
@@ -148,7 +148,7 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
 
     if (!getMode().isRade())
     {
-        startCodecs_(usingReliableText);
+        startCodecs_();
         return;
     }
 
@@ -207,21 +207,18 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
         }
     }
 
-    if (usingReliableText)
+    log_info("creating RADE text object");
+    radeTextPtr_ = rade_text_create();
+    assert(radeTextPtr_ != nullptr);
+
+    rade_text_set_rx_callback(radeTextPtr_, &FreeDVInterface::OnRadeTextRx_, this);
+
+    if (utFreeDVMode != "")
     {
-        log_info("creating RADE text object");
-        radeTextPtr_ = rade_text_create();
-        assert(radeTextPtr_ != nullptr);
-
-        rade_text_set_rx_callback(radeTextPtr_, &FreeDVInterface::OnRadeTextRx_, this);
-
-        if (utFreeDVMode != "")
-        {
-            rade_text_enable_stats_output(radeTextPtr_, true);
-        }
-
-        if (radeReceiver_ != nullptr) radeReceiver_->setText(radeTextPtr_);
+        rade_text_enable_stats_output(radeTextPtr_, true);
     }
+
+    if (radeReceiver_ != nullptr) radeReceiver_->setText(radeTextPtr_);
 
     speechDec_ = rade_speech_dec_open();
     assert(speechDec_ != nullptr);
@@ -230,7 +227,7 @@ void FreeDVInterface::start(int, bool usingReliableText, bool verbose)
     assert(speechEnc_ != nullptr);
 }
 
-void FreeDVInterface::startCodecs_(bool usingReliableText)
+void FreeDVInterface::startCodecs_()
 {
     auto& mode = getMode();
     txCodec_ = VoiceModes::OpenCodec(mode);
@@ -245,7 +242,6 @@ void FreeDVInterface::startCodecs_(bool usingReliableText)
 
     log_info("Started %s", mode.name);
     stationIdFifo_.reset();
-    codecUsesReliableText_.store(usingReliableText, std::memory_order_release);
     codecsRunning_.store(true);
 }
 
@@ -256,7 +252,7 @@ void FreeDVInterface::OnCodecStatus_(void* state, IVoiceCodec::RxStatus const& s
     obj->rxFreqOffset_.store(status.sync ? status.freqOffsetHz : 0.0f, std::memory_order_release);
     obj->sync_.store(status.sync, std::memory_order_release);
 
-    if (newCallsign != nullptr && obj->codecUsesReliableText_.load(std::memory_order_acquire))
+    if (newCallsign != nullptr)
     {
         char text[RELIABLE_TEXT_FIFO_SIZE] = { 0 };
         static_assert(sizeof(status.callsign) < sizeof(text));
@@ -459,7 +455,7 @@ IPipelineStep* FreeDVInterface::createTransmitPipeline(
     // Special handling for RADE. Note that ParallelStep is not being used
     // as it has known issues with Bluetooth and macOS (but only with RADE;
     // analog and legacy modes appear to function properly).
-    radeTxStep_ = new RADETransmitStep(rade_.load(), speechEnc_, radeTextPtr_);
+    radeTxStep_ = new RADETransmitStep(rade_.load(), speechEnc_, sendsReliableText_ ? radeTextPtr_ : nullptr);
 
     // An 8 kHz mic gives RADE nothing above 4 kHz to encode; have the
     // backend fill in that part of the features instead.

@@ -23,6 +23,7 @@
 
 #include "AdifRecord.h"
 
+#include <cctype>
 #include <cstdio>
 #include <utility>
 
@@ -127,7 +128,26 @@ std::string AdifRecord::FrequencyMHz(uint64_t freqHz)
     return result;
 }
 
+int AdifRecord::BandIndex(std::string const& band)
+{
+    std::string name;
+    for (char c : band) name += (char)std::tolower((unsigned char)c);
+
+    int index = 0;
+    for (auto const& known : BANDS_)
+    {
+        if (name == known.name) return index;
+        index++;
+    }
+    return -1;
+}
+
 std::string AdifRecord::toLoggedAdif(std::string const& programVersion) const
+{
+    return Header(programVersion) + toRecord();
+}
+
+std::string AdifRecord::toRecord() const
 {
     using namespace std::chrono;
 
@@ -166,6 +186,11 @@ std::string AdifRecord::toLoggedAdif(std::string const& programVersion) const
     appendField_(record, "comment", comments_);
     appendField_(record, "name", name_);
 
+    return record + " <EOR>";
+}
+
+std::string AdifRecord::Header(std::string const& programVersion)
+{
     std::string header;
     header += "\n<adif_ver:5>3.1.4\n";
     header += "<programid:5>HamDV\n";
@@ -175,5 +200,5 @@ std::string AdifRecord::toLoggedAdif(std::string const& programVersion) const
     }
     header += "<EOH>\n";
 
-    return header + record + " <EOR>";
+    return header;
 }

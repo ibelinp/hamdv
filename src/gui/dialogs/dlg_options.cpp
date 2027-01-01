@@ -592,6 +592,19 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sbSizerCsvLog->Add(m_buttonChooseCsvLogFilePath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     sbSizerReportingRows->Add(sbSizerCsvLog, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
 
+    // Another program's log
+    wxBoxSizer* sbSizerAdifLog = new wxBoxSizer(wxHORIZONTAL);
+    wxStaticText* labelAdifLogPath = new wxStaticText(sbReporting, wxID_ANY, _("Your Log, for Worked Before (ADIF):"));
+    sbSizerAdifLog->Add(labelAdifLogPath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    m_txtCtrlAdifLogFilePath = new wxTextCtrl(sbReporting, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(200, -1), 0);
+    m_txtCtrlAdifLogFilePath->SetToolTip(_("A log exported from your logging program, to show the bands you've worked a station on. It's only read. Contacts logged with Log QSO are counted without it."));
+    sbSizerAdifLog->Add(m_txtCtrlAdifLogFilePath, 1, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    m_buttonChooseAdifLogFilePath = new FlatButton(sbReporting, _("Choose"));
+    m_buttonChooseAdifLogFilePath->SetMinSize(wxSize(120, -1));
+    m_buttonChooseAdifLogFilePath->Bind(wxEVT_BUTTON, &OptionsDlg::OnChooseAdifLogFilePath, this);
+    sbSizerAdifLog->Add(m_buttonChooseAdifLogFilePath, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
+    sbSizerReportingRows->Add(sbSizerAdifLog, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+
     sizerReporting->Add(sbSizerReportingRows, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
     
     // FreeDV Reporter options that don't depend on Reporting checkboxes
@@ -1454,6 +1467,8 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_udpBroadcastPort->SetName("settings.udpBroadcastPort");
     m_txtCtrlCsvLogFilePath->SetName("settings.txtCtrlCsvLogFilePath");
     m_buttonChooseCsvLogFilePath->SetName("settings.buttonChooseCsvLogFilePath");
+    m_txtCtrlAdifLogFilePath->SetName("settings.txtCtrlAdifLogFilePath");
+    m_buttonChooseAdifLogFilePath->SetName("settings.buttonChooseAdifLogFilePath");
     m_BtnFifoReset->SetName("settings.BtnFifoReset");
     m_txtCtrlFifoSize->SetName("settings.txtCtrlFifoSize");
     m_ckboxTxRxDumpFifoState->SetName("settings.ckboxTxRxDumpFifoState");
@@ -1873,6 +1888,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
 
         // CSV log file path
         m_txtCtrlCsvLogFilePath->SetValue(editedConfig_.reportingConfiguration.csvLogFilePath);
+        m_txtCtrlAdifLogFilePath->SetValue(editedConfig_.reportingConfiguration.adifLogFilePath);
 
         // Callsign list config
         m_ckbox_use_utc_time->SetValue(editedConfig_.reportingConfiguration.useUTCForReporting);
@@ -2130,6 +2146,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
 
         // CSV log file path
         editedConfig_.reportingConfiguration.csvLogFilePath = m_txtCtrlCsvLogFilePath->GetValue();
+        editedConfig_.reportingConfiguration.adifLogFilePath = m_txtCtrlAdifLogFilePath->GetValue();
 
         // Callsign list config
         editedConfig_.reportingConfiguration.useUTCForReporting = m_ckbox_use_utc_time->GetValue();
@@ -2420,6 +2437,22 @@ void OptionsDlg::OnChooseCsvLogFilePath(wxCommandEvent&) {
     }
 
     m_txtCtrlCsvLogFilePath->SetValue(path);
+}
+
+void OptionsDlg::OnChooseAdifLogFilePath(wxCommandEvent&) {
+    wxFileDialog fileDialog(
+        this,
+        _("Choose your log"),
+        wxPathOnly(m_txtCtrlAdifLogFilePath->GetValue()),
+        wxFileNameFromPath(m_txtCtrlAdifLogFilePath->GetValue()),
+        _("ADIF files (*.adi;*.adif)") + wxT("|*.adi;*.adif|") + _("All files (*.*)") + wxT("|*.*"),
+        wxFD_OPEN | wxFD_FILE_MUST_EXIST
+    );
+
+    wxString path;
+    if (ShowPathDialog(fileDialog, path) != wxID_CANCEL) {
+        m_txtCtrlAdifLogFilePath->SetValue(path);
+    }
 }
 
 void OptionsDlg::OnDebugConsole(wxScrollEvent&) {

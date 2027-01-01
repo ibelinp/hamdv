@@ -349,30 +349,56 @@ def test_callsign_list():
 
 
 def test_no_udp():
-    """Without UDP reporting there's no logging program to send a contact
-    to, so Log QSO stays off, on the air or off it, even with callsigns
-    heard."""
+    """Without a logging program, contacts go to HamDV's own log, which with
+    the one chosen in Settings says on which bands a station's been worked."""
     folder = tempfile.mkdtemp(prefix="freedvtest-files-")
     try:
         csv_log = os.path.join(folder, "heard.csv")
         with open(csv_log, "w") as f:
             f.write("date,time,callsign,mode,frequency_hz,snr_db\n")
             f.write("2026-03-04,05:06:07,K1ABC/P,RADEV2,14236000,7\n")
+        other_log = os.path.join(folder, "other.adi")
+        with open(other_log, "w") as f:
+            f.write("Another program\n<eoh>\n<call:5>K1ABC<band:3>40M<eor>\n<call:6>VK5DGR<freq:5>28.33<eor>\n")
+
+        def check_worked(app, callsign, expected):
+            app.set_value("main.cboLastReportedCallsigns", callsign)
+            app.wait_until(lambda: label(app, "main.textWorked") == expected, timeout=5,
+                           description="%r to be worked on %s" % (callsign, expected))
+
         with audio_devices():
             with freedvtest.start(settings=settings(
                     Reporting__Enable=True, Reporting__Callsign=CALLSIGN, Reporting__GridSquare=GRID_SQUARE,
                     Reporting__Frequency=FREQUENCY, Reporting__ManualFrequencyReporting=True,
-                    Reporting__CSV__LogFilePath=csv_log,
+                    Reporting__CSV__LogFilePath=csv_log, Reporting__ADIF__LogFilePath=other_log,
                     Reporting__UDP__Enable=False)) as app:
                 app.wait_for_window("main")
                 start_modem(app)
-                check_equal(app.get("main.btnLogQSO")["enabled"], False,
-                            "Log QSO enabled while on the air without a logging program")
+                check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO enabled on the air")
+                check_worked(app, "", "--")
+                check_worked(app, "K1ABC/P", "40m")
+                check_worked(app, "VK5DGR", "10m")
+                check_worked(app, "W1AW", "New")
+
+                for callsign in ["K1ABC", "W1AW"]:
+                    open_log_entry(app)
+                    fill_in(app, dxCall=callsign)
+                    confirm(app)
+                check_worked(app, "K1ABC/P", "40m, 20m")
+                check_worked(app, "W1AW", "20m")
                 stop_modem(app)
-                check_equal(app.get("main.btnLogQSO")["enabled"], False,
-                            "Log QSO enabled off the air without a logging program")
+                check_equal(app.get("main.btnLogQSO")["enabled"], True, "Log QSO enabled off the air")
 
                 quit_and_check_log(app)
+
+                # One file, with one header, is there the next time.
+                with open(os.path.join(folder, "hamdv_log.adi")) as f:
+                    own_log = f.read()
+                check_equal((own_log.count("<EOH>"), own_log.count("<EOR>\n")), (1, 2), "HamDV's own log")
+                with freedvtest.start(config=app.config_path) as again:
+                    again.wait_for_window("main")
+                    check_worked(again, "K1ABC", "40m, 20m")
+                    check_equal(again.quit(), 0, "FreeDV's exit code the next time")
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 

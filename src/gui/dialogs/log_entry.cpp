@@ -226,21 +226,20 @@ void LogEntryDialog::OnOK(wxCommandEvent&)
                 (const char*)wxGetApp().appConfiguration.reportingConfiguration.udpReportingHostname.get().ToUTF8(),
                 wxGetApp().appConfiguration.reportingConfiguration.udpReportingPort);
         }
+        auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+        auto logTime = std::chrono::system_clock::from_time_t(timeSinceUnixEpoch);
+        auto text = [](wxTextCtrl* field) { return std::string(field->GetValue().ToUTF8()); };
+        std::string myCall(reporting.reportingCallsign.get().ToUTF8());
+        std::string myGrid(reporting.reportingGridSquare.get().ToUTF8());
         if (logger != nullptr)
         {
             logger->logContact(
-                std::chrono::system_clock::from_time_t(timeSinceUnixEpoch),
-                (const char*)dxCall_->GetValue().ToUTF8(),
-                (const char*)dxGrid_->GetValue().ToUTF8(),
-                (const char*)wxGetApp().appConfiguration.reportingConfiguration.reportingCallsign.get().ToUTF8(),
-                (const char*)wxGetApp().appConfiguration.reportingConfiguration.reportingGridSquare.get().ToUTF8(),
-                freqHz,
-                (const char*)rxReport_->GetValue().ToUTF8(),
-                (const char*)txReport_->GetValue().ToUTF8(),
-                (const char*)name_->GetValue().ToUTF8(),
-                (const char*)comments_->GetValue().ToUTF8(),
-                snr_);
+                logTime, text(dxCall_), text(dxGrid_), myCall, myGrid, freqHz,
+                text(rxReport_), text(txReport_), text(name_), text(comments_), snr_);
         }
+        contact_ = std::make_shared<AdifRecord>(
+            logTime, text(dxCall_), text(dxGrid_), myCall, myGrid, freqHz,
+            text(rxReport_), text(txReport_), text(name_), text(comments_));
         this->EndModal(wxOK);
     }
 }
