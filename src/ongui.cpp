@@ -477,7 +477,7 @@ void MainFrame::onFrequencyModeChange_(IRigFrequencyController*, uint64_t freq, 
                 m_txtModeStatus->Enable(true);
                 break;
             default:
-                m_txtModeStatus->SetLabel(wxEmptyString);
+                m_txtModeStatus->SetLabel(wxT("--"));
                 m_txtModeStatus->Enable(false);
                 break;
         }
@@ -597,7 +597,7 @@ void MainFrame::onRadioConnected_(IRigController*)
 void MainFrame::onRadioDisconnected_(IRigController*)
 {
     CallAfter([&]() {
-        m_txtModeStatus->SetLabel(wxEmptyString);
+        m_txtModeStatus->SetLabel(wxT("--"));
         m_txtModeStatus->Enable(false);
         updateFreqBoxTooltip_();
 

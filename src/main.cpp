@@ -1656,15 +1656,15 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
 
     // Add Demod Input window
     m_panelDemodIn = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_panelDemodIn->Hide();
+    m_auiNbookCtrl->AddPage(m_panelDemodIn, _("From Radio"), false, wxNullBitmap);
 
     // Add Speech Input window
     m_panelSpeechIn = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_panelSpeechIn->Hide();
+    m_auiNbookCtrl->AddPage(m_panelSpeechIn, _("From Mic"), false, wxNullBitmap);
 
     // Add Speech Output window
     m_panelSpeechOut = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
-    m_panelSpeechOut->Hide();
+    m_auiNbookCtrl->AddPage(m_panelSpeechOut, _("From Decoder"), false, wxNullBitmap);
 
     // Add SNR window
     m_panelSNR = new PlotScalar(m_auiNbookCtrl, SNR_PLOT_SECONDS, DT, NO_SNR_VAL, MAX_SNR_VAL, SNR_PLOT_SECONDS / SNR_PLOT_SECOND_SEGMENTS, 5, "%.0f", "", true, NO_SNR_VAL);
@@ -1673,28 +1673,8 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     // AGC gain plot -- evaluation aid only, see AGC_GAIN_PLOT_* in defines.h.
     m_panelAgcGain = new PlotScalar(m_auiNbookCtrl, AGC_GAIN_PLOT_SECONDS, LEVEL_METER_TX_REFRESH_PERIOD_SEC, MIN_AGC_GAIN_PLOT_VAL, MAX_AGC_GAIN_PLOT_VAL, AGC_GAIN_PLOT_SECONDS / AGC_GAIN_PLOT_SECOND_SEGMENTS, 3, "%.1f", "", true, 0);
     m_panelAgcGain->setLineWidth(2); // easier to see on the dark background
-    m_panelAgcGain->Hide();
+    m_auiNbookCtrl->AddPage(m_panelAgcGain, _("AGC dB"), false, wxNullBitmap);
 
-    // The scopes are tabs only while asked for.
-    m_btnScopes->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
-        std::pair<wxWindow*, wxString> const scopes[] = {
-            { m_panelDemodIn, _("From Radio") }, { m_panelSpeechIn, _("From Mic") },
-            { m_panelSpeechOut, _("From Decoder") }, { m_panelAgcGain, _("AGC dB") } };
-        for (auto& [scope, caption] : scopes)
-        {
-            int index = m_auiNbookCtrl->GetPageIndex(scope);
-            if (m_btnScopes->GetValue() && index == wxNOT_FOUND)
-            {
-                m_auiNbookCtrl->AddPage(scope, caption, scope == m_panelDemodIn);
-                DarkTheme::apply(scope, DarkTheme::window(), DarkTheme::mutedText());
-            }
-            else if (!m_btnScopes->GetValue() && index != wxNOT_FOUND)
-            {
-                m_auiNbookCtrl->RemovePage(index);
-                scope->Hide();
-            }
-        }
-    });
     m_sliderTxLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         (m_btnTogTune->GetValue() ? g_tuneLevel : g_txLevel) = m_sliderTxLevel->GetValue();
         applyTxLevel();
@@ -3146,7 +3126,6 @@ void MainFrame::performFreeDVOn_()
     // modify some button states when running
     executeOnUiThreadAndWait_([&]() 
     {
-        m_textSync->SetLabel(MODEM_LABEL);
         m_textSync->Enable();
         m_textCurrentDecodeMode->Enable();
         
@@ -3347,8 +3326,7 @@ void MainFrame::performFreeDVOff_()
     {
         m_textSync->Disable();
         m_textCurrentDecodeMode->Disable();
-        m_textSync->SetLabel(EMPTY_STR);
-        m_textCurrentDecodeMode->SetLabel(EMPTY_STR);
+        m_textCurrentDecodeMode->SetLabel(wxString::Format(MODE_FORMAT_STR, NO_SNR_LABEL));
 
         // Nothing's being measured any more.
         m_textSNR->SetLabel(NO_SNR_LABEL);

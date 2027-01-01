@@ -643,8 +643,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxBoxSizer* reportFrequencySizer = new wxStaticBoxSizer(m_freqBox, wxHORIZONTAL);
 
     // The radio's own mode, in front of its frequency.
-    // (Blank while it isn't known.)
-    m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+    // (Two dashes while it isn't known.)
+    m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
                                        static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_txtModeStatus->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
     m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
@@ -724,11 +724,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     wxBoxSizer* syncSizer = new wxBoxSizer(wxVERTICAL);
     m_textSync = new wxStaticText(stationBox, wxID_ANY, _("Modem"));
-    m_textSync->SetMinSize(m_textSync->GetBestSize()); // nothing moves when it's blank
-    m_textSync->SetLabel(wxEmptyString);
     m_textSync->Disable();
     syncSizer->Add(m_textSync, 0);
-    m_textCurrentDecodeMode = new wxStaticText(stationBox, wxID_ANY, wxEmptyString);
+    m_textCurrentDecodeMode = new wxStaticText(stationBox, wxID_ANY, wxString::Format(_("Mode: %s"), wxT("--")));
     m_textCurrentDecodeMode->SetForegroundColour(DarkTheme::mutedText());
     m_textCurrentDecodeMode->SetMinSize(FromDIP(wxSize(110, -1)));
     m_textCurrentDecodeMode->Disable();
@@ -845,27 +843,27 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_sliderTxLevel = new wxSlider(m_txLevelBox, wxID_ANY, 0, TX_ATTENUATION_MIN, TX_ATTENUATION_MAX);
     m_sliderTxLevel->SetLineSize(2);
     m_sliderTxLevel->SetPageSize(10);
-    m_sliderTxLevel->SetMinSize(FromDIP(wxSize(150, -1)));
+    m_sliderTxLevel->SetMinSize(FromDIP(wxSize(90, -1)));
     m_sliderTxLevel->SetToolTip(_("How strong the transmitted signal is. The mouse wheel adjusts it by 0.2 dB. Right click for more options"));
     m_sliderTxLevel->SetName("main.sliderTxLevel");
     DarkTheme::apply(m_sliderTxLevel, DarkTheme::card(), DarkTheme::text());
-    txLevelSizer->Add(m_sliderTxLevel, 0, expanded);
-    txLevelSizer->Add(m_txtTxLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
 
+    // Exact steps at both ends of the slider.
     wxBoxSizer* txBtnSizer = new wxBoxSizer(wxHORIZONTAL);
     auto addTxLevelButton = [&](wxString const& label, wxString const& toolTip) {
-        constexpr int MARGIN_DIP = 2;
+        constexpr int SIZE_DIP = 24;
         wxButton* button = new FlatButton(m_txLevelBox, label, wxBU_EXACTFIT);
         button->SetToolTip(toolTip);
-        txBtnSizer->Add(button, 1, expanded | sides, FromDIP(MARGIN_DIP));
+        button->SetMinSize(FromDIP(wxSize(SIZE_DIP, SIZE_DIP)));
+        txBtnSizer->Add(button, 0, centred);
         return button;
     };
-    m_btnTxLevelMM = addTxLevelButton(wxT("<<"), _("Decrease output by 1.0dB"));
-    m_btnTxLevelM  = addTxLevelButton(wxT("<"), _("Decrease output by 0.2dB"));
-    m_btnTxLevelP  = addTxLevelButton(wxT(">"), _("Increase output by 0.2dB"));
-    m_btnTxLevelPP = addTxLevelButton(wxT(">>"), _("Increase output by 1.0dB"));
+    m_btnTxLevelM = addTxLevelButton(wxString::FromUTF8("\xE2\x88\x92"), _("Decrease output by 0.2dB"));
+    txBtnSizer->Add(m_sliderTxLevel, 1, centred | sides, gap / 2);
+    m_btnTxLevelP = addTxLevelButton(wxT("+"), _("Increase output by 0.2dB"));
+    m_btnTxLevelM->MoveBeforeInTabOrder(m_sliderTxLevel);
     txLevelSizer->Add(txBtnSizer, 0, expanded);
-    txLevelSizer->Hide(txBtnSizer); // TRIAL: replaced by the slider
+    txLevelSizer->Add(m_txtTxLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
     rightSizer->Add(txLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
     
     // Mic/Speaker Level slider
@@ -1031,10 +1029,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_btnCenterRx = new FlatButton(m_panel, _("C&enter RX"));
     addAction(m_btnCenterRx, wxEmptyString, ACTION_WIDTH_DIP);
 
-    m_btnScopes = new FlatToggleButton(m_panel, _("Scopes"), DarkTheme::button());
-    addAction(m_btnScopes, _("Shows or hides the audio from the radio, the microphone and the decoder, and the AGC, as tabs beside the waterfall."), ACTION_WIDTH_DIP);
-    m_btnScopes->SetName("main.btnScopes");
-
     // Who'd like to join the conversation, according to the HamDV map.
     m_textWouldLikeToJoin = new wxStaticText(m_panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
                                              static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxST_NO_AUTORESIZE));
@@ -1091,10 +1085,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_txtCtrlCallSign->SetName("main.textCallSign");
     m_cboLastReportedCallsigns->SetName("main.cboLastReportedCallsigns");
     m_lastReportedCallsignListView->SetName("main.listLastReportedCallsigns");
-    m_btnTxLevelMM->SetName("main.btnTxLevelDecrBig");
     m_btnTxLevelM->SetName("main.btnTxLevelDecr");
     m_btnTxLevelP->SetName("main.btnTxLevelIncr");
-    m_btnTxLevelPP->SetName("main.btnTxLevelIncrBig");
     m_txtTxLevelNum->SetName("main.textTxLevel");
     m_sliderMicSpkrLevel->SetName("main.sliderMicSpkrLevel");
     m_txtMicSpkrLevelNum->SetName("main.textMicSpkrLevel");
@@ -1178,17 +1170,14 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_btnCenterRx->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnCenterRx), NULL, this);
 
         
-    m_btnTxLevelMM->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelDecrBig), NULL, this);
     m_btnTxLevelM->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelDecr), NULL, this);
     m_btnTxLevelP->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelIncr), NULL, this);
-    m_btnTxLevelPP->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelIncrBig), NULL, this);
 
     m_txLevelBox->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
+    m_sliderTxLevel->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
     m_txtTxLevelNum->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
-    m_btnTxLevelMM->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
     m_btnTxLevelM->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
     m_btnTxLevelP->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
-    m_btnTxLevelPP->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
     m_btnTogTune->Connect(wxEVT_MOUSEWHEEL, wxMouseEventHandler(TopFrame::OnTxLevelMouseWheel), NULL, this);
 
     // Right-click menu on the frequency box (adding it to the list), in
@@ -1211,6 +1200,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     // MSW/OSX are unaffected (MSW generates the event on button-up already;
     // OSX uses ctrl-click), so this is GTK-specific.
     m_txLevelBox->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnTxLevelContextMenu(ctx); });
+    m_sliderTxLevel->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnTxLevelContextMenu(ctx); });
     m_txtTxLevelNum->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnTxLevelContextMenu(ctx); });
     m_btnTogTune->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnTuneAttenContextMenu(ctx); });
 #else
@@ -1303,10 +1293,8 @@ TopFrame::~TopFrame()
     
     m_logQSO->Disconnect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnLogQSO), NULL, this);
         
-    m_btnTxLevelMM->Disconnect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelDecrBig), NULL, this);
     m_btnTxLevelM->Disconnect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelDecr), NULL, this);
     m_btnTxLevelP->Disconnect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelIncr), NULL, this);
-    m_btnTxLevelPP->Disconnect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTxLevelIncrBig), NULL, this);
 #if !(wxCHECK_VERSION(3, 3, 0) && defined(__WXGTK__))
     m_txLevelBox->Disconnect(wxEVT_CONTEXT_MENU, wxContextMenuEventHandler(TopFrame::OnTxLevelContextMenu), NULL, this);
     m_txtTxLevelNum->Disconnect(wxEVT_CONTEXT_MENU, wxContextMenuEventHandler(TopFrame::OnTxLevelContextMenu), NULL, this);
