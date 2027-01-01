@@ -1184,7 +1184,7 @@ def test_frequency_list_from_main_window():
         app.key("main.lbReportFrequencies", "Up")
         check_equal(app.get("main.lbReportFrequencies")["selection"], 0, "Up clamps at the top")
         app.combo_popup("main.cboReportFrequency", False)
-        app.set_value("main.cboReportFrequency", "10.136")
+        app.set_value("main.cboReportFrequency", "10.137")
         app.combo_popup("main.cboReportFrequency", True)
         app.wait_until(lambda: list_shown(app), description="the frequencies to be listed again")
         check_equal(app.get("main.lbReportFrequencies")["selection"], -1, "A box matching nothing opens with no highlight")
@@ -1192,7 +1192,7 @@ def test_frequency_list_from_main_window():
         check_equal(app.get("main.lbReportFrequencies")["selection"], 1, "Up starts at the end of the list")
         app.combo_popup("main.cboReportFrequency", False)
         # (Tidied up if the box lost the focus.)
-        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency after closing the list")
+        check(app.get("main.cboReportFrequency")["value"] in ("10.137", "10.137.000"), "Frequency after closing the list")
 
         # The changes are kept, as Tools > Options shows.
         open_settings(app, "Rig Control")
@@ -1228,10 +1228,10 @@ def test_frequency_list_from_main_window():
         open_empty_list()
         app.key("main.lbReportFrequencies", "Enter")
         # (Tidied up if the box lost the focus.)
-        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency box after Enter on the empty list")
+        check(app.get("main.cboReportFrequency")["value"] in ("10.137", "10.137.000"), "Frequency box after Enter on the empty list")
         app.combo_popup("main.cboReportFrequency", False)
         # (Tidied up if the box lost the focus.)
-        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency box after closing the empty list")
+        check(app.get("main.cboReportFrequency")["value"] in ("10.137", "10.137.000"), "Frequency box after closing the empty list")
 
         quit_and_check_log(app)
 

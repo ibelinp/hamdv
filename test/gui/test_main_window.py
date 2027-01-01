@@ -2149,6 +2149,8 @@ def test_playback_bar():
             check_equal((label(app, play), app.get("main.btnRecord")["value"]), ("Pause", True), "Playing, and recording")
             time.sleep(3)
             app.click("main.btnRecord")
+            # (The click's answered before it's carried out; this, once the file's been closed.)
+            check_equal(app.get("main.btnRecord")["value"], False, "Recording after stopping it")
             recorded = [name for name in os.listdir(folder) if name != "tone.wav"]
             check_equal(len(recorded), 1, "Recordings")
             with wave.open(os.path.join(folder, recorded[0]), "rb") as f:
