@@ -569,6 +569,7 @@ class MainFrame : public TopFrame
 
         // The same, but with them adjusted to what's being received first, if
         // anything is.
+        void setPlotLevel_(int shiftDb);
         void adjustPlotLevels_();
 
         int VoiceKeyerStartTx(void);

@@ -2040,6 +2040,56 @@ def test_mouse_controls():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def test_spectrum_drag():
+    """Dragging the spectrum up or down sets its level, but only while that's
+    not automatic. A click doesn't."""
+    plot, slider, auto = "main.plotSpectrum", "main.sliderSpectrumLevel", "main.ckboxSpectrumAuto"
+
+    def drag(app, start, end):
+        app.mouse(plot, "left_down", x=0.5, y=start)
+        app.mouse(plot, "motion", x=0.5, y=(start + end) / 2)
+        app.mouse(plot, "motion", x=0.5, y=end)
+        app.mouse(plot, "left_up", x=0.5, y=end)
+
+    with audio_devices():
+        with freedvtest.start(settings=settings()) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            app.set_value(auto, False)
+            app.set_value(slider, 0)
+
+            def level():
+                time.sleep(0.5) # (for it to be drawn there)
+                return app.get(slider)["value"]
+
+            check_equal(level(), 0, "Level before dragging")
+            drag(app, 0.7, 0.5)
+            up = level()
+            check(up > 3, "Dragging up took the level from 0 to %d" % up)
+            app.mouse(plot, "motion", x=0.5, y=0.9)
+            check_equal(level(), up, "Level after moving the mouse without the button")
+            drag(app, 0.5, 0.7)
+            check(abs(level()) <= 2, "Dragging back down took the level to %d" % level())
+
+            # A click, with the hand not quite still.
+            before = level()
+            height = app.get(plot)["size"][1]
+            drag(app, 0.6, 0.6 + 2 / height)
+            check_equal(level(), before, "Level after a click")
+
+            # As far as it goes, and no further.
+            for _ in range(6):
+                drag(app, 0.9, 0.35)
+                time.sleep(0.3)
+            check_equal(level(), 50, "Highest level")
+
+            # Nothing while it's automatic.
+            app.set_value(auto, True)
+            drag(app, 0.7, 0.4)
+            check_equal(app.get(auto)["value"], True, "Auto level after dragging")
+            quit_and_check_log(app)
+
+
 def test_play_file_loop():
     """Tools > Play File - From Radio with its Loop option."""
     start_item = "Tools/Start Play File - From Radio..."
@@ -4103,6 +4153,7 @@ SCENARIOS = {
     "monitor_volume": test_monitor_volume,
     "mouse_controls": test_mouse_controls,
     "play_file_loop": test_play_file_loop,
+    "spectrum_drag": test_spectrum_drag,
     "help_and_restore": test_help_and_restore,
     "tune_level_per_band": test_tune_level_per_band,
     "exit_menu": test_exit_menu,

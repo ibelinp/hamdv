@@ -979,7 +979,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
         return slider;
     };
     m_sliderSpectrumLevel = addSpectrumSlider(_("Level"), 0, SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT,
-        _("Moves the spectrum up or down, and makes the waterfall brighter or darker. Turns Auto off."));
+        _("Moves the spectrum up or down, and makes the waterfall brighter or darker. Turns Auto off. With Auto off, you can also drag the spectrum itself up or down."));
     m_sliderSpectrumRange = addSpectrumSlider(_("Range"), SPECTRUM_DEFAULT_RANGE, SPECTRUM_MIN_RANGE, SPECTRUM_MAX_RANGE,
         _("How many dB the spectrum and the waterfall's colors show. Further left makes weak signals stand out more."));
     wxStaticText* averageLabel = new wxStaticText(spectrumBox, wxID_ANY, _("Average"));

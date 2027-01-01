@@ -83,6 +83,7 @@ PlotSpectrum::PlotSpectrum(wxWindow* parent, float *magdB, int n_magdB,
     m_min_mag_db    = min_mag_db;
     m_rxFreq        = 0.0;
     m_clickTune     = clickTune;
+    Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent&) { endDrag_(); });
 }
 
 //----------------------------------------------------------------
@@ -379,6 +380,7 @@ void PlotSpectrum::setScale(bool autoScale, int shiftDb, int rangeDb, float secs
 void PlotSpectrum::setLines(float highestDb, int rangeDb)
 {
     float halfRow = (float)rangeDb / (SPECTRUM_LINES - 1) / 2;
+    m_highestDb = highestDb;
     m_max_mag_db = highestDb + halfRow;
     m_min_mag_db = highestDb - (float)rangeDb - halfRow;
 }
@@ -589,6 +591,59 @@ void PlotSpectrum::drawGraticuleFast(wxGraphicsContext* ctx, bool repaintDataOnl
             drawTuningIndicator_(ctx, m_rxFreq, freq_hz_to_px, PLOT_BORDER + leftOffset_);
         }
     }
+}
+
+// Dragged up or down, the spectrum goes along with the pointer.
+void PlotSpectrum::OnMouseLeftDown(wxMouseEvent& event)
+{
+    int top = PLOT_BORDER + bottomOffset_;
+    int y = event.GetPosition().y;
+    if (!canDragLevel || !canDragLevel() || !m_highestDb || y < top || y > top + m_rGrid.GetHeight()) return;
+
+    m_pressedY = y;
+    if (!HasCapture()) CaptureMouse();
+}
+
+void PlotSpectrum::OnMouseMove(wxMouseEvent& event)
+{
+    constexpr int DRAG_DIP = 4; // less is a click
+
+    if (m_pressedY && !canDragLevel()) endDrag_();
+    if (m_pressedY)
+    {
+        int y = event.GetPosition().y;
+        if (!m_isDragging && std::abs(y - *m_pressedY) >= FromDIP(DRAG_DIP))
+        {
+            m_isDragging = true;
+            m_pressedY = y;
+            m_dragFromDb = *m_highestDb;
+            SetCursor(wxCursor(wxCURSOR_SIZENS));
+        }
+        if (m_isDragging && m_rGrid.GetHeight() > 0)
+        {
+            float dbPerPx = (m_max_mag_db - m_min_mag_db) / m_rGrid.GetHeight();
+            float highestDb = m_dragFromDb + (y - *m_pressedY) * dbPerPx;
+            onLevelDragged(std::clamp(-(int)std::lround(highestDb), SPECTRUM_MIN_SHIFT, SPECTRUM_MAX_SHIFT));
+        }
+    }
+    PlotPanel::OnMouseMove(event);
+}
+
+void PlotSpectrum::OnMouseLeftUp(wxMouseEvent& event)
+{
+    endDrag_();
+    PlotPanel::OnMouseLeftUp(event);
+}
+
+void PlotSpectrum::endDrag_()
+{
+    m_pressedY.reset();
+    if (m_isDragging)
+    {
+        m_isDragging = false;
+        SetCursor(wxNullCursor);
+    }
+    if (HasCapture()) ReleaseMouse();
 }
 
 //-------------------------------------------------------------------------

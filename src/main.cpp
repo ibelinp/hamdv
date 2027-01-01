@@ -1712,12 +1712,10 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     });
     m_btnSpectrumAdjust->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { adjustPlotLevels_(); });
     m_sliderSpectrumLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
-        int shiftDb = m_sliderSpectrumLevel->GetValue();
-        holdPlotLevels_();
-        wxGetApp().appConfiguration.spectrumShiftDb = shiftDb;
-        m_sliderSpectrumLevel->SetValue(shiftDb);
-        m_ckboxSpectrumAuto->SetValue(false);
+        setPlotLevel_(m_sliderSpectrumLevel->GetValue());
     });
+    m_panelSpectrum->canDragLevel = []() { return !wxGetApp().appConfiguration.spectrumAutoScale; };
+    m_panelSpectrum->onLevelDragged = [this](int shiftDb) { setPlotLevel_(shiftDb); };
     m_sliderSpectrumRange->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         int rangeDb = spectrumWholeRange(m_sliderSpectrumRange->GetValue());
         m_sliderSpectrumRange->SetValue(rangeDb);
@@ -2365,6 +2363,14 @@ void MainFrame::holdPlotLevels_()
     auto& config = wxGetApp().appConfiguration;
     if (config.spectrumAutoScale) adjustPlotLevels_();
     config.spectrumAutoScale = false;
+}
+
+void MainFrame::setPlotLevel_(int shiftDb)
+{
+    holdPlotLevels_();
+    wxGetApp().appConfiguration.spectrumShiftDb = shiftDb;
+    m_sliderSpectrumLevel->SetValue(shiftDb);
+    m_ckboxSpectrumAuto->SetValue(false);
 }
 
 void MainFrame::adjustPlotLevels_()

@@ -25,6 +25,7 @@
 #include <wx/graphics.h>
 
 #include <chrono>
+#include <functional>
 #include <vector>
 
 #include "waterfall_colors.h"
@@ -68,6 +69,12 @@ class PlotSpectrum : public PlotPanel
         // The shift that setScale() chooses by itself, or shiftDb if it hasn't yet.
         int autoShiftDbOr(int shiftDb) const { return m_scale.shiftDbOr(shiftDb); }
 
+        // Called with the shiftDb for setScale() that keeps the spectrum under
+        // the mouse pointer, while it's dragged up or down. That only works
+        // while canDragLevel().
+        std::function<void(int)> onLevelDragged;
+        std::function<bool()> canDragLevel;
+
         // The waterfall's colours, for the SNR's meter.
         void setColor(int color);
 
@@ -85,6 +92,9 @@ class PlotSpectrum : public PlotPanel
         void        drawGraticuleLines_(wxGraphicsContext* ctx);
         void        drawGraticuleLabels_(wxGraphicsContext* ctx);
         void        draw(wxGraphicsContext* ctx, bool repaintDataOnly = false) override;
+        void        OnMouseLeftDown(wxMouseEvent& event) override;
+        void        OnMouseLeftUp(wxMouseEvent& event);
+        void        OnMouseMove(wxMouseEvent& event);
         void        OnMouseLeftDoubleClick(wxMouseEvent& event);
         void        OnMouseRightDoubleClick(wxMouseEvent& event);
         void        OnMouseWheelMoved(wxMouseEvent& event) override;
@@ -94,6 +104,7 @@ class PlotSpectrum : public PlotPanel
    private:
         static constexpr float PEAK_FALL_DB_PER_SEC = 6.0f;
 
+        void        endDrag_();
         void        updateLevels_();
         void        drawLine_(wxGraphicsContext* ctx);
         void        drawFilled_(wxGraphicsContext* ctx);
@@ -112,6 +123,10 @@ class PlotSpectrum : public PlotPanel
         std::vector<float> m_levels;
         std::vector<float> m_peaks;
         std::chrono::steady_clock::time_point m_peaksUpdated;
+        std::optional<float> m_highestDb; // as in setLines()
+        std::optional<int> m_pressedY; // while the button's down
+        bool        m_isDragging = false;
+        float       m_dragFromDb = 0;
         float       m_rxFreq;
         float       m_max_mag_db;
         float       m_min_mag_db;

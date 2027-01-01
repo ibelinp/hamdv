@@ -997,6 +997,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Two small dots on those buttons show that there's another version, and which one is on (not on Linux).
     * The "Detected:" line no longer shows a score, which looked like signal quality. Point the mouse at the mode to see it.
     * *Loop Played File* in the Tools menu, under Start Play File. It works while a file is playing and stays on for the next one.
+    * With "Auto level" off, drag the spectrum up or down with the mouse to set its level.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 
 ## HamDV V3.2.0 January 2027
