@@ -2071,10 +2071,29 @@ def test_play_file_loop():
                 time.sleep(1.5)
                 check_silent(SPEAKER_MONITOR, "Something is still being played through the speaker")
 
-                # The next file isn't looped just because the last one was.
+                # It stays on for the next file, until it's turned off in the
+                # menu, here while the file's being played.
+                loop_item = "Tools/Loop Played File"
+                check_equal(app.menu_checked(loop_item), True, "Loop in the menu")
                 app.choose_next_path(tone)
                 app.menu(start_item)
-                check_equal(app.state()["loopPlayFileFromRadio"], False, "Looping")
+                check_equal(app.state()["loopPlayFileFromRadio"], True, "Looping the next file")
+                time.sleep(3)
+                check(app.get("main")["status"] != "", "The next file isn't looped")
+                app.menu(loop_item)
+                check_equal(app.menu_checked(loop_item), False, "Loop in the menu once turned off")
+                check_equal(app.state()["loopPlayFileFromRadio"], False, "Looping once turned off")
+                app.wait_until(lambda: app.get("main")["status"] == "", timeout=15, description="the looped file to finish")
+
+                # Without it, a file ends by itself. Turned on while one's
+                # being played, that one's looped.
+                app.choose_next_path(tone)
+                app.menu(start_item)
+                app.menu(loop_item)
+                time.sleep(4)
+                check(app.get("main")["status"] != "", "The file being played isn't looped")
+                check_audible(SPEAKER_MONITOR, "The looped file isn't still being played")
+                app.menu(loop_item)
                 app.wait_until(lambda: app.get("main")["status"] == "", timeout=15, description="the file to finish")
 
                 stop_modem(app)

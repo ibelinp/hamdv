@@ -60,7 +60,7 @@ MyExtraPlayFilePanel::MyExtraPlayFilePanel(wxWindow *parent): wxPanel(parent)
 {
     m_cb = new wxCheckBox(this, -1, _("Loop"));
     m_cb->SetToolTip(_("When checked file will repeat forever"));
-    m_cb->SetValue(g_loopPlayFileToMicIn.load(std::memory_order_relaxed));
+    m_cb->SetValue(g_loopPlayFileFromRadio.load(std::memory_order_relaxed));
 
     // bug: I can't this to align right.....
     wxBoxSizer *sizerTop = new wxBoxSizer(wxHORIZONTAL);
@@ -190,11 +190,17 @@ void MainFrame::OnPlayFileFromRadio(wxCommandEvent& event)
         // Huh?! I just copied wxWidgets-2.9.4/samples/dialogs ....
         // (There's no extra control if the dialog was never displayed, i.e.
         // while a GUI test script is choosing the file.)
-        g_loopPlayFileFromRadio.store(
-            ctrl != nullptr ?
-                static_cast<MyExtraPlayFilePanel*>(ctrl)->getLoopPlayFileToMicIn() :
-                (g_pathDialogTestHook && g_pathDialogTestOptions[wxT("loop")]),
-            std::memory_order_relaxed);
+        bool isLooped = m_menuItemLoopFileFromRadio->IsChecked();
+        if (ctrl != nullptr)
+        {
+            isLooped = static_cast<MyExtraPlayFilePanel*>(ctrl)->getLoopPlayFileToMicIn();
+        }
+        else if (g_pathDialogTestHook && g_pathDialogTestOptions.count(wxT("loop")) > 0)
+        {
+            isLooped = g_pathDialogTestOptions[wxT("loop")];
+        }
+        g_loopPlayFileFromRadio.store(isLooped, std::memory_order_relaxed);
+        m_menuItemLoopFileFromRadio->Check(isLooped);
 
         wxString statusText = "";
         if(extension == wxT("raw")) {
@@ -209,6 +215,12 @@ void MainFrame::OnPlayFileFromRadio(wxCommandEvent& event)
         m_menuItemPlayFileFromRadio->SetItemLabel(wxString(_("Stop Play File - From Radio...")));
         g_playFileFromRadio.store(true, std::memory_order_release);
     }
+}
+
+// Takes effect on a file that's being played too, when it gets to its end.
+void MainFrame::OnLoopFileFromRadio(wxCommandEvent& event)
+{
+    g_loopPlayFileFromRadio.store(event.IsChecked(), std::memory_order_relaxed);
 }
 
 void MainFrame::StopRecFileFromRadio()

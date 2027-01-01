@@ -509,6 +509,7 @@ class MainFrame : public TopFrame
         void OnToolsOptionsUI(wxUpdateUIEvent& event) override;
 
         void OnPlayFileFromRadio( wxCommandEvent& event ) override;
+        void OnLoopFileFromRadio( wxCommandEvent& event ) override;
         void OnToolsExportConfig( wxCommandEvent& event ) override;
         void OnToolsExportConfigUI( wxUpdateUIEvent& event ) override;
         void OnToolsImportConfig( wxCommandEvent& event ) override;

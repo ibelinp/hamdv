@@ -149,6 +149,7 @@ class TopFrame : public wxFrame
         StateBar* m_stateBar;
 
         wxMenuItem* m_menuItemPlayFileFromRadio;
+        wxMenuItem* m_menuItemLoopFileFromRadio;
         wxMenuItem* m_menuItemExportConfig;
         wxMenuItem* m_menuItemImportConfig;
 
@@ -201,6 +202,7 @@ class TopFrame : public wxFrame
         virtual void OnToolsUDP( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsOptionsUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnPlayFileFromRadio( wxCommandEvent& event ) { event.Skip(); }
+        virtual void OnLoopFileFromRadio( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsExportConfig( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsExportConfigUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsImportConfig( wxCommandEvent& event ) { event.Skip(); }
