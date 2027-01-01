@@ -725,7 +725,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     sbSizer_hamlib->Add(m_ckboxUseAnalogModes, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 5);
 
     m_ckboxSaveRestoreFrequency = new wxCheckBox(sb_hamlib, wxID_ANY, _("Save and restore the frequency on start and stop"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxSaveRestoreFrequency->SetToolTip(_("When checked, Start sets the radio to the frequency HamDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, HamDV shows the radio's current frequency on Start and leaves the radio where it is on Stop."));
+    m_ckboxSaveRestoreFrequency->SetToolTip(_("When checked, Start sets the radio to the frequency HamDV last used, and Stop returns the radio to the frequency and mode it had before Start. When unchecked, HamDV shows the radio's current frequency on Start, unless you chose another one while stopped, and leaves the radio where it is on Stop."));
     sbSizer_hamlib->Add(m_ckboxSaveRestoreFrequency, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 5);
     
     m_ckboxFrequencyEntryAsKHz = new wxCheckBox(sb_hamlib, wxID_ANY, _("Frequency entry in kHz"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);

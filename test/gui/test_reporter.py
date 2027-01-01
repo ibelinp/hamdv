@@ -1486,7 +1486,8 @@ def test_qsy_with_radio():
             settings = reporter_settings(server.hostname)
             settings.update(audio_settings())
             settings.update({"/Reporting/ManualFrequencyReporting": False, "/Hamlib/UseForPTT": True,
-                             "/Hamlib/RigNameStr": "Hamlib Dummy", "/Reporting/FrequencyAsKHz": as_khz})
+                             "/Hamlib/RigNameStr": "Hamlib Dummy", "/Reporting/FrequencyAsKHz": as_khz,
+                             "/Hamlib/SaveRestoreFrequencyOnStart": True})
             with freedvtest.start(settings=settings) as app:
                 open_reporter(app)
                 start_modem(app)
@@ -3114,7 +3115,8 @@ def radio_settings(server, radio):
     settings = reporter_settings(server.hostname)
     settings.update(audio_settings())
     settings.update({"/Reporting/ManualFrequencyReporting": False, "/Hamlib/UseForPTT": True,
-                     "/Hamlib/RigNameStr": Rigctld.RIG_NAME, "/Hamlib/SerialPort": radio.address})
+                     "/Hamlib/RigNameStr": Rigctld.RIG_NAME, "/Hamlib/SerialPort": radio.address,
+                     "/Hamlib/SaveRestoreFrequencyOnStart": True})
     return settings
 
 

@@ -572,7 +572,10 @@ void MainFrame::onRadioConnected_(IRigController*)
 {
     // If the user doesn't want frequencies saved and restored, the radio
     // keeps its current frequency (and FreeDV picks it up from the radio).
-    bool saveRestoreFrequency = wxGetApp().appConfiguration.rigControlConfiguration.hamlibSaveRestoreFrequency;
+    // Unless one was chosen here while stopped: that's where to go.
+    bool isFrequencyChosen = isFrequencyChosenWhileStopped_.exchange(false, std::memory_order_acq_rel) &&
+        wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency > 0;
+    bool saveRestoreFrequency = isFrequencyChosen || wxGetApp().appConfiguration.rigControlConfiguration.hamlibSaveRestoreFrequency;
     auto rigController = snapshotRigFrequencyController();
     if (rigController && 
         (wxGetApp().appConfiguration.rigControlConfiguration.hamlibEnableFreqModeChanges || wxGetApp().appConfiguration.rigControlConfiguration.hamlibEnableFreqChangesOnly) &&
@@ -2439,6 +2442,7 @@ void MainFrame::OnChangeReportFrequency( wxCommandEvent& event )
         }
         
         auto rigController = snapshotRigFrequencyController();
+        if (!m_RxRunning.load(std::memory_order_acquire)) isFrequencyChosenWhileStopped_.store(true, std::memory_order_release);
         if (rigController != nullptr && 
             wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency > 0 && 
             (wxGetApp().appConfiguration.rigControlConfiguration.hamlibEnableFreqModeChanges || wxGetApp().appConfiguration.rigControlConfiguration.hamlibEnableFreqChangesOnly))
@@ -2967,10 +2971,39 @@ void MainFrame::updateReportingButtons_()
 }
 
 // It never transmits; it only says something on the map.
+// Gets on the map first if need be, or says why that can't be.
 void MainFrame::OnMapStatus(wxCommandEvent&)
 {
-    mapStatus_.click(std::chrono::steady_clock::now());
+    if (!m_RxRunning.load(std::memory_order_acquire) && !applyingSettings_)
+    {
+        showMapHint_(_("Start the modem first"));
+        return;
+    }
+
+    auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
+    bool wasOnMap = reporting.reportingEnabled && reporting.hamdvReporterEnabled;
+    if (!wasOnMap)
+    {
+        if (!askWhoIsReporting_()) return;
+        wxCommandEvent event;
+        OnToggleHamDVReporting(event);
+    }
+
+    // (What it still says from before is what was wanted.)
+    if (wasOnMap || mapStatus_.kind() == MapStatus::Kind::TRX) mapStatus_.click(std::chrono::steady_clock::now());
+
+    auto& reporter = wxGetApp().m_hamdvReporterObject;
+    showMapHint_(reporter && reporter->isConnected() ? wxString() : _("Connecting to the map..."));
     updateMapStatus_();
+}
+
+// For a few seconds, where it says who'd like to join.
+void MainFrame::showMapHint_(wxString const& hint)
+{
+    mapHint_ = hint;
+    if (hint.IsEmpty()) mapHintTimer_.Stop();
+    else mapHintTimer_.StartOnce(5000);
+    showWouldLikeToJoin_(shownWouldLikeToJoin_, true);
 }
 
 static const wxColour JOIN_COLOUR(0x7f, 0xe3, 0xff); // as on the map
@@ -2997,6 +3030,8 @@ void MainFrame::updateMapStatus_()
     wxString label = wxT("TRX");
     wxColour background = DarkTheme::button();
     wxColour text = DarkTheme::text();
+    bool isOnMap = station.isConnected && reporter && reporter->isConnected();
+    if (isOnMap && !mapHint_.IsEmpty()) showMapHint_(wxString());
     if (mapStatus_.kind() == MapStatus::Kind::CQ)
     {
         label = wxString::Format("CQ %d", mapStatus_.minutesLeft(now));
@@ -3014,24 +3049,27 @@ void MainFrame::updateMapStatus_()
         label = wxT("RX");
         background = DarkTheme::card(); // (only its outline shows)
     }
+    if (!isOnMap && mapStatus_.kind() != MapStatus::Kind::TRX)
+    {
+        // Wanted, but nobody can see it yet.
+        background = DarkTheme::button();
+        text = DarkTheme::mutedText();
+    }
     if (label != m_mapStatusButton->GetLabel()) m_mapStatusButton->SetLabel(label);
-    if (background != m_mapStatusButton->GetBackgroundColour())
+    if (background != m_mapStatusButton->GetBackgroundColour() || text != m_mapStatusButton->GetForegroundColour())
     {
         m_mapStatusButton->SetBackgroundColour(background);
         m_mapStatusButton->SetForegroundColour(text);
         m_mapStatusButton->Refresh();
     }
-    bool isActive = station.isConnected && reporter && reporter->isConnected();
-    if (isActive != m_mapStatusButton->IsEnabled()) m_mapStatusButton->Enable(isActive);
-
     showWouldLikeToJoin_(reporter ? reporter->wouldLikeToJoin() : std::vector<std::string>());
 }
 
 // In a place of its own that's empty otherwise, so that nothing moves.
-void MainFrame::showWouldLikeToJoin_(std::vector<std::string> const& callsigns)
+void MainFrame::showWouldLikeToJoin_(std::vector<std::string> callsigns, bool hasHintChanged)
 {
     int width = m_textWouldLikeToJoin->GetClientSize().x;
-    if (callsigns == shownWouldLikeToJoin_ && width == shownWouldLikeToJoinWidth_) return;
+    if (callsigns == shownWouldLikeToJoin_ && width == shownWouldLikeToJoinWidth_ && !hasHintChanged) return;
     shownWouldLikeToJoin_ = callsigns;
     shownWouldLikeToJoinWidth_ = width;
 
@@ -3052,6 +3090,7 @@ void MainFrame::showWouldLikeToJoin_(std::vector<std::string> const& callsigns)
         while (count > 1 && m_textWouldLikeToJoin->GetTextExtent(sentence(count)).x > width) count--;
         text = sentence(count);
     }
+    if (!mapHint_.IsEmpty()) text = mapHint_;
     m_textWouldLikeToJoin->SetLabelText(text);
     m_textWouldLikeToJoin->SetToolTip(callsigns.empty() ? wxString() : sentence(callsigns.size()));
 }

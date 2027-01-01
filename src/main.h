@@ -726,6 +726,7 @@ class MainFrame : public TopFrame
         bool reportFrequencyBoxAsKhz_;
         int64_t reportFrequencyBoxOffsetHz_;
         bool firstFreqUpdateOnConnect_;
+        std::atomic<bool> isFrequencyChosenWhileStopped_{false}; // for the radio, once there is one
 
         // The sideband last told to the reporters (see reportSideband_()).
         IReporter::Sideband reportedSideband_;
@@ -787,7 +788,10 @@ class MainFrame : public TopFrame
         // What the operator says on the HamDV map (see MapStatus).
         MapStatus mapStatus_;
         void updateMapStatus_();
-        void showWouldLikeToJoin_(std::vector<std::string> const& callsigns);
+        void showWouldLikeToJoin_(std::vector<std::string> callsigns, bool hasHintChanged = false);
+        void showMapHint_(wxString const& hint);
+        wxString mapHint_;
+        wxTimer mapHintTimer_;
         std::vector<std::string> shownWouldLikeToJoin_;
         int shownWouldLikeToJoinWidth_ = 0;
 

@@ -504,10 +504,10 @@ NBeeTV) can report that as well: its entry in the Mode column of the Tools->Free
 Reporter window then shows both, e.g. "RADEV2 (NBeeTV)". A station that reports no
 such mode, or stops reporting one, shows just its FreeDV mode as before.
 
-By default, pushing Start sets the radio to the frequency FreeDV last used, and pushing Stop returns the radio to the
-frequency and mode it had before Start. To leave the radio's frequency alone instead (FreeDV shows the radio's current
-frequency on Start, and the radio stays where it is on Stop), uncheck "Save and restore the frequency on start and stop"
-in Settings->Edit Settings->Rig Control. This applies to both Hamlib and OmniRig.
+By default, pushing Start leaves the radio on the frequency it's on, and HamDV shows that. If you choose a frequency in
+HamDV while it's stopped, Start takes the radio there. The radio stays where it is on Stop. To have Start set the radio to
+the frequency HamDV last used instead, and Stop return it to the frequency and mode it had before Start, check "Save and
+restore the frequency on start and stop" in Settings->Edit Settings->Rig Control. This applies to both Hamlib and OmniRig.
 
 *Note: in some setups (such as when using ALE), it is not preferred to have the reporting frequency automatically be 
 in sync with the radio. For example, in the case of ALE, the radio's frequency changes multiple times per second while

@@ -975,10 +975,9 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     mapStatusName->SetForegroundColour(DarkTheme::text());
     mapStatusRow->Add(mapStatusName, 1, centred);
     m_mapStatusButton = new FlatButton(reportingBox, wxT("TRX"));
-    m_mapStatusButton->SetToolTip(_("Shows on the HamDV map if you would like a call (CQ), would like to join the conversation (BK) or are only listening (RX). It does not transmit."));
+    m_mapStatusButton->SetToolTip(_("Shows on the HamDV map if you would like a call (CQ), would like to join the conversation (BK) or are only listening (RX), and turns HamDV reporting on if it's off. It does not transmit."));
     m_mapStatusButton->SetMinSize(FromDIP(wxSize(REPORTING_WIDTH_DIP, -1)));
     m_mapStatusButton->SetName("main.btnMapStatus");
-    m_mapStatusButton->Disable();
     mapStatusRow->Add(m_mapStatusButton, 0, centred);
     reportingSizer->Add(mapStatusRow, 0, expanded | sides | static_cast<int>(wxBOTTOM), gap);
     rightSizer->Add(reportingSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);

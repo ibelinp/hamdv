@@ -1796,6 +1796,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         wxGetApp().appConfiguration.save(pConfig);
     };
     m_hamdvReporting->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateReportingButtons_(); });
+    mapHintTimer_.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { showMapHint_(wxString()); });
     m_mapStatusButton->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateMapStatus_(); });
     m_togBtnOnOff->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnOnOffUI), NULL, this);
     m_togBtnAnalog->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnTogBtnAnalogClickUI), NULL, this);

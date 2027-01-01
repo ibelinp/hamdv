@@ -970,6 +970,56 @@ def test_reporting_buttons():
         quit_and_check_log(app)
 
 
+def test_map_status_button():
+    """What's said on the HamDV map: the button gets on it first, or says why it can't."""
+    button, hint = "main.btnMapStatus", "main.textWouldLikeToJoin"
+
+    def on_map(app):
+        config = app.state()["config"]["reporting"]
+        return config["reportingEnabled"] and config["hamdvReporterEnabled"]
+
+    with audio_devices(), freedvtest.start(settings=settings(
+            Reporting__HamDV__Hostname=NOWHERE, Reporting__HamDV__UseTls=False)) as app:
+        app.wait_for_window("main")
+        check_equal((app.get(button)["enabled"], label(app, button)), (True, "TRX"), "Button before starting")
+        app.click(button)
+        app.wait_until(lambda: label(app, hint) == "Start the modem first", description="it to say why not")
+        check_equal((label(app, button), on_map(app)), ("TRX", False), "Button, and on the map, before starting")
+        app.wait_until(lambda: label(app, hint) == "", timeout=10, description="that to go away")
+
+        start_modem(app)
+        app.click(button)
+        app.wait_for_window("whoIsReporting")
+        app.click("whoIsReporting.cancel")
+        app.wait_for_window_closed("whoIsReporting")
+        check_equal((label(app, button), on_map(app)), ("TRX", False), "Button, and on the map, after cancelling")
+
+        app.click(button)
+        app.wait_for_window("whoIsReporting")
+        app.set_value("whoIsReporting.callsign", CALLSIGN)
+        app.set_value("whoIsReporting.gridSquare", "DM12")
+        app.click("whoIsReporting.ok")
+        app.wait_for_window_closed("whoIsReporting")
+        app.wait_until(lambda: on_map(app) and label(app, button) == "CQ 10", description="it to say CQ")
+        app.wait_until(lambda: app.state()["running"] and app.get("main.btnOnOff")["enabled"], description="the modem to run again")
+        for expected in ("BK 3", "RX"):
+            app.click(button)
+            app.wait_until(lambda: label(app, button) == expected, description="it to say " + expected)
+        check_equal(label(app, hint), "Connecting to the map...", "What it says while there's no connection")
+
+        # Off the map it's still wanted, and the next click gets back on it.
+        app.click("main.btnHamDVReporting")
+        app.wait_until(lambda: not on_map(app), description="reporting to be off")
+        check_equal(label(app, button), "RX", "Button once off the map")
+        app.click(button)
+        app.wait_until(lambda: on_map(app), description="reporting to be on again")
+        check_equal(label(app, button), "RX", "Button once on the map again")
+        app.click(button)
+        app.wait_until(lambda: label(app, button) == "TRX", description="it to say TRX")
+        stop_modem(app)
+        quit_and_check_log(app)
+
+
 def test_play_file():
     """Tools > Play File - From Radio, which stands a file in for the radio."""
     start_item = "Tools/Start Play File - From Radio..."
@@ -4295,6 +4345,7 @@ SCENARIOS = {
     "mode_heard": test_mode_heard,
     "analog": test_analog,
     "reporting_buttons": test_reporting_buttons,
+    "map_status_button": test_map_status_button,
     "play_file": test_play_file,
     "voice_keyer": test_voice_keyer,
     "voice_keyer_reply": test_voice_keyer_reply,

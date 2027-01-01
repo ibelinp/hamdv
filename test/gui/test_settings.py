@@ -822,7 +822,7 @@ def test_rig_control():
             "txtTxRxDelayMilliseconds": "0", "ckboxTOTTimerEnabled": True, "txtTOTTimerSecs": "180",
             "ckboxEnableFreqModeChanges": True, "ckboxEnableFreqChangesOnly": False,
             "ckboxNoFreqModeChanges": False, "ckboxUseAnalogModes": False, "ckboxFrequencyEntryAsKHz": False,
-            "ckboxSaveRestoreFrequency": True,
+            "ckboxSaveRestoreFrequency": False,
         })
         check_equal(label(app, "btnSetPTTKey"), "Change...", "PTT key button")
 
@@ -892,14 +892,14 @@ def test_rig_control():
         check_enabled(app, ["ckboxSaveRestoreFrequency"], False)
         app.click(name("ckboxEnableFreqChangesOnly"))
         check_enabled(app, ["ckboxSaveRestoreFrequency"], True)
-        set_value(app, "ckboxSaveRestoreFrequency", False)
+        set_value(app, "ckboxSaveRestoreFrequency", True)
 
         press_ok(app)
         check_saved(app, {
             "/Rig/EnableSpacebarForPTT": 1, "/Rig/PttKeyCode": WXK_F5, "/Rig/PttMomentaryMode": 1,
             "/Audio/TxRxDelayMilliseconds": 250, "/Rig/TotTimerEnabled": 1, "/Rig/TotTimerSecs": 90,
             "/Hamlib/EnableFreqModeChanges": 0, "/Hamlib/EnableFreqChangesOnly": 1, "/Hamlib/UseAnalogModes": 1,
-            "/Hamlib/SaveRestoreFrequency": 0,
+            "/Hamlib/SaveRestoreFrequencyOnStart": 1,
         })
 
         open_settings(app, "Rig Control")
@@ -907,7 +907,7 @@ def test_rig_control():
             "ckboxEnableSpacebarForPTT": True, "txtPTTKeyName": "F5", "ckboxPTTMomentaryMode": True,
             "txtTxRxDelayMilliseconds": "250", "ckboxTOTTimerEnabled": True, "txtTOTTimerSecs": "90",
             "ckboxEnableFreqModeChanges": False, "ckboxEnableFreqChangesOnly": True,
-            "ckboxNoFreqModeChanges": False, "ckboxSaveRestoreFrequency": False,
+            "ckboxNoFreqModeChanges": False, "ckboxSaveRestoreFrequency": True,
         })
 
         # Neither kind of change; no key; and a time-out that makes no sense

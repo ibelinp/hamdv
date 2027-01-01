@@ -149,11 +149,10 @@ def test_control():
             time.sleep(2)
             check_equal(displayed_frequency(app), "3.6250", "Frequency displayed after the radio moved while stopped")
 
-            # On the next start, the radio's put back where FreeDV was.
+            # On the next start, it's shown where the radio is now.
             start_modem(app)
-            wait_for(lambda: radio.frequency() == 3625000,
-                     lambda: "The radio is on %d Hz after starting again, not 3625000" % radio.frequency())
-            check_equal(displayed_frequency(app), "3.6250", "Frequency displayed after starting again")
+            wait_for_frequency(app, "21.3130", "Frequency displayed after starting again")
+            check_equal(radio.frequency(), 21313000, "Radio's frequency after starting again")
             stop_modem(app)
             quit_and_check_log(app)
 
@@ -196,26 +195,32 @@ def test_frequency_only():
 
 
 def test_save_restore_frequency():
-    """By default, Start puts the radio on the frequency FreeDV last used and
-    Stop puts it back where it was before. Told not to, FreeDV shows where the
-    radio is on Start and leaves it where it is on Stop."""
-    for save_restore in [True, False]:
+    """By default, FreeDV shows where the radio is on Start, unless another
+    frequency was chosen while stopped, and leaves it where it is on Stop. Told
+    to, Start puts the radio on the frequency FreeDV last used and Stop puts it
+    back where it was before."""
+    for save_restore, chosen in [(True, False), (False, False), (False, True)]:
         with Rigctld() as radio, audio_devices():
             radio.set_frequency(14236000)
             radio.command("M AM 6000")
-            extra = dict(Hamlib__SaveRestoreFrequency=save_restore, Reporting__Frequency=7177000)
+            extra = dict(Reporting__Frequency=7177000)
+            if save_restore:
+                extra["Hamlib__SaveRestoreFrequencyOnStart"] = True
             with freedvtest.start(settings=rig_settings(radio.address, **extra)) as app:
                 app.wait_for_window("main")
+                if chosen:
+                    app.set_value("main.cboReportFrequency", "18.1180")
                 start_modem(app)
-                if save_restore:
-                    wait_for(lambda: radio.frequency() == 7177000,
-                             lambda: "The radio is on %d Hz after starting, not 7177000" % radio.frequency())
-                    wait_for_frequency(app, "7.1770", "Frequency displayed after starting")
+                if save_restore or chosen:
+                    wanted, shown = (18118000, "18.1180") if chosen else (7177000, "7.1770")
+                    wait_for(lambda: radio.frequency() == wanted,
+                             lambda: "The radio is on %d Hz after starting, not %d" % (radio.frequency(), wanted))
+                    wait_for_frequency(app, shown, "Frequency displayed after starting")
                 else:
                     wait_for_frequency(app, "14.2360", "Frequency displayed after starting")
                     check_equal(radio.frequency(), 14236000, "Radio's frequency after starting")
-
-                    # Moving it from FreeDV still works; that's where it stays.
+                if not save_restore:
+                    # Moving it from FreeDV works; that's where it stays.
                     app.set_value("main.cboReportFrequency", "7.1770")
                     wait_for(lambda: radio.frequency() == 7177000,
                              lambda: "The radio is on %d Hz, not 7177000" % radio.frequency())
@@ -230,6 +235,13 @@ def test_save_restore_frequency():
                     time.sleep(3)
                     check_equal(radio.frequency(), 7177000, "Radio's frequency after stopping")
                     check("USB" in radio.mode(), "The radio's mode after stopping is %s" % radio.mode())
+
+                    # Tuned elsewhere in the meantime: that's only chosen once.
+                    radio.set_frequency(14236000)
+                    start_modem(app)
+                    wait_for_frequency(app, "14.2360", "Frequency displayed after starting again")
+                    check_equal(radio.frequency(), 14236000, "Radio's frequency after starting again")
+                    stop_modem(app)
                 quit_and_check_log(app)
 
 
@@ -636,14 +648,12 @@ def test_lost():
             stop_modem(app)
             app.message_boxes(clear=True)
 
-            # Once it's back, the next start finds it and puts it where
-            # FreeDV was.
+            # Once it's back, the next start finds it and shows where
+            # it is.
             radio.start()
             radio.set_frequency(7177000)
             start_modem(app)
-            wait_for(lambda: radio.frequency() == 14236000,
-                     lambda: "The radio is on %d Hz once it's back, not 14236000" % radio.frequency())
-            check_equal(displayed_frequency(app), "14.2360", "Frequency displayed once the radio's back")
+            wait_for_frequency(app, "7.1770", "Frequency displayed once the radio's back")
             app.click("main.btnPTT")
             wait_for_transmit(app)
             wait_for(radio.transmitting, "The radio wasn't keyed")
@@ -746,7 +756,7 @@ def test_ptt_test_while_running():
 def test_settings_while_running():
     """The radio's settings changed while FreeDV is running take effect
     without stopping it: FreeDV lets go of the radio it had and connects with
-    the new settings, putting that radio where FreeDV is."""
+    the new settings, showing where that radio is."""
     with Rigctld() as first, Rigctld() as second, audio_devices():
         first.set_frequency(14236000)
         second.set_frequency(7177000)
@@ -764,23 +774,20 @@ def test_settings_while_running():
             app.wait_until(lambda: app.get("main.btnOnOff")["enabled"], description="the settings to be applied")
             check(app.state()["running"], "Changing the radio's settings stopped FreeDV")
 
-            # The new radio is put where FreeDV was, and followed from then on.
-            # FreeDV sets its frequency and then its mode, and sends the
-            # frequency again after a mode change (as some radios move a
-            # little on changing it), so its dial isn't turned until that's
-            # all done: a turn in between would be undone.
-            wait_for(lambda: (second.frequency(), second.mode()) == (14236000, "PKTUSB"),
-                     lambda: "The new radio is on %d Hz %s, not 14236000 Hz PKTUSB" %
-                             (second.frequency(), second.mode()))
+            # The new radio is left where it is, in the right mode, and followed.
+            # (Its dial isn't turned until setting the mode is all done, as
+            # FreeDV sends the frequency again after that.)
+            wait_for_frequency(app, "7.1770", "Frequency displayed once reconnected")
+            wait_for(lambda: second.mode() == "PKTUSB", lambda: "The new radio's mode is %s" % second.mode())
             time.sleep(1)
-            check_equal(displayed_frequency(app), "14.2360", "Frequency displayed once reconnected")
-            second.set_frequency(7177000)
-            wait_for_frequency(app, "7.1770", "Frequency displayed after turning the new radio's dial")
+            check_equal(second.frequency(), 7177000, "The new radio's frequency")
+            second.set_frequency(21313000)
+            wait_for_frequency(app, "21.3130", "Frequency displayed after turning the new radio's dial")
 
             # The old one isn't.
             first.set_frequency(3625000)
             time.sleep(3)
-            check_equal(displayed_frequency(app), "7.1770", "Frequency displayed after turning the old radio's dial")
+            check_equal(displayed_frequency(app), "21.3130", "Frequency displayed after turning the old radio's dial")
 
             # Transmitting keys the new radio and not the old.
             app.click("main.btnPTT")
