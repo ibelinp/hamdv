@@ -1436,9 +1436,11 @@ def test_import_more():
 
             # A device found from part of the description it's shown as.
             if not freedvtest.audio.FIXED_DEVICES:
+                # (Which the list marks as a radio's, but other programs don't.)
                 dax_shown = [item["label"] for item in app.get("wizard.cbRadioOut")["items"]
                              if item.get("data") == dax][0]
-                check_equal(import_wsjtx(SoundOutName=dax_shown[:-4]),
+                check(extra[dax] in dax_shown, "%r is shown as %r" % (extra[dax], dax_shown))
+                check_equal(import_wsjtx(SoundOutName=extra[dax][:-4]),
                             "Imported: radio audio devices. Review each page before clicking Finish.",
                             "Import result")
                 check_equal(app.get("wizard.cbRadioOut")["data"], dax, "Radio output")
