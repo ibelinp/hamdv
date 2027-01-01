@@ -993,10 +993,10 @@ void MainFrame::OnTxLevelContextMenu( wxContextMenuEvent& )
 
     wxMenu menu;
     wxString toggleLabel = hasSaved
-        ? wxString::Format(_("Disable auto-save of TX atten for %s"), bandName)
-        : wxString::Format(_("Enable auto-save of TX atten for %s"),  bandName);
+        ? wxString::Format(_("Disable auto-save of TX level for %s"), bandName)
+        : wxString::Format(_("Enable auto-save of TX level for %s"),  bandName);
     auto toggleItem  = menu.Append(wxID_ANY, toggleLabel);
-    auto restoreItem = menu.Append(wxID_ANY, wxString::Format(_("Restore TX atten level for %s"), bandName));
+    auto restoreItem = menu.Append(wxID_ANY, wxString::Format(_("Restore TX level for %s"), bandName));
     restoreItem->Enable(hasSaved);
 
     // Toggle: Enable saves the current level and opts the band into auto-save;
@@ -1050,10 +1050,10 @@ void MainFrame::OnTuneAttenContextMenu( wxContextMenuEvent& )
         bool hasSaved = (attenMap.find(bandName) != attenMap.end());
 
         wxString toggleLabel = hasSaved
-            ? wxString::Format(_("Disable auto-save of tune atten for %s"), bandName)
-            : wxString::Format(_("Enable auto-save of tune atten for %s"),  bandName);
+            ? wxString::Format(_("Disable auto-save of tune level for %s"), bandName)
+            : wxString::Format(_("Enable auto-save of tune level for %s"),  bandName);
         auto toggleItem  = menu.Append(wxID_ANY, toggleLabel);
-        auto restoreItem = menu.Append(wxID_ANY, wxString::Format(_("Restore tune atten level for %s"), bandName));
+        auto restoreItem = menu.Append(wxID_ANY, wxString::Format(_("Restore tune level for %s"), bandName));
         restoreItem->Enable(hasSaved);
 
         menu.Bind(wxEVT_MENU, [this, bandName, hasSaved](wxCommandEvent&) {
@@ -2077,12 +2077,12 @@ void MainFrame::OnTogBtnTune(wxCommandEvent&)
     if (newTx)
     {
         fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)g_tuneLevel/10.0, 1), DECIBEL_STR);
-        m_txLevelBox->SetLabel(_("Tune &Attenuation"));
+        m_txLevelBox->SetLabel(_("Tune &Level"));
     }
     else
     {
         fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)g_txLevel/10.0, 1), DECIBEL_STR);
-        m_txLevelBox->SetLabel(_("TX &Attenuation"));
+        m_txLevelBox->SetLabel(_("TX &Level"));
     }
 
     m_txtTxLevelNum->SetLabel(fmtString);

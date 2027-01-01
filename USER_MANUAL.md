@@ -249,11 +249,11 @@ and for the basic operation of the FreeDV software.
 Sound card levels are generally adjusted in the computer's Control
 Panel or Settings, or in some cases via controls on your rig interface
 hardware or menus on your radio. In-app adjustments can also be done
-using the **TX Attenuation** control on the right-hand side of the main
+using the **TX Level** control on the right-hand side of the main
 window. Drag its slider, or use the `−` and `+` buttons at its ends to
 adjust by exactly 0.2 dB; the mouse scroll wheel can also be used to
-generate 0.2dB steps whilst hovering anywhere over the TX Attenuation
-control area. Values below 0 dB attenuate the transmit signal.
+generate 0.2dB steps whilst hovering anywhere over the TX Level
+control area. 0 dB is full level; lower values turn the transmit signal down.
 
 When FreeDV is running, you can observe the sound card signals in the
 main window tabs (From Radio, From Mic, From Decoder).
@@ -268,26 +268,26 @@ nudged.  More **is not better** with the FreeDV transmit signal.
 Overdriving your transmitter will lead to a distorted transmit signal, and
 a poor SNR at the receiver.  This is a very common problem.
 
-   Right-clicking on the **TX Attenuation** control top row opens a context menu
+   Right-clicking on the **TX Level** control top row opens a context menu
    with the following options for the currently active amateur band:
 
-   * **Enable auto-save of TX atten for [band]** — saves the current level for
+   * **Enable auto-save of TX level for [band]** — saves the current level for
      that band and enables automatic saving whenever the band is left or the
-     program is closed. The menu item changes to **Disable auto-save of TX atten
+     program is closed. The menu item changes to **Disable auto-save of TX level
      for [band]** once enabled, which removes the saved value and stops auto-saving.
-   * **Restore TX atten level for [band]** — reverts the attenuation to the last
+   * **Restore TX level for [band]** — reverts the level to the last
      auto-saved value for that band, useful for recovering a known good level
      after experimenting during a session.
     
    The **Control** panel (right-hand side) contains a **Tune** button which outputs a continuous 1500 Hz carrier for antenna matching, netting etc.
-   While Tune is active the TX Attenuation controls adjust the tune signal level rather than the normal transmit level.
+   While Tune is active the TX Level controls (titled **Tune Level** then) adjust the tune signal rather than the normal transmit level.
 
    Right-clicking the Tune button opens a context menu with the following options:
-   * **Set tune output to minimum (-30 dB)** — immediately sets the tune attenuation to its lowest output level without transmitting, useful for safe low-power antenna tuner testing.
-   * Per-band **Enable/Disable auto-save** and **Restore** options, similar to those described above for TX attenuation (shown only when a band is known).
+   * **Set tune output to minimum (-30 dB)** — immediately sets the tune level to its lowest without transmitting, useful for safe low-power antenna tuner testing.
+   * Per-band **Enable/Disable auto-save** and **Restore** options, similar to those described above for the TX level (shown only when a band is known).
    
    FreeDV will automatically detect band changes (via Hamlib or OmniRig CAT, or manual
-   frequency entry) and load any saved attenuation value for the new band.
+   frequency entry) and load any saved level for the new band.
    When a band is left the current values for that band are saved immediately.
    
 1. RADE can drive your transmitter at an average power of 45 to 55% of its peak power rating.  For example 45W RMS for a 100W PEP radio. Make sure your transmitter can handle continuous power output at these levels, and reduce the power if necessary. More information can be found in the "Operator Tips" section of the [RADE introduction document](https://github.com/drowe67/radae/blob/main/doc/rade_intro_waveform.pdf).
@@ -1009,7 +1009,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 ## HamDV V3.2.0 January 2027
 
 1. Enhancements:
-    * TX Attenuation is a slider, with − and + for exact 0.2 dB steps.
+    * TX Level (was TX Attenuation) is a slider, with − and + for exact 0.2 dB steps.
     * The level meter says what it shows: "From radio" on receive, "Mic" on transmit.
     * The chart beside the waterfall is labeled "SNR". The SNR tab, which showed the same, is gone.
     * The SNR meter and chart use the colors chosen for the waterfall.

@@ -592,7 +592,7 @@ def test_tx_level():
     with audio_devices():
         with freedvtest.start(settings=settings(Reporting__Frequency=14236000)) as app:
             app.wait_for_window("main")
-            check_equal(label(app, "main.boxTxLevel"), "TX Attenuation", "Level box's title")
+            check_equal(label(app, "main.boxTxLevel"), "TX Level", "Level box's title")
             check_equal(tx_level(app), "0.0dB", "TX attenuation")
 
             # Exact steps down and up, with the slider following, stopping at
@@ -613,7 +613,7 @@ def test_tx_level():
             # Tune sends a tone to the radio at a level of its own.
             start_modem(app)
             app.click("main.btnTune")
-            check_equal(label(app, "main.boxTxLevel"), "Tune Attenuation", "Level box's title while tuning")
+            check_equal(label(app, "main.boxTxLevel"), "Tune Level", "Level box's title while tuning")
             check_equal(tx_level(app), "0.0dB", "Tune attenuation")
             check_equal(app.get(TX_SLIDER)["value"], 0, "Slider while tuning")
             for control in ["main.btnPTT", "main.btnVoiceKeyer", "main.cboReportFrequency"]:
@@ -628,8 +628,8 @@ def test_tx_level():
             # Its menu can take it straight to the bottom.
             items = app.context_menu("main.btnTune", choose="Set tune output to minimum (-30 dB)")
             check_equal([item["label"] for item in items],
-                        ["Set tune output to minimum (-30 dB)", "Enable auto-save of tune atten for 20m",
-                         "Restore tune atten level for 20m"], "Tune button's menu")
+                        ["Set tune output to minimum (-30 dB)", "Enable auto-save of tune level for 20m",
+                         "Restore tune level for 20m"], "Tune button's menu")
             check_equal(tx_level(app), "-30.0dB", "Tune attenuation")
             time.sleep(0.5)
             low_level = level(RADIO_TX_MONITOR)
@@ -637,7 +637,7 @@ def test_tx_level():
                   % (low_level, full_level))
 
             app.click("main.btnTune")
-            check_equal(label(app, "main.boxTxLevel"), "TX Attenuation", "Level box's title")
+            check_equal(label(app, "main.boxTxLevel"), "TX Level", "Level box's title")
             check_equal(tx_level(app), "-6.0dB", "TX attenuation after tuning")
             check_equal(app.get(TX_SLIDER)["value"], -60, "Slider after tuning")
             for control in ["main.btnPTT", "main.btnVoiceKeyer", "main.cboReportFrequency"]:
@@ -647,21 +647,21 @@ def test_tx_level():
 
             # Attenuation can be kept separately for each band, with a way
             # back to what it was when the band was last switched to.
-            items = app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 20m")
+            items = app.context_menu("main.textTxLevel", choose="Enable auto-save of TX level for 20m")
             check_equal([(item["label"], item["enabled"]) for item in items],
-                        [("Enable auto-save of TX atten for 20m", True), ("Restore TX atten level for 20m", False)],
+                        [("Enable auto-save of TX level for 20m", True), ("Restore TX level for 20m", False)],
                         "TX attenuation's menu")
             change_tx_level(app, -1)
             check_equal(tx_level(app), "-7.0dB", "TX attenuation")
-            items = app.context_menu("main.textTxLevel", choose="Restore TX atten level for 20m")
+            items = app.context_menu("main.textTxLevel", choose="Restore TX level for 20m")
             check_equal([(item["label"], item["enabled"]) for item in items],
-                        [("Disable auto-save of TX atten for 20m", True), ("Restore TX atten level for 20m", True)],
+                        [("Disable auto-save of TX level for 20m", True), ("Restore TX level for 20m", True)],
                         "TX attenuation's menu")
             check_equal(tx_level(app), "-6.0dB", "TX attenuation after restoring")
-            app.context_menu("main.textTxLevel", choose="Disable auto-save of TX atten for 20m")
-            items = app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 20m")
+            app.context_menu("main.textTxLevel", choose="Disable auto-save of TX level for 20m")
+            items = app.context_menu("main.textTxLevel", choose="Enable auto-save of TX level for 20m")
             check_equal([(item["label"], item["enabled"]) for item in items],
-                        [("Enable auto-save of TX atten for 20m", True), ("Restore TX atten level for 20m", False)],
+                        [("Enable auto-save of TX level for 20m", True), ("Restore TX level for 20m", False)],
                         "TX attenuation's menu after turning auto-save off")
 
             stop_modem(app)
@@ -2205,8 +2205,8 @@ def test_tune_level_per_band():
             change_tx_level(app, -1)
             check_equal(tx_level(app), "-1.0dB", "Tune attenuation")
 
-            enable, disable, restore = ("Enable auto-save of tune atten for 20m", "Disable auto-save of tune atten for 20m",
-                                        "Restore tune atten level for 20m")
+            enable, disable, restore = ("Enable auto-save of tune level for 20m", "Disable auto-save of tune level for 20m",
+                                        "Restore tune level for 20m")
             items = app.context_menu("main.btnTune", choose=enable)
             check_equal([(item["label"], item["enabled"]) for item in items][1:], [(enable, True), (restore, False)],
                         "Tune button's menu")
@@ -2286,16 +2286,16 @@ def test_band_names():
                 app.set_value("main.cboReportFrequency", frequency)
                 items = app.context_menu("main.textTxLevel")
                 check_equal([item["label"] for item in items],
-                            ["Enable auto-save of TX atten for " + band, "Restore TX atten level for " + band],
+                            ["Enable auto-save of TX level for " + band, "Restore TX level for " + band],
                             "TX attenuation's menu on " + frequency)
 
             # Each band's is kept apart from the others'.
             app.set_value("main.cboReportFrequency", "7.1770")
             change_tx_level(app, -1)
-            app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 40m")
+            app.context_menu("main.textTxLevel", choose="Enable auto-save of TX level for 40m")
             app.set_value("main.cboReportFrequency", "14.2360")
             change_tx_level(app, -1)
-            app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 20m")
+            app.context_menu("main.textTxLevel", choose="Enable auto-save of TX level for 20m")
             check_equal(label(app, "main.textTxLevel"), "-2.0dB", "TX attenuation on 20m")
             app.set_value("main.cboReportFrequency", "7.1770")
             app.wait_until(lambda: label(app, "main.textTxLevel") == "-1.0dB", timeout=5,

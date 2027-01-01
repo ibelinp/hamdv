@@ -860,7 +860,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(levelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Transmit level
-    m_txLevelBox = new CardBox(m_panel, _("TX &Attenuation"));
+    m_txLevelBox = new CardBox(m_panel, _("TX &Level"));
     wxBoxSizer* txLevelSizer = new wxStaticBoxSizer(m_txLevelBox, wxVERTICAL);
     wxString fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)0, 1), DECIBEL_STR);
     m_txtTxLevelNum = new wxStaticText(m_txLevelBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize,
