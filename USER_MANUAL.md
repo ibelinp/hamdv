@@ -329,8 +329,8 @@ By default FreeDV shows frequencies as your radio's USB dial reading. As RADEV2 
 1.5kHz above the dial, and some operators prefer to see that center frequency instead. To do this, select "Center" for
 "Show frequencies as" in Settings->Edit Settings->Rig Control. With "Center" selected:
 
-* The frequency box in the main window is labeled "Center Freq." and shows and accepts center frequencies (e.g. 14.2375
-  for a dial of 14.2360). Hovering over it shows the matching dial frequency and the radio's mode, e.g. "14.2360MHz USB
+* The frequency box in the main window is labeled "Center Freq." and shows and accepts center frequencies (e.g. 14.237.500
+  for a dial of 14.236.000). Hovering over it shows the matching dial frequency and the radio's mode, e.g. "14.2360MHz USB
   dial" (or "LSB" if the radio is on the wrong sideband). Hovering over a frequency in its drop-down list shows that
   frequency's USB dial in the same way.
 * The Predefined Frequencies list in Settings->Edit Settings->Rig Control shows and accepts center frequencies.
@@ -487,6 +487,8 @@ or unchecking "Frequency entry in kHz") and will turn red if the entered value i
 also enabled, this frequency will automatically remain in sync with the current VFO on the radio (i.e. if the 
 frequency is changed in the application, the radio will also change its frequency). Double-clicking on users in 
 the Tools->FreeDV Reporter window will also cause this frequency to change to match the other user.
+
+In MHz, the frequency is shown as on most radios, to the Hz: 25.455.000. Type it that way, or as 25.455.
 
 With Hamlib or OmniRig enabled (and "Manual Frequency Reporting" turned off), FreeDV also reports which sideband 
 (USB or LSB) the radio is on. Other stations' sidebands, where their versions of FreeDV report them, are shown when
@@ -1012,6 +1014,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * The waterfall's colors are "Thermal" by default. Anyone who used an earlier version keeps the colors they had.
     * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM-D for it, if it controls the radio's mode. Otherwise choose FM-D on the radio, if it has it: it takes the sound from HamDV only. In plain FM, some radios send their own microphone too, or don't send HamDV's sound at all. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
+    * The frequency is shown as on most radios: 25.455.000. Typing 25.455 still works.
 2. Bugfixes:
     * Mac: fix a crash when quitting from the Dock, or shutting down the Mac, with the modem running.
 

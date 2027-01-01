@@ -474,10 +474,38 @@ uint64_t ReportingConfiguration::ShiftedFrequency(uint64_t hz)
     return hz;
 }
 
+// Reads MHz written with points as radios do ("25.455.000"), or with one
+// ("25.455"). The latter goes for locales with a decimal comma too, in which
+// it'd otherwise be 25455: the frequency's shown to them with points.
+static bool radioFrequencyToMhz(wxString const& text, double& mhz)
+{
+    constexpr size_t GROUP_DIGITS = 3;
+
+    wxString rest;
+    wxString digits = text.BeforeFirst('.', &rest);
+    if (rest.Contains("."))
+    {
+        wxString hzDigits;
+        wxString khzDigits = rest.BeforeFirst('.', &hzDigits);
+        if (khzDigits.Length() != GROUP_DIGITS || hzDigits.Length() > GROUP_DIGITS) return false;
+        rest = khzDigits + hzDigits;
+    }
+
+    auto isDigits = [](wxString const& part) {
+        return !part.IsEmpty() && part.find_first_not_of("0123456789") == wxString::npos;
+    };
+    return isDigits(digits) && isDigits(rest) && (digits + "." + rest).ToCDouble(&mhz) && std::isfinite(mhz);
+}
+
 uint64_t ReportingConfiguration::DisplayedFrequencyToHz(wxString const& text, bool asKhz)
 {
+    const wxString trimmed = text.Strip(wxString::both);
     double value = 0;
-    if (!wxNumberFormatter::FromString(text.Strip(wxString::both), &value) || !std::isfinite(value))
+    if (!asKhz && radioFrequencyToMhz(trimmed, value))
+    {
+        // (As the box shows it: see below.)
+    }
+    else if (!wxNumberFormatter::FromString(trimmed, &value) || !std::isfinite(value))
     {
         return 0;
     }
@@ -506,6 +534,12 @@ wxString ReportingConfiguration::ListedFrequency(wxString const& text, bool asKh
 wxString ReportingConfiguration::HzToDisplayedFrequency(uint64_t hz, bool asKhz)
 {
     return asKhz ? wxNumberFormatter::ToString(hz / 1000.0, 1) : wxNumberFormatter::ToString(hz / 1000000.0, 4);
+}
+
+wxString ReportingConfiguration::HzToRadioFrequency(uint64_t hz, bool asKhz)
+{
+    if (asKhz) return HzToDisplayedFrequency(hz, asKhz);
+    return wxString::Format("%" PRIu64 ".%03" PRIu64 ".%03" PRIu64, hz / 1000000, hz / 1000 % 1000, hz % 1000);
 }
 
 wxString ReportingConfiguration::OffsetDisplayedFrequency(wxString const& text, bool asKhz, int64_t offsetHz)

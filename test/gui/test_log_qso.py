@@ -193,7 +193,7 @@ def test_manual():
 
             # The frequency follows what FreeDV's reporting.
             app.set_value("main.cboReportFrequency", "7.1770")
-            app.wait_until(lambda: app.get("main.cboReportFrequency")["value"] == "7.1770")
+            app.wait_until(lambda: freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]) == "7.1770")
             open_log_entry(app)
             check_equal(log_entry(app)["frequency"], "7.1770", "Frequency after changing band")
             fill_in(app, dxCall="vk5dgr")
@@ -243,7 +243,7 @@ def test_centre_frequency():
         with freedvtest.start(settings=logging_settings(logger, Reporting__FrequencyAsCentre=True)) as app:
             app.wait_for_window("main")
             start_modem(app)
-            check_equal(number(app.get("main.cboReportFrequency")["value"]), "14.2375", "Frequency box (the centre)")
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2375", "Frequency box (the centre)")
 
             open_log_entry(app)
             check_equal(number(log_entry(app)["frequency"]), "14.2360", "Frequency (the dial)")

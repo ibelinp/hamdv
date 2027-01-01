@@ -124,6 +124,8 @@ public:
     // number, not above 0, or beyond MAX_FREQUENCY_HZ. Anything typed by a
     // user, or read back from a list of them, goes through this before it
     // becomes a frequency, rather than having a made-up one cast out of it.
+    // In MHz, it can also be written as HzToRadioFrequency() does, with any of
+    // the last three digits left out.
     static uint64_t DisplayedFrequencyToHz(wxString const& text, bool asKhz);
 
     // The frequency, in Hz, that a frequency list entry gives as stored in
@@ -147,6 +149,10 @@ public:
     // A frequency in Hz written as the frequency list writes it (MHz to 4
     // places, or kHz to 1).
     static wxString HzToDisplayedFrequency(uint64_t hz, bool asKhz);
+
+    // A frequency in Hz written as radios show it, to the Hz ("25.455.000"),
+    // whatever the user's locale; or, with asKhz, as above.
+    static wxString HzToRadioFrequency(uint64_t hz, bool asKhz);
 
     // A frequency as the frequency list writes it, moved by offsetHz (e.g.
     // between dial and centre), written the same way; empty if it isn't a

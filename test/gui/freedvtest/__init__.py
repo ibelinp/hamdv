@@ -229,6 +229,14 @@ def private_display(width, height):
             process.wait()
 
 
+def short_frequency(text):
+    """A frequency as the main window shows it ("14.236.000"), as FreeDV shows
+    it elsewhere ("14.2360"); without grouping, and anything else as it is."""
+    dotted = re.fullmatch(r"(\d+)\.(\d{3})\.(\d)00", text)
+    return "%s.%s%s" % dotted.groups() if dotted else text.replace(",", "")
+
+
+
 class FreeDV:
     """A running copy of FreeDV. Create with start()."""
 

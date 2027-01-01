@@ -810,6 +810,13 @@ wxString MainApp::dialToDisplayedFrequency(uint64_t dialHz)
     return ReportingConfiguration::HzToDisplayedFrequency(dialHz + frequencyDisplayOffsetHz(), asKhz);
 }
 
+wxString MainApp::dialToRadioFrequency(uint64_t dialHz)
+{
+    bool asKhz = appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
+    return ReportingConfiguration::HzToRadioFrequency(
+        dialHz != 0 ? dialHz + frequencyDisplayOffsetHz() : 0, asKhz);
+}
+
 void MainApp::OnInitCmdLine(wxCmdLineParser& parser)
 {
     wxApp::OnInitCmdLine(parser);
@@ -1458,7 +1465,7 @@ void MainFrame::loadConfiguration_()
     // wxString::Format() doesn't respect locale but C++ iomanip should. Use the latter instead.
     if (wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency > 0)
     {
-        setReportFrequencyBoxText_(wxGetApp().dialToDisplayedFrequency(
+        setReportFrequencyBoxText_(wxGetApp().dialToRadioFrequency(
             wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency));
         updateFreqBoxTooltip_();
     }
@@ -1820,7 +1827,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         updateFrequencyBack_();
         uint64_t hz = frequencyBack_.goBack(std::chrono::steady_clock::now());
         if (hz == 0) return;
-        setReportFrequencyBoxText_(wxGetApp().dialToDisplayedFrequency(hz));
+        setReportFrequencyBoxText_(wxGetApp().dialToRadioFrequency(hz));
         // (The box doesn't pass it on while it's being typed in.)
         OnChangeReportFrequency(event);
     });
@@ -5597,7 +5604,7 @@ void MainFrame::onQsyRequestUIThread_(QsyRequestArgs* args)
         }
     }
         
-    // (As the frequency box shows it, dial or centre: it's put there below.)
+    // (Dial or centre, as the frequency box shows it.)
     wxString freqString = wxGetApp().dialToDisplayedFrequency(freqHz);
     
     wxString fullMessage = sidebandString.IsEmpty() ?
@@ -5631,9 +5638,10 @@ void MainFrame::onQsyRequestUIThread_(QsyRequestArgs* args)
         // (OnChangeReportFrequency())... Compared as OnChangeReportFrequency()
         // does, not with what's in the box: "14.25" typed in is already
         // 14.2500.
-        bool frequencyChanges = freqString != wxGetApp().dialToDisplayedFrequency(
+        wxString boxString = wxGetApp().dialToRadioFrequency(freqHz);
+        bool frequencyChanges = boxString != wxGetApp().dialToRadioFrequency(
             wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency);
-        setReportFrequencyBoxText_(freqString);
+        setReportFrequencyBoxText_(boxString);
 
         // ...if the frequency changes. If FreeDV's already there, it may
         // still need to change sideband.

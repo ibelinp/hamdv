@@ -528,7 +528,7 @@ void MainFrame::onFrequencyModeChange_(IRigFrequencyController*, uint64_t freq, 
             !wxGetApp().appConfiguration.reportingConfiguration.manualFrequencyReporting))
         {
             // (Dial or centre, as the box shows it.)
-            wxString freqString = wxGetApp().dialToDisplayedFrequency(newFreq);
+            wxString freqString = wxGetApp().dialToRadioFrequency(newFreq);
             
             // Set internal reporting frequency to ensure we don't immediately request
             // a frequency change from the radio (i.e. if rapidly changing frequency
@@ -2367,7 +2367,7 @@ void MainFrame::OnChangeReportFrequencyVerify( wxCommandEvent& event )
     OnChangeReportFrequency(event);
 }
 
-void MainFrame::OnChangeReportFrequency( wxCommandEvent& )
+void MainFrame::OnChangeReportFrequency( wxCommandEvent& event )
 {    
     wxString freqStr = m_cboReportFrequency->GetValue();
     auto oldFreq = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency.get();
@@ -2380,17 +2380,23 @@ void MainFrame::OnChangeReportFrequency( wxCommandEvent& )
     // centre frequency, a dial frequency would move the radio 1.5 kHz down.
     bool boxAsKhz = reportFrequencyBoxAsKhz_;
     auto boxOffset = (uint64_t)reportFrequencyBoxOffsetHz_;
-    wxString oldFreqString = ReportingConfiguration::HzToDisplayedFrequency(
+    wxString oldFreqString = ReportingConfiguration::HzToRadioFrequency(
         oldFreq != 0 ? oldFreq + boxOffset : 0, boxAsKhz);
 
     // Whether what's in the box can be used: empty (no frequency) or a
     // frequency.
     bool entryUsable = true;
-    if (freqStr.Length() > 0)
+    if (oldFreq != 0 && freqStr == oldFreqString)
     {
-        // Rounded to the nearest 100 Hz, as it's used.
+        // As it was (to the Hz, which the box may not show).
+        m_cboReportFrequency->SetForegroundColour(DarkTheme::text());
+    }
+    else if (freqStr.Length() > 0)
+    {
+        // In kHz, to the nearest 100 Hz, as it's shown.
         uint64_t hz = ReportingConfiguration::DisplayedFrequencyToHz(freqStr, boxAsKhz);
-        hz = (hz + 50) / 100 * 100;
+        const uint64_t roundedHz = (hz + 50) / 100 * 100;
+        if (boxAsKhz || roundedHz == 0) hz = roundedHz;
 
         // A centre frequency in the box is the dial below it.
         hz = hz > boxOffset ? hz - boxOffset : 0;
@@ -2446,6 +2452,8 @@ void MainFrame::OnChangeReportFrequency( wxCommandEvent& )
         }
     }
 
+    if (event.GetEventType() == wxEVT_TEXT_ENTER) tidyReportFrequencyBox_();
+
     updateFreqBoxTooltip_();
 
     if (m_reporterDialog != nullptr)
@@ -2482,6 +2490,7 @@ void MainFrame::OnReportFrequencyKillFocus(wxFocusEvent& event)
     // Handle any frequency changes as appropriate.
     wxCommandEvent tmpEvent;
     OnChangeReportFrequency(tmpEvent);
+    tidyReportFrequencyBox_();
 
     TopFrame::OnReportFrequencyKillFocus(event);
 }
@@ -2518,6 +2527,18 @@ void MainFrame::setReportFrequencyBoxText_(wxString const& text)
     m_cboReportFrequency->SetValue(text);
 }
 
+// Once a frequency's typed in ("25.455"), shows it as the box does
+// ("25.455.000"). Anything else typed stays as it is.
+void MainFrame::tidyReportFrequencyBox_()
+{
+    wxString text = m_cboReportFrequency->GetValue();
+    if (ReportingConfiguration::ListedFrequency(text, reportFrequencyBoxAsKhz_).IsEmpty()) return;
+
+    wxString tidied = wxGetApp().dialToRadioFrequency(
+        wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency);
+    if (text != tidied) setReportFrequencyBoxText_(tidied);
+}
+
 void MainFrame::updateFrequencyBack_()
 {
     frequencyBack_.update(
@@ -2529,7 +2550,7 @@ void MainFrame::updateFrequencyBack_()
     if (m_btnFreqBack->IsEnabled() != isUsable) m_btnFreqBack->Enable(isUsable);
 
     // TRANSLATORS: %s is a frequency.
-    wxString toolTip = hz != 0 ? wxString::Format(_("Back to %s"), wxGetApp().dialToDisplayedFrequency(hz)) :
+    wxString toolTip = hz != 0 ? wxString::Format(_("Back to %s"), wxGetApp().dialToRadioFrequency(hz)) :
                                  _("Goes back to the frequency before this one.");
     if (m_btnFreqBack->GetToolTipText() != toolTip) m_btnFreqBack->SetToolTip(toolTip);
 }
@@ -2561,7 +2582,7 @@ void MainFrame::addReportFrequencyToList_(wxString const& freq)
     wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyList = list;
     wxGetApp().appConfiguration.save(pConfig);
 
-    m_reportFrequencyList->Insert(freq, index);
+    m_reportFrequencyList->Insert(listBoxString_(dialFreq), index);
 }
 
 // Right-click on the frequency box: add what's in it to the predefined
@@ -2622,7 +2643,8 @@ void MainFrame::OnReportFrequencyItemMenu(int item)
 
     wxMenu menu;
     wxMenuItem* deleteItem = menu.Append(wxID_ANY,
-        wxString::Format(_("&Delete %s%s from list"), m_reportFrequencyList->GetString(item), units));
+        wxString::Format(_("&Delete %s%s from list"),
+            reportFrequencyListString_(m_reportFrequencyList->GetString(item)), units));
     menu.Bind(wxEVT_MENU, [this, item, top](wxCommandEvent&) {
         OnReportFrequencyItemDelete(item);
         CallAfter([this, top]() {
@@ -2665,17 +2687,14 @@ void MainFrame::OnReportFrequencyItemDelete(int item)
 
 void MainFrame::updateReportingFreqList_()
 {
-    wxString prevSelected = wxGetApp().dialToDisplayedFrequency(
+    wxString prevSelected = wxGetApp().dialToRadioFrequency(
         wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency);
     m_reportFrequencyList->Clear();
 
     // Stored as dial frequencies; shown as the box shows them.
-    bool asKhz = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
-    auto offset = wxGetApp().frequencyDisplayOffsetHz();
     for (auto& item : wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyList.get())
     {
-        wxString shown = offset != 0 ? ReportingConfiguration::OffsetDisplayedFrequency(item, asKhz, offset) : item;
-        m_reportFrequencyList->Append(shown.IsEmpty() ? item : shown);
+        m_reportFrequencyList->Append(listBoxString_(item));
     }
 
     m_reportFrequencyList->SetStringValue(prevSelected);
@@ -2685,14 +2704,18 @@ void MainFrame::updateReportingFreqList_()
     updateFreqBoxLabel_();
 }
 
+// A frequency as the list's kept, as the list in the box shows it.
+wxString MainFrame::listBoxString_(wxString const& kept)
+{
+    uint64_t dialHz = ReportingConfiguration::DisplayedFrequencyToHz(
+        kept, wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz);
+    return dialHz != 0 ? wxGetApp().dialToRadioFrequency(dialHz) : kept;
+}
+
 // A frequency as the list in the box shows it, as the list's kept: dial.
 wxString MainFrame::listDialString_(wxString const& shown)
 {
     auto offset = wxGetApp().frequencyDisplayOffsetHz();
-    if (offset == 0)
-    {
-        return shown;
-    }
     return ReportingConfiguration::OffsetDisplayedFrequency(
         shown, wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz, -offset);
 }

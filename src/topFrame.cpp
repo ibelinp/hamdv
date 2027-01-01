@@ -606,7 +606,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     constexpr int GAP_DIP = 6;
     constexpr int RIGHT_COLUMN_DIP = 190;
 #if !defined(__APPLE__)
-    constexpr int FREQUENCY_WIDTH_DIP = 204; // room for "10489.5400"
+    constexpr int FREQUENCY_WIDTH_DIP = 250; // room for "10489.540.000"
 #endif // !defined(__APPLE__)
     constexpr int TRANSMIT_HEIGHT_DIP = 56;
     constexpr int BUTTON_HEIGHT_DIP = 38;
@@ -680,7 +680,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_cboReportFrequency->SetFont(normalFont.Bold().Scaled(FREQUENCY_FONT_SCALE));
     frequencyCombo->ShowAsText();
 #if defined(__APPLE__)
-    frequencyCombo->SetRoomFor("10489.5400");
+    frequencyCombo->SetRoomFor("10489.540.000");
 #else
     m_cboReportFrequency->SetMinSize(wxSize(FromDIP(FREQUENCY_WIDTH_DIP), -1));
 #endif // defined(__APPLE__)

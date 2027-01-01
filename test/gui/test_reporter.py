@@ -1062,7 +1062,7 @@ def test_qsy():
             app.wait_until(lambda: app.message_boxes(), description="the QSY request to be displayed")
             check_equal([box["message"] for box in app.message_boxes(clear=True)],
                         ["K1ABC has requested that you QSY to 14.2400 MHz."], "Messages displayed")
-            check_equal(app.get("main.cboReportFrequency")["value"], "14.2360", "FreeDV's frequency")
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360", "FreeDV's frequency")
 
             stop_modem(app)
             quit_and_check_log(app)
@@ -1182,13 +1182,13 @@ def test_row_actions():
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
-            app.wait_until(lambda: app.get("main.cboReportFrequency")["value"] == "7.1770", timeout=15,
+            app.wait_until(lambda: freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]) == "7.1770", timeout=15,
                            description="FreeDV's radio to be tuned to K1ABC's frequency")
             wait_for_cell(app, CALLSIGN_OF_FREEDV, FREQUENCY, "7.1770", timeout=45)
             check_equal([row[CALLSIGN] for row in app.rows(LIST) if row["selected"]], [],
                         "Selected station after double-clicking")
             app.activate_row(LIST, (CALLSIGN, "VK5DGR"))
-            app.wait_until(lambda: app.get("main.cboReportFrequency")["value"] == "14.2400", timeout=15,
+            app.wait_until(lambda: freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]) == "14.2400", timeout=15,
                            description="FreeDV's radio to be tuned to VK5DGR's frequency")
 
             stop_modem(app)
@@ -1207,7 +1207,7 @@ def test_row_actions():
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
-            app.wait_until(lambda: app.get("main.cboReportFrequency")["value"] == "7.1770", timeout=15,
+            app.wait_until(lambda: freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]) == "7.1770", timeout=15,
                            description="the radio to be tuned to K1ABC's frequency")
             stop_modem(app)
             quit_and_check_log(app)
@@ -1226,12 +1226,12 @@ def test_row_actions():
             # never tuned from its own default. Take that in before and after
             # the double-click to show that it stayed.
             time.sleep(2)
-            before = app.get("main.cboReportFrequency")["value"]
+            before = freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"])
             check(before != "7.1770", "Radio not already on K1ABC's frequency")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
             time.sleep(1)
-            check_equal(app.get("main.cboReportFrequency")["value"], before, "FreeDV's frequency")
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), before, "FreeDV's frequency")
             stop_modem(app)
             quit_and_check_log(app)
 
@@ -1495,7 +1495,7 @@ def test_qsy_with_radio():
                                description="FreeDV to connect to the radio")
 
                 def frequency():
-                    return app.get("main.cboReportFrequency")["value"].replace(",", "")
+                    return freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"])
 
                 question = "K1ABC has requested that you QSY to %s. Would you like to change to that frequency now?" \
                     % asked
@@ -3326,7 +3326,7 @@ def test_sideband_follow():
                 wait_for_radio(14250000, "PKTLSB", "Radio after accepting VK5DGR's QSY request again")
                 app.focus("main.cboReportFrequency", lost=True)
                 radio.set_frequency(14240000)
-                app.wait_until(lambda: app.get("main.cboReportFrequency")["value"] == "14.2400", timeout=15,
+                app.wait_until(lambda: freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]) == "14.2400", timeout=15,
                                description="FreeDV to follow the radio's dial")
                 app.set_value("main.cboReportFrequency", "14.2500")
                 wait_for_radio(14250000, "PKTUSB", "Radio after the dial left VK5DGR's frequency and came back")

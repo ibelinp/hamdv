@@ -941,7 +941,7 @@ def test_frequency_list():
         return [ungrouped(item["label"]) for item in app.get(name("freqList"))["items"]]
 
     def offered(app):
-        return [ungrouped(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
+        return [freedvtest.short_frequency(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
 
     def check_buttons(app, add, remove):
         for button, expected in zip(buttons, [add, remove]):
@@ -1027,8 +1027,7 @@ def test_frequency_list():
 
         # They're what's offered in the main window once saved.
         press_ok(app)
-        check_equal([item["label"] for item in app.get("main.lbReportFrequencies")["items"]],
-                    ["3.6250", "7.1770", "10.1360", "28.3300"], "Frequencies offered in the main window")
+        check_equal(offered(app), ["3.6250", "7.1770", "10.1360", "28.3300"], "Frequencies offered in the main window")
 
         # Frequencies can be worked with in kHz instead.
         open_settings(app, "Rig Control")
@@ -1058,7 +1057,7 @@ def test_frequency_list():
         check_values(app, {"txtCtrlNewFrequency": "21.3135"})
         set_value(app, "txtCtrlNewFrequency", "")
         press_ok(app)
-        check_equal([item["label"] for item in app.get("main.lbReportFrequencies")["items"]],
+        check_equal(offered(app),
                     ["3.6250", "7.1770", "10.1360", "14.2360", "28.3300"],
                     "Frequencies offered in the main window")
 
@@ -1087,7 +1086,7 @@ def test_frequency_list():
         open_settings(app, "Rig Control")
         check_equal(frequencies(app), ["14.2360"], "Frequencies listed")
         press_ok(app)
-        check_equal([item["label"] for item in app.get("main.lbReportFrequencies")["items"]],
+        check_equal(offered(app),
                     ["14.2360"], "Frequencies offered in the main window")
         check_saved(app, {"/Reporting/FrequencyListShifted3kHz": "14.236000"})
         quit_and_check_log(app)
@@ -1102,7 +1101,7 @@ def test_frequency_list_from_main_window():
         return text.replace(",", "")
 
     def offered(app):
-        return [ungrouped(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
+        return [freedvtest.short_frequency(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
 
     def choose(app, target, label):
         """Chooses a context menu item, going by its label without grouping."""
@@ -1150,13 +1149,13 @@ def test_frequency_list_from_main_window():
         app.wait_until(lambda: list_shown(app), description="the list to open again")
 
         # Or with Del on the highlighted one, which leaves the list open.
-        app.set_value("main.lbReportFrequencies", "14.2360")
+        app.set_value("main.lbReportFrequencies", "14.236.000")
         app.key("main.lbReportFrequencies", "Delete")
         check_equal(offered(app), ["7.1770", "10.1360"], "Frequencies offered")
         check(list_shown(app), "The list closed")
         # Keys in the open list move the highlight about, clamping at the
         # ends, and Enter takes the highlighted frequency.
-        app.set_value("main.lbReportFrequencies", "7.1770")
+        app.set_value("main.lbReportFrequencies", "7.177.000")
         app.key("main.lbReportFrequencies", "Down")
         check_equal(app.get("main.lbReportFrequencies")["selection"], 1, "Highlight moved down")
         app.key("main.lbReportFrequencies", "Down")
@@ -1172,7 +1171,7 @@ def test_frequency_list_from_main_window():
         app.key("main.lbReportFrequencies", "Home")
         check_equal(app.get("main.lbReportFrequencies")["selection"], 0, "Highlight at the top")
         app.key("main.lbReportFrequencies", NUMPAD_ENTER)
-        check_equal(app.get("main.cboReportFrequency")["value"], "7.1770", "Frequency taken with Enter")
+        check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "7.1770", "Frequency taken with Enter")
         check(not list_shown(app), "The list closed on Enter")
 
         # Reopening the list: it highlights the frequency the box already
@@ -1192,7 +1191,8 @@ def test_frequency_list_from_main_window():
         app.key("main.lbReportFrequencies", "Up")
         check_equal(app.get("main.lbReportFrequencies")["selection"], 1, "Up starts at the end of the list")
         app.combo_popup("main.cboReportFrequency", False)
-        check_equal(app.get("main.cboReportFrequency")["value"], "10.136", "Frequency after closing the list")
+        # (Tidied up if the box lost the focus.)
+        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency after closing the list")
 
         # The changes are kept, as Tools > Options shows.
         open_settings(app, "Rig Control")
@@ -1227,9 +1227,11 @@ def test_frequency_list_from_main_window():
         check_equal(offered(app), [], "Still no frequencies")
         open_empty_list()
         app.key("main.lbReportFrequencies", "Enter")
-        check_equal(app.get("main.cboReportFrequency")["value"], "10.136", "Frequency box after Enter on the empty list")
+        # (Tidied up if the box lost the focus.)
+        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency box after Enter on the empty list")
         app.combo_popup("main.cboReportFrequency", False)
-        check_equal(app.get("main.cboReportFrequency")["value"], "10.136", "Frequency box after closing the empty list")
+        # (Tidied up if the box lost the focus.)
+        check(app.get("main.cboReportFrequency")["value"] in ("10.136", "10.136.000"), "Frequency box after closing the empty list")
 
         quit_and_check_log(app)
 
@@ -1294,7 +1296,7 @@ def test_frequency_units_with_box_focused():
     this only shows the box brought up to date, with FreeDV staying where it
     was: the misreading is only seen on Windows.)"""
     def box(app):
-        return app.get("main.cboReportFrequency")["value"].replace(",", "")
+        return freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"])
 
     with freedvtest.start(settings={"/Reporting/Frequency": 14236000}) as app:
         app.wait_for_window("main")
@@ -2238,13 +2240,13 @@ def test_centre_frequency_display():
         return text.replace(",", "")
 
     def offered(app):
-        return [ungrouped(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
+        return [freedvtest.short_frequency(item["label"]) for item in app.get("main.lbReportFrequencies")["items"]]
 
     def frequencies(app):
         return [ungrouped(item["label"]) for item in app.get(name("freqList"))["items"]]
 
     def box(app):
-        return ungrouped(app.get("main.cboReportFrequency")["value"])
+        return freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"])
 
     def tooltip(app):
         return app.get("main.cboReportFrequency").get("tooltip")

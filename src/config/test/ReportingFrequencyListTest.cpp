@@ -164,6 +164,16 @@ bool displayedFrequencyToHz()
     result &= hz("999999999999999999999999", false) == 0;
     result &= hz("1000000", false) == 1000000000000ULL;   // the highest
     result &= hz("1000001", false) == 0;
+    // As radios show it, or part of it.
+    result &= hz("25.455.000", false) == 25455000;
+    result &= hz("25.455.05", false) == 25455050;
+    result &= hz("25.455.", false) == 25455000;
+    result &= hz("25.455", false) == 25455000;
+    result &= hz("10489.540.001", false) == 10489540001ULL;
+    for (auto text : { "25.45.000", "25.455.0000", "25.455.000.000", ".455.000", "25.455.0x0", "-25.455.000" })
+    {
+        result &= hz(text, false) == 0;
+    }
     return result;
 }
 
@@ -189,7 +199,10 @@ bool offsetDisplayedFrequency()
 bool hzToDisplayedFrequency()
 {
     return ReportingConfiguration::HzToDisplayedFrequency(14237500, false) == "14.2375" &&
-           ReportingConfiguration::HzToDisplayedFrequency(14237500, true) == "14237.5";
+           ReportingConfiguration::HzToDisplayedFrequency(14237500, true) == "14237.5" &&
+           ReportingConfiguration::HzToRadioFrequency(14237050, false) == "14.237.050" &&
+           ReportingConfiguration::HzToRadioFrequency(10489540000ULL, false) == "10489.540.000" &&
+           ReportingConfiguration::HzToRadioFrequency(14237500, true) == "14237.5";
 }
 
 // Only what FreeDV writes loads from the file: anything else written there

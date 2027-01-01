@@ -2255,7 +2255,18 @@ void TestAgent::commandKey_(yyjson_val* id, yyjson_val* request)
     bool releaseOnly = yyjson_get_bool(yyjson_obj_get(request, "release"));
     if (!releaseOnly && !sendKeyEvent(wxEVT_CHAR_HOOK) && !sendKeyEvent(wxEVT_KEY_DOWN))
     {
-        sendKeyEvent(wxEVT_CHAR);
+        bool isHandled = sendKeyEvent(wxEVT_CHAR);
+
+        // Enter typed in a combo box goes to the text field inside it, which
+        // makes this of it.
+        auto combo = wxDynamicCast(window, wxComboCtrl);
+        if (!isHandled && keyCode == WXK_RETURN && combo != nullptr && combo->GetTextCtrl() != nullptr &&
+            combo->HasFlag(wxTE_PROCESS_ENTER))
+        {
+            wxCommandEvent enter(wxEVT_TEXT_ENTER, combo->GetTextCtrl()->GetId());
+            enter.SetEventObject(combo->GetTextCtrl());
+            combo->GetTextCtrl()->ProcessWindowEvent(enter);
+        }
     }
     if (!heldDownOnly)
     {

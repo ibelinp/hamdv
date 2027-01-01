@@ -301,6 +301,9 @@ class MainApp : public wxApp
         // A dial frequency as the GUI shows it.
         wxString dialToDisplayedFrequency(uint64_t dialHz);
 
+        // The same as the main window's box and its list show it: as radios do.
+        wxString dialToRadioFrequency(uint64_t dialHz);
+
         bool                loadConfig();
         bool                saveConfig();
 
@@ -940,8 +943,10 @@ class MainFrame : public TopFrame
         
         void updateReportingFreqList_();
         void setReportFrequencyBoxText_(wxString const& text);
+        void tidyReportFrequencyBox_();
         wxString reportFrequencyListString_(wxString const& text);
         wxString listDialString_(wxString const& shown);
+        wxString listBoxString_(wxString const& kept);
         void updateFreqBoxLabel_();
         void updateFreqBoxTooltip_();
         void updatePlotFrequencyLabels_();

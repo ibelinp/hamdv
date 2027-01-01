@@ -55,7 +55,7 @@ def quit_and_check_log(app):
 
 
 def displayed_frequency(app):
-    return app.get("main.cboReportFrequency")["value"].replace(",", "")
+    return freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"])
 
 
 def wait_for_frequency(app, expected, what):

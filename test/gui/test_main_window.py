@@ -2474,16 +2474,16 @@ def test_frequency_units():
         with freedvtest.start(settings=settings(**extra)) as app:
             app.wait_for_window("main")
             check_equal(heard(app), [("VK5DGR", "7.1775"), ("K1ABC", "14.2360")], "Callsigns heard")
-            check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "14.2360", "Report frequency")
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360", "Report frequency")
 
             set_units(app, True)
             check_equal(heard(app), [("VK5DGR", "7177.5"), ("K1ABC", "14236.0")], "Callsigns heard, in kHz")
-            check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "14236.0",
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14236.0",
                         "Report frequency, in kHz")
 
             set_units(app, False)
             check_equal(heard(app), [("VK5DGR", "7.1775"), ("K1ABC", "14.2360")], "Callsigns heard, back in MHz")
-            check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "14.2360",
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360",
                         "Report frequency, back in MHz")
             check_equal(app.quit(), 0, "FreeDV's exit code")
     finally:
@@ -2513,13 +2513,45 @@ def test_frequency_back():
         wait_until_enabled(app)
         app.click("main.btnFreqBack")
         check_equal(frequency(app), 14236000, "Frequency after going back")
-        check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "14.2360", "Frequency displayed")
+        check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360", "Frequency displayed")
 
         # And where that was.
         wait_until_enabled(app)
         app.click("main.btnFreqBack")
         check_equal(frequency(app), 7177000, "Frequency after going back again")
         quit_and_check_log(app)
+
+
+def test_frequency_as_on_radio():
+    """The frequency's shown as radios do, to the Hz, and can be typed in that
+    way or in MHz: once it's entered, or the box is left, it's tidied up."""
+    with freedvtest.start(settings=settings(Reporting__Frequency=25455050)) as app:
+        app.wait_for_window("main")
+
+        def check_box(shown, hz, what):
+            check_equal(app.get("main.cboReportFrequency")["value"], shown, "Frequency shown " + what)
+            check_equal(app.state()["config"]["reporting"]["reportingFrequency"], hz, "Frequency " + what)
+
+        check_box("25.455.050", 25455050, "at the start")
+        app.focus("main.cboReportFrequency")
+        app.focus("main.cboReportFrequency", lost=True)
+        check_box("25.455.050", 25455050, "after leaving the box as it was")
+
+        for typed, shown, hz in [("14.236", "14.236.000", 14236000), ("7.177.5", "7.177.500", 7177500),
+                                 ("14.236.010", "14.236.010", 14236010)]:
+            app.set_value("main.cboReportFrequency", typed)
+            check_box(typed, hz, "while typing %s" % typed)
+            app.key("main.cboReportFrequency", "Enter")
+            check_box(shown, hz, "after entering %s" % typed)
+
+        app.focus("main.cboReportFrequency")
+        app.set_value("main.cboReportFrequency", "25.455")
+        app.focus("main.cboReportFrequency", lost=True)
+        check_box("25.455.000", 25455000, "after leaving the box")
+        app.set_value("main.cboReportFrequency", "25.45x")
+        app.focus("main.cboReportFrequency", lost=True)
+        check_box("25.45x", 25455000, "after leaving something else in it")
+        app.quit()
 
 
 def test_invalid_frequency():
@@ -2551,7 +2583,7 @@ def test_invalid_frequency():
             # A real frequency is still taken after all that.
             app.set_value("main.cboReportFrequency", "7.0700")
             app.key("main.cboReportFrequency", "Enter")
-            check_equal(app.get("main.cboReportFrequency")["value"].replace(",", ""), "7.0700",
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "7.0700",
                         "Frequency after the invalid entries")
             quit_and_check_log(app)
             check_equal(freedvtest.read_config(app.config_path).get("/Reporting/Frequency"), "7070000",
@@ -2718,17 +2750,16 @@ def test_appearance_change():
             quit_and_check_log(app)
 
         # With a frequency chosen, which is drawn in the new colours too. One
-        # that's typed in to more places than FreeDV works in is rounded to
-        # the nearest 100 Hz.
+        # that's typed in to the Hz is kept to it.
         with freedvtest.start(settings=settings(Reporting__Frequency=14236000)) as app:
             app.wait_for_window("main")
             app.system_colours_changed()
-            check_equal(app.get("main.cboReportFrequency")["value"], "14.2360", "Frequency displayed")
+            check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360", "Frequency displayed")
             app.set_value("main.cboReportFrequency", "14.23606")
             app.focus("main.cboReportFrequency", lost=True)
             app.system_colours_changed()
             quit_and_check_log(app)
-            check_equal(int(freedvtest.read_config(app.config_path)["/Reporting/Frequency"]), 14236100,
+            check_equal(int(freedvtest.read_config(app.config_path)["/Reporting/Frequency"]), 14236060,
                         "Frequency saved after typing in 14.23606")
 
 
@@ -4283,6 +4314,7 @@ SCENARIOS = {
     "band_names": test_band_names,
     "frequency_units": test_frequency_units,
     "frequency_back": test_frequency_back,
+    "frequency_as_on_radio": test_frequency_as_on_radio,
     "invalid_frequency": test_invalid_frequency,
     "config_migration_failure": test_config_migration_failure,
     "default_config": test_default_config,
