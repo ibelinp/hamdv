@@ -936,6 +936,40 @@ public:
         return result;
     }
 
+    // TX Level sets how strong what's sent to the radio is, in digital modes and
+    // in analog.
+    static bool txLevelSetsWhatIsSentToTheRadio(bool analog)
+    {
+        constexpr float LOWERED = 0.1f; // -20 dB
+        auto sentRms = [&](float level) {
+            resetGlobals();
+            g_tx = true;
+            g_analog = analog ? 1 : 0;
+            g_txLevelScale = level;
+            FifoGuard fifos;
+            seedSine(g_rxUserdata->infifo2, TEST_SAMPLE_RATE);
+
+            std::atomic<int> micInDone{0}, recRadioDone{0}, playRadioDone{0};
+            TxRxThread thread(true, TEST_SAMPLE_RATE, TEST_SAMPLE_RATE, nullptr, nullptr, makeHooks(micInDone, recRadioDone, playRadioDone));
+            thread.initializePipeline_();
+            FakeRealtimeHelper helper;
+            thread.txProcessing_(&helper);
+
+            double sum = 0;
+            auto sent = drain(g_rxUserdata->outfifo1);
+            for (short sample : sent) sum += (double)sample * sample;
+            return sent.empty() ? 0.0 : std::sqrt(sum / sent.size());
+        };
+
+        double full = sentRms(1.0f);
+        double lowered = sentRms(LOWERED);
+        double droppedDb = lowered > 0 ? 20 * std::log10(full / lowered) : 0;
+        resetGlobals();
+        if (std::abs(droppedDb - 20) < 1) return true;
+        std::cout << "[sent " << full << ", then " << lowered << ": " << droppedDb << " dB lower, expected 20] ";
+        return false;
+    }
+
     // togglePTT() waits for what's queued for the radio to go out before it
     // ends TX, but gives up after a while. Whatever is still queued then would
     // be played into the radio after PTT is released, so it's dropped -- once,
@@ -3640,6 +3674,8 @@ int main()
 
     executeTestCase("txProcessingSkippedWhenHalfDuplexPttOff", &TxRxThreadTest::txProcessingSkippedWhenHalfDuplexPttOff);
     executeTestCase("txProcessingGeneratesModemOutputWhenPttOn", &TxRxThreadTest::txProcessingGeneratesModemOutputWhenPttOn);
+    executeTestCase("txLevelSetsWhatIsSentToTheRadio (digital)", []() { return TxRxThreadTest::txLevelSetsWhatIsSentToTheRadio(false); });
+    executeTestCase("txLevelSetsWhatIsSentToTheRadio (analog)", []() { return TxRxThreadTest::txLevelSetsWhatIsSentToTheRadio(true); });
     executeTestCase("leftoverForRadioIsDroppedWhenTxEnds", &TxRxThreadTest::leftoverForRadioIsDroppedWhenTxEnds);
     executeTestCase("receivedAudioIsLeftAloneWithOneSoundCard", &TxRxThreadTest::receivedAudioIsLeftAloneWithOneSoundCard);
     executeTestCase("enteringTxAfterRxResetsPipelineAndSkipsOneCycle", &TxRxThreadTest::enteringTxAfterRxResetsPipelineAndSkipsOneCycle);
