@@ -492,7 +492,7 @@ int main(int argc, char** argv)
         result &= checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default()));
         std::string order;
         for (auto& mode : VoiceModes::All()) order += std::string(mode.id) + " ";
-        result &= checkTrue("modes are in another order", order == "NORAV2 NORAV1 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ESCHER1 ");
+        result &= checkTrue("modes are in another order", order == "NORAV2 NORAV1 PACEV1 MONDRIAN1 RADEV2N4IP RADEV2 ESCHER1 ");
         result &= checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
         return result;
     });

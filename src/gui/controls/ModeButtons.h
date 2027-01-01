@@ -34,7 +34,11 @@ public:
 
     void Clear();
     // color is of the dot in front of the name, and summary goes below it.
-    void Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color);
+    // sharedWith is another mode's index, whose button this one's on too: a
+    // click on it while it's in use goes to the next of its modes. While it
+    // isn't in use, it's on the first of them.
+    void Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color,
+                int sharedWith = wxNOT_FOUND);
     unsigned int GetCount() const { return modes_.size(); }
     void* GetClientData(unsigned int index) const { return modes_.at(index).clientData; }
     int GetSelection() const { return selection_; }
@@ -47,15 +51,30 @@ public:
 private:
     struct Mode
     {
-        FlatToggleButton* button;
+        int button; // index
         void* clientData;
+        wxString label;
+        wxString summary;
+        wxString toolTip;
+    };
+
+    struct Button
+    {
+        FlatToggleButton* control;
+        std::vector<int> modes;
+        int shown;
+        // For the longest of its modes, so that it doesn't change with them.
         int fullWidth;
+        int compactWidth;
+        int narrowWidth;
     };
 
     std::vector<Mode> modes_;
+    std::vector<Button> buttons_;
     int selection_;
 
-    void onClick_(int index);
+    void onClick_(int button);
+    void show_(Button& button, int mode);
     void fit_();
 };
 

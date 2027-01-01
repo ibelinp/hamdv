@@ -41,42 +41,66 @@ void ModeButtons::Clear()
 {
     GetSizer()->Clear(true); // and the buttons
     modes_.clear();
+    buttons_.clear();
     SetMinSize(wxDefaultSize);
     selection_ = wxNOT_FOUND;
     InvalidateBestSize();
 }
 
-void ModeButtons::Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color)
+void ModeButtons::Append(const wxString& label, const wxString& summary, const wxString& toolTip, void* clientData, const wxColour& color,
+                         int sharedWith)
 {
     constexpr int MIN_WIDTH_DIP = 96;
     constexpr int MIN_HEIGHT_DIP = 48;
     int index = (int)modes_.size();
-    auto button = new FlatToggleButton(this, wxControl::EscapeMnemonics(label), DarkTheme::button());
-    button->SetName(wxString::Format("main.btnMode%d", index));
-    button->SetToolTip(toolTip);
-    button->SetFont(button->GetFont().Bold());
-    button->SetMinSize(FromDIP(wxSize(MIN_WIDTH_DIP, MIN_HEIGHT_DIP)));
-    button->SetDot(color);
-    button->SetSummary(summary);
-    button->Bind(wxEVT_TOGGLEBUTTON, [this, index](wxCommandEvent&) { onClick_(index); });
+    bool isShared = sharedWith != wxNOT_FOUND;
+    int buttonIndex = isShared ? modes_.at(sharedWith).button : (int)buttons_.size();
+    modes_.push_back({buttonIndex, clientData, wxControl::EscapeMnemonics(label), summary, toolTip});
+
+    if (!isShared)
+    {
+        auto control = new FlatToggleButton(this, modes_.back().label, DarkTheme::button());
+        control->SetName(wxString::Format("main.btnMode%d", index));
+        control->SetFont(control->GetFont().Bold());
+        control->SetMinSize(FromDIP(wxSize(MIN_WIDTH_DIP, MIN_HEIGHT_DIP)));
+        control->SetDot(color);
+        control->SetSummary(summary);
+        control->Bind(wxEVT_TOGGLEBUTTON, [this, buttonIndex](wxCommandEvent&) { onClick_(buttonIndex); });
 
 #if defined(__APPLE__)
-    constexpr int FLAGS = static_cast<int>(wxRIGHT) | static_cast<int>(wxEXPAND); // as tall as there's room for
+        constexpr int FLAGS = static_cast<int>(wxRIGHT) | static_cast<int>(wxEXPAND); // as tall as there's room for
 #else
-    constexpr int FLAGS = static_cast<int>(wxRIGHT);
+        constexpr int FLAGS = static_cast<int>(wxRIGHT);
 #endif // defined(__APPLE__)
-    GetSizer()->Add(button, 0, FLAGS, FromDIP(GAP_DIP));
-    modes_.push_back({button, clientData, std::max(button->GetMinSize().x, button->GetBestSize().x)});
+        GetSizer()->Add(control, 0, FLAGS, FromDIP(GAP_DIP));
+        buttons_.push_back({control, {}, wxNOT_FOUND, 0, 0, 0});
+    }
+
+    auto& button = buttons_[buttonIndex];
+    button.modes.push_back(index);
+    show_(button, index);
+    button.fullWidth = std::max({button.fullWidth, button.control->GetMinSize().x, button.control->GetBestSize().x});
+    button.compactWidth = std::max(button.compactWidth, button.control->GetCompactWidth());
+    button.narrowWidth = std::max(button.narrowWidth, button.control->GetNarrowWidth());
+    show_(button, button.modes.front());
 
     // What it needs at least, which is what the window's narrowest size goes by.
     wxSize size(0, 0);
-    for (auto& mode : modes_)
+    for (auto& each : buttons_)
     {
-        size.x += mode.button->GetNarrowWidth() + FromDIP(GAP_DIP);
-        size.y = std::max({size.y, mode.button->GetMinSize().y, mode.button->GetBestSize().y});
+        size.x += each.narrowWidth + FromDIP(GAP_DIP);
+        size.y = std::max({size.y, each.control->GetMinSize().y, each.control->GetBestSize().y});
     }
     SetMinSize(size);
     fit_();
+}
+
+void ModeButtons::show_(Button& button, int mode)
+{
+    if (button.shown == mode) return;
+    button.shown = mode;
+    button.control->SetText(modes_[mode].label, modes_[mode].summary);
+    button.control->SetToolTip(modes_[mode].toolTip);
 }
 
 void ModeButtons::fit_()
@@ -85,25 +109,25 @@ void ModeButtons::fit_()
     int fullWidth = 0;
     int compactWidth = 0;
     int narrowWidth = 0;
-    for (auto& mode : modes_)
+    for (auto& button : buttons_)
     {
-        fullWidth += mode.fullWidth + gap;
-        compactWidth += mode.button->GetCompactWidth() + gap;
-        narrowWidth += mode.button->GetNarrowWidth() + gap;
+        fullWidth += button.fullWidth + gap;
+        compactWidth += button.compactWidth + gap;
+        narrowWidth += button.narrowWidth + gap;
     }
 
     int width = GetClientSize().x;
     bool isFull = width >= fullWidth;
     bool hasDots = width >= compactWidth;
-    int spare = modes_.empty() ? 0 : std::max(0, width - (hasDots ? compactWidth : narrowWidth)) / (int)modes_.size();
-    for (auto& mode : modes_)
+    int spare = buttons_.empty() ? 0 : std::max(0, width - (hasDots ? compactWidth : narrowWidth)) / (int)buttons_.size();
+    for (auto& button : buttons_)
     {
-        mode.button->ShowSummary(isFull);
-        mode.button->ShowDot(hasDots);
-        int leastWidth = hasDots ? mode.button->GetCompactWidth() : mode.button->GetNarrowWidth();
-        int buttonWidth = isFull ? mode.fullWidth : std::min(mode.fullWidth, leastWidth + spare);
-        mode.button->SetMinSize(wxSize(buttonWidth, mode.button->GetMinSize().y));
-        GetSizer()->SetItemMinSize(mode.button, buttonWidth, mode.button->GetMinSize().y);
+        button.control->ShowSummary(isFull);
+        button.control->ShowDot(hasDots);
+        int leastWidth = hasDots ? button.compactWidth : button.narrowWidth;
+        int buttonWidth = isFull ? button.fullWidth : std::min(button.fullWidth, leastWidth + spare);
+        button.control->SetMinSize(wxSize(buttonWidth, button.control->GetMinSize().y));
+        GetSizer()->SetItemMinSize(button.control, buttonWidth, button.control->GetMinSize().y);
     }
     Layout();
 }
@@ -111,30 +135,40 @@ void ModeButtons::fit_()
 void ModeButtons::SetSelection(int index)
 {
     selection_ = index;
-    for (int mode = 0; mode < (int)modes_.size(); mode++)
+    for (int each = 0; each < (int)buttons_.size(); each++)
     {
-        modes_[mode].button->SetValue(mode == selection_);
+        auto& button = buttons_[each];
+        bool isInUse = index != wxNOT_FOUND && modes_.at(index).button == each;
+        show_(button, isInUse ? index : button.modes.front());
+        button.control->SetValue(isInUse);
     }
 }
 
 void ModeButtons::SetHeard(std::vector<int> const& heard, const wxColour& colour)
 {
-    for (int mode = 0; mode < (int)modes_.size(); mode++)
+    for (auto& button : buttons_)
     {
-        bool isHeard = std::find(heard.begin(), heard.end(), mode) != heard.end();
-        modes_[mode].button->SetEdge(isHeard ? colour : wxNullColour);
+        bool isHeard = std::any_of(button.modes.begin(), button.modes.end(), [&](int mode) {
+            return std::find(heard.begin(), heard.end(), mode) != heard.end();
+        });
+        button.control->SetEdge(isHeard ? colour : wxNullColour);
     }
 }
 
 void ModeButtons::onClick_(int index)
 {
-    bool isOther = index != selection_;
-    SetSelection(index); // (a click on the one in use would have let it up)
+    auto& modes = buttons_[index].modes;
+    int mode = modes.front();
+    auto current = std::find(modes.begin(), modes.end(), selection_);
+    if (current != modes.end() && ++current != modes.end()) mode = *current;
+
+    bool isOther = mode != selection_;
+    SetSelection(mode); // (a click on the one in use would have let it up)
     if (isOther)
     {
         wxCommandEvent event(wxEVT_CHOICE, GetId());
         event.SetEventObject(this);
-        event.SetInt(index);
+        event.SetInt(mode);
         ProcessWindowEvent(event);
     }
 }

@@ -64,6 +64,10 @@ struct VoiceMode
     // within what's received.
     bool isFm = false;
 
+    // ID of the mode, further up in the list, that it has a button together
+    // with.
+    const char* sharesButtonWith = nullptr;
+
     bool isRade() const { return openCodec == nullptr; }
     const char* reportId() const { return reportedId != nullptr ? reportedId : id; }
 };

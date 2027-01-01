@@ -74,19 +74,15 @@ StateBar::StateBar(wxWindow* parent)
     stateWidth_ = widest(state_, { _("Stopped"), _("Listening"), _("Receiving"), _("Transmitting") });
 
     const wxString longestMode = "MONDRIAN";
-    const wxString scoreTip = _("How sure it is of the mode. 8 is just enough, 20 is beyond doubt.");
     const wxString offsetTip = _("How far the station is above (+) or below (-) its place");
     heardCaption_ = addText_("main.textHeardCaption", _("Detected:"), wxALIGN_LEFT, false);
     heardDot_ = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("\xe2\x97\x8f"));
     heardDot_->SetFont(heardDot_->GetFont().Scaled(DOT_FONT_SCALE));
     heardDot_->Hide();
     heardName_ = addText_("main.textHeard", longestMode, wxALIGN_LEFT, true);
-    heardName_->SetToolTip(_("The mode that's heard, or was in the last half minute (dimmed). HamDV can't receive RADE V1."));
-    scoreCaption_ = addText_("main.textScoreCaption", _("Score"), wxALIGN_LEFT, false);
-    score_ = addText_("main.textScore", "99+", wxALIGN_RIGHT, false);
     offsetCaption_ = addText_("main.textOffsetCaption", _("Offset"), wxALIGN_LEFT, false);
     offset_ = addText_("main.textOffset", "+999 Hz", wxALIGN_RIGHT, false);
-    for (auto text : { scoreCaption_, score_ }) text->SetToolTip(scoreTip);
+    updateHeardTip_(true);
     for (auto text : { offsetCaption_, offset_ }) text->SetToolTip(offsetTip);
     detect_ = new FlatToggleButton(this, _("Detect mode"), DarkTheme::button());
     detect_->SetName("main.btnDetectMode");
@@ -108,8 +104,6 @@ StateBar::StateBar(wxWindow* parent)
     margins->Add(heardCaption_, 0, CENTRE_LEFT, FromDIP(HEARD_GAP_DIP));
     margins->Add(heardDot_, 0, CENTRE_LEFT | static_cast<int>(wxRESERVE_SPACE_EVEN_IF_HIDDEN), FromDIP(DOT_GAP_DIP));
     margins->Add(heardName_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
-    margins->Add(scoreCaption_, 0, CENTRE_LEFT, FromDIP(NUMBER_GAP_DIP));
-    margins->Add(score_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
     margins->Add(offsetCaption_, 0, CENTRE_LEFT, FromDIP(NUMBER_GAP_DIP));
     margins->Add(offset_, 0, CENTRE_LEFT, FromDIP(DOT_GAP_DIP));
     margins->AddStretchSpacer();
@@ -153,9 +147,28 @@ void StateBar::SetHeard(Heard const& heard)
 {
     if (!(heard == heard_))
     {
+        bool isOther = heard.name != heard_.name || heard.score.empty() != heard_.score.empty();
+        bool isScoreOther = heard.score != heard_.score;
         heard_ = heard;
         showHeard_();
+        if (isOther || isScoreOther) updateHeardTip_(isOther);
     }
+}
+
+// How sure the mode is isn't how good the signal is, so it's only here.
+void StateBar::updateHeardTip_(bool isOther)
+{
+    // (Changing it while it's being read would close it.)
+    if (!isOther && heardName_->GetScreenRect().Contains(wxGetMousePosition())) return;
+
+    wxString tip = _("The mode that's heard, or was in the last half minute (dimmed). HamDV can't receive RADE V1.");
+    if (!heard_.name.empty() && !heard_.score.empty())
+    {
+        tip += "\n" + wxString::Format(
+            _("How sure HamDV is that it's %s: %s (8 is just enough, 20 is beyond doubt). This isn't the signal's quality."),
+            heard_.name, heard_.score);
+    }
+    heardName_->SetToolTip(tip);
 }
 
 // Only what's in each place changes here, never the places.
@@ -176,8 +189,6 @@ void StateBar::showHeard_()
     wxColour colour = isHeard && heard_.isNow ? DarkTheme::text() : DarkTheme::mutedText();
     show(heardCaption_, _("Detected:"), DarkTheme::mutedText());
     show(heardName_, isHeard ? heard_.name : dash(), colour);
-    show(scoreCaption_, _("Score"), DarkTheme::mutedText());
-    show(score_, heard_.score.empty() ? dash() : heard_.score, colour);
     show(offsetCaption_, _("Offset"), DarkTheme::mutedText());
     show(offset_, heard_.offset.empty() ? dash() : heard_.offset, colour);
     wxColour dot = isHeard && heard_.isNow ? heard_.colour : DarkTheme::mutedText();
@@ -189,17 +200,15 @@ void StateBar::showHeard_()
     if (heardDot_->IsShown() != (heard_.isShown && isHeard)) heardDot_->Show(heard_.isShown && isHeard);
 }
 
-// The numbers go if there isn't room for them, which only depends on how wide
+// The offset goes if there isn't room for it, which only depends on how wide
 // the window is.
 void StateBar::fit_()
 {
     state_->SetMinSize(wxSize(std::max(stateWidth_, state_->GetTextExtent(state_->GetLabelText()).x), wxDefaultCoord));
-    for (auto text : { scoreCaption_, score_, offsetCaption_, offset_ }) text->Show();
-    for (auto pair : { std::make_pair(offsetCaption_, offset_), std::make_pair(scoreCaption_, score_) })
+    for (auto text : { offsetCaption_, offset_ }) text->Show();
+    if (GetSizer()->CalcMin().x > GetClientSize().x)
     {
-        if (GetSizer()->CalcMin().x <= GetClientSize().x) break;
-        pair.first->Hide();
-        pair.second->Hide();
+        for (auto text : { offsetCaption_, offset_ }) text->Hide();
     }
     Layout();
 }
@@ -215,7 +224,7 @@ void StateBar::SetState(const wxString& state, const wxColour& colour)
     state_->SetLabelText(state);
     if (isRecoloured)
     {
-        for (wxWindow* window : std::initializer_list<wxWindow*>{ this, state_, heardCaption_, heardDot_, heardName_, scoreCaption_, score_, offsetCaption_, offset_, clock_, localClock_ })
+        for (wxWindow* window : std::initializer_list<wxWindow*>{ this, state_, heardCaption_, heardDot_, heardName_, offsetCaption_, offset_, clock_, localClock_ })
         {
             DarkTheme::apply(window, colour, DarkTheme::text());
         }

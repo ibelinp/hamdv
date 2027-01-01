@@ -65,6 +65,9 @@ public:
     // Puts a smaller line below the label.
     void SetSummary(const wxString& summary);
 
+    // Changes both. The button stays the size it was.
+    void SetText(const wxString& label, const wxString& summary);
+
     // Without that line, the button only needs GetCompactWidth(), rather than
     // GetMinSize().
     void ShowSummary(bool show);

@@ -343,6 +343,17 @@ void FlatToggleButton::SetSummary(const wxString& summary)
 #endif // defined(FLAT_CONTROLS_DRAWN)
 }
 
+void FlatToggleButton::SetText(const wxString& label, const wxString& summary)
+{
+    summary_ = summary;
+#if defined(FLAT_CONTROLS_DRAWN)
+    SetLabel(label);
+    Refresh();
+#else
+    SetLabel(showsSummary_ ? label + "\n" + wxControl::EscapeMnemonics(summary_) : label);
+#endif // defined(FLAT_CONTROLS_DRAWN)
+}
+
 void FlatToggleButton::ShowSummary(bool show)
 {
     if (show != showsSummary_)

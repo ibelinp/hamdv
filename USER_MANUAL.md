@@ -601,11 +601,12 @@ While listening, HamDV shows which digital voice mode is on the air after "Detec
 one in use. That mode's button gets a colored edge too (not on Linux). HamDV never changes the mode by itself: to
 receive the station, click the mode's button. When the station stops, the mode is dimmed for 30 seconds.
 
-* **Score** is how sure it is of the mode: 8 is just enough, and 20 is beyond doubt.
 * **Offset** is how far the station is above (+) or below (-) its place, in Hz. For RADE V2 it
-  can be 62.5 Hz wrong until HamDV receives the station. In narrow windows, one or both are left out.
+  can be 62.5 Hz wrong until HamDV receives the station. It's left out in narrow windows.
+* Point the mouse at the mode to see how sure HamDV is of it: 8 is just enough, and 20 is beyond doubt. That isn't
+  the signal's quality, which the SNR shows.
 * RADE V1 is recognized too, but HamDV can't receive it.
-* RADE V2 and RADE V2 N4IP are the same signal, so both buttons get the edge.
+* RADE V2 and RADE V2 N4IP are the same signal, and share a button.
 
 It needs a few seconds of signal, and weak signals may not be recognized. *Detect mode*, on the right of the same
 line, turns it off and on. It doesn't work in analog mode or while transmitting.
@@ -991,6 +992,9 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 ## HamDV, trial version
 
 1. Enhancements:
+    * One button for NORA V2 and NORA V1. It starts on V2, and another click switches between them. It always shows which one is on.
+    * One button for RADE V2 too: it starts on RADE V2 N4IP, and another click switches to RADE V2 with its own receiver. Both transmit the same.
+    * The "Detected:" line no longer shows a score, which looked like signal quality. Point the mouse at the mode to see it.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 
 ## HamDV V3.2.0 January 2027

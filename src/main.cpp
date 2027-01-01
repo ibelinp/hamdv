@@ -1248,9 +1248,15 @@ void MainFrame::loadConfiguration_()
     {
         if (VoiceModes::IsAvailable(mode))
         {
+            int sharedWith = wxNOT_FOUND;
+            for (int index = 0; mode.sharesButtonWith != nullptr && index < (int)m_choiceMode->GetCount(); index++)
+            {
+                auto other = (VoiceMode const*)m_choiceMode->GetClientData(index);
+                if (other->id == std::string(mode.sharesButtonWith)) sharedWith = index;
+            }
             m_choiceMode->Append(wxString::FromUTF8(mode.name), wxGetTranslation(wxString::FromUTF8(mode.summary)),
                 wxGetTranslation(wxString::FromUTF8(mode.description)), (void*)&mode,
-                modeColour(mode));
+                modeColour(mode), sharedWith);
         }
         else
         {

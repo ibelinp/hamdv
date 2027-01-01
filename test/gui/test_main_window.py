@@ -327,6 +327,51 @@ def test_ptt_hold():
             quit_and_check_log(app)
 
 
+def test_shared_mode_buttons():
+    """NORA V2 and V1 share a button, and so do RADE V2 N4IP and RADE V2:
+    another click switches, and it's back on the first after another mode."""
+    def check_mode(app, button, name, mode_id, what):
+        def shown():
+            at = app.get(button)
+            return at["value"], at["label"], label(app, "main.textCurrentDecodeMode").split()[-1]
+
+        app.wait_until(lambda: app.get(button)["enabled"], timeout=30, description="the modes to be enabled")
+        try:
+            app.wait_until(lambda: shown() == (True, name, mode_id), timeout=15)
+        except freedvtest.FreeDVError:
+            check_equal(shown(), (True, name, mode_id), what)
+        app.wait_until(lambda: app.get(button)["enabled"], timeout=30, description="the modes to be enabled again")
+
+    nora = ("main.btnMode0", [("NORA V2", "NORAV2"), ("NORA V1", "NORAV1")])
+    rade = ("main.btnMode4", [("RADE V2 N4IP", "RADEV2N4IP"), ("RADE V2", "RADEV2")])
+    buttons = ("main.btnMode0", "main.btnMode2", "main.btnMode3", "main.btnMode4", "main.btnMode6")
+    with audio_devices():
+        with freedvtest.start(settings=settings(Modem__VoiceMode="PACEV1")) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            places = {name: (app.get(name)["position"], app.get(name)["size"]) for name in buttons}
+            for button, modes in (nora, rade):
+                for name, mode_id in modes + modes:
+                    app.click(button)
+                    check_mode(app, button, name, mode_id, "After clicking for " + name)
+                    for other, place in places.items():
+                        check_equal((app.get(other)["position"], app.get(other)["size"]), place,
+                                    "Place of %s in %s" % (other, name))
+                app.click("main.btnMode2")
+                check_mode(app, "main.btnMode2", "PACE V1", "PACEV1", "After clicking PACE V1")
+                at = app.get(button)
+                check_equal((at["value"], at["label"]), (False, modes[0][0]), "The button while in PACE V1")
+            quit_and_check_log(app)
+
+        # The second ones stay chosen for the next time.
+        for button, modes in (nora, rade):
+            with freedvtest.start(settings=settings(Modem__VoiceMode=modes[1][1])) as app:
+                app.wait_for_window("main")
+                app.wait_until(lambda: app.get(button)["value"], timeout=10, description="the mode to be chosen")
+                check_equal(app.get(button)["label"], modes[1][0], "The button on starting")
+                quit_and_check_log(app)
+
+
 def test_fm_limit():
     """ESCHER isn't transmitted below 25 MHz, however it's tried."""
     buttons = ["main.btnPTT", "main.btnPttHold", "main.btnTune", "main.btnVoiceKeyer"]
@@ -712,7 +757,7 @@ def write_signal(path, folder, overs=2):
 def test_mode_heard():
     """Which mode is heard is shown when it isn't the one in use, without
     changing the mode or moving anything, and it can be turned off."""
-    fixed = ("main.textHeard", "main.textScore", "main.textOffset", "main.btnDetectMode", "main.textClock")
+    fixed = ("main.textHeard", "main.textOffset", "main.btnDetectMode", "main.textClock")
 
     def heard():
         return label(app, "main.textHeard")
@@ -735,7 +780,7 @@ def test_mode_heard():
             app.choose_next_path(path)
             app.menu("Tools/Start Play File - From Radio...")
             app.wait_until(lambda: heard() == "MONDRIAN", timeout=20, description="MONDRIAN to be heard")
-            app.wait_until(lambda: re.match(r"^\d+\+?$", label(app, "main.textScore")), timeout=5, description="the score")
+            app.wait_until(lambda: label(app, "main.textOffset") != "\u2013", timeout=5, description="the offset")
             check(re.match(r"^[+-]\d+ Hz$", label(app, "main.textOffset")), "Offset is " + label(app, "main.textOffset"))
             check_equal(places(), before, "Places on the line")
             check(app.get("main.btnMode0")["value"], "NORA V2 is no longer chosen while hearing another mode")
@@ -4019,6 +4064,7 @@ SCENARIOS = {
     "transmit": test_transmit,
     "ptt_hold": test_ptt_hold,
     "fm_limit": test_fm_limit,
+    "shared_mode_buttons": test_shared_mode_buttons,
     "ptt_key": test_ptt_key,
     "ptt_key_elsewhere": test_ptt_key_elsewhere,
     "tx_level": test_tx_level,

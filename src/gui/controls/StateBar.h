@@ -42,7 +42,7 @@ public:
         wxString name;        // empty: nothing's heard
         wxColour colour;      // of the mode
         bool isNow = false;   // else it was a while ago
-        wxString score;       // empty: not known
+        wxString score;       // how sure that is (empty: not known), only in the tooltip
         wxString offset;
 
         bool operator==(Heard const& other) const
@@ -64,8 +64,6 @@ private:
     wxStaticText* heardCaption_;
     wxStaticText* heardDot_;
     wxStaticText* heardName_;
-    wxStaticText* scoreCaption_;
-    wxStaticText* score_;
     wxStaticText* offsetCaption_;
     wxStaticText* offset_;
     FlatToggleButton* detect_;
@@ -77,6 +75,7 @@ private:
     void updateClock_();
     void fit_();
     void showHeard_();
+    void updateHeardTip_(bool isOther);
     wxStaticText* addText_(const wxString& name, const wxString& longest, long align, bool isBold);
 };
 
