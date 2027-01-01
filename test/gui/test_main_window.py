@@ -47,8 +47,8 @@ TABS = ["Waterfall", "Spectrum", "From Radio", "From Mic", "From Decoder", "AGC 
 # TX attenuation (Tune's while tuning), in tenths of a dB.
 TX_SLIDER = "main.sliderTxLevel"
 
-# File > Exit: on macOS, Quit FreeDV, in the menu named after it.
-EXIT_MENU_ITEM = "FreeDV/Quit FreeDV" if sys.platform == "darwin" else "File/Exit"
+# File > Exit: on macOS, Quit HamDV, in the menu named after it.
+EXIT_MENU_ITEM = "HamDV/Quit HamDV" if sys.platform == "darwin" else "File/Exit"
 
 # Somewhere for FreeDV to report to that isn't the public FreeDV Reporter
 # server (nothing's listening there).
