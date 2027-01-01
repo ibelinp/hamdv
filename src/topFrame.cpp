@@ -643,8 +643,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxBoxSizer* reportFrequencySizer = new wxStaticBoxSizer(m_freqBox, wxHORIZONTAL);
 
     // The radio's own mode, in front of its frequency.
-    // TRANSLATORS: "unk" = unknown.
-    m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, _("unk"), wxDefaultPosition, wxDefaultSize,
+    // (Blank while it isn't known.)
+    m_txtModeStatus = new wxStaticText(m_freqBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
                                        static_cast<int>(wxALIGN_LEFT) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_txtModeStatus->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
     m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
@@ -724,9 +724,11 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     wxBoxSizer* syncSizer = new wxBoxSizer(wxVERTICAL);
     m_textSync = new wxStaticText(stationBox, wxID_ANY, _("Modem"));
+    m_textSync->SetMinSize(m_textSync->GetBestSize()); // nothing moves when it's blank
+    m_textSync->SetLabel(wxEmptyString);
     m_textSync->Disable();
     syncSizer->Add(m_textSync, 0);
-    m_textCurrentDecodeMode = new wxStaticText(stationBox, wxID_ANY, wxString::Format(_("Mode: %s"), _("unk")));
+    m_textCurrentDecodeMode = new wxStaticText(stationBox, wxID_ANY, wxEmptyString);
     m_textCurrentDecodeMode->SetForegroundColour(DarkTheme::mutedText());
     m_textCurrentDecodeMode->SetMinSize(FromDIP(wxSize(110, -1)));
     m_textCurrentDecodeMode->Disable();
@@ -751,7 +753,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_textSNRWord->SetMinSize(wxSize(wordWidth + gap / 2, -1));
     snrWordSizer->Add(m_textSNRWord, 0);
     stationSizer->Add(snrWordSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
-    stationSizer->Add(m_ckboxSNR, 0, centred | static_cast<int>(wxRIGHT), gap);
+    m_ckboxSNR->Hide(); // TRIAL: belongs in Settings
     m_textSNR = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
                                  static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_textSNR->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
@@ -821,7 +823,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     rightSizer->Add(m_togBtnOnOff, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Signal level
-    m_levelBox = new CardBox(m_panel, _("Level"));
+    m_levelBox = new CardBox(m_panel, _("From radio"));
     wxStaticBoxSizer* levelSizer = new wxStaticBoxSizer(m_levelBox, wxVERTICAL);
 
     // LED-style meter, 13x12px segments (see LEVEL_METER_* in defines.h).
@@ -839,8 +841,15 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_txtTxLevelNum = new wxStaticText(m_txLevelBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize,
                                        static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_txtTxLevelNum->SetToolTip(_("Use mouse scroll wheel to adjust up or down\nRight click for more options"));
-    m_txtTxLevelNum->SetFont(normalFont.Bold().Scaled(MEDIUM_FONT_SCALE));
     m_txtTxLevelNum->SetForegroundColour(DarkTheme::text());
+    m_sliderTxLevel = new wxSlider(m_txLevelBox, wxID_ANY, 0, TX_ATTENUATION_MIN, TX_ATTENUATION_MAX);
+    m_sliderTxLevel->SetLineSize(2);
+    m_sliderTxLevel->SetPageSize(10);
+    m_sliderTxLevel->SetMinSize(FromDIP(wxSize(150, -1)));
+    m_sliderTxLevel->SetToolTip(_("How strong the transmitted signal is. The mouse wheel adjusts it by 0.2 dB. Right click for more options"));
+    m_sliderTxLevel->SetName("main.sliderTxLevel");
+    DarkTheme::apply(m_sliderTxLevel, DarkTheme::card(), DarkTheme::text());
+    txLevelSizer->Add(m_sliderTxLevel, 0, expanded);
     txLevelSizer->Add(m_txtTxLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
 
     wxBoxSizer* txBtnSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -855,7 +864,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_btnTxLevelM  = addTxLevelButton(wxT("<"), _("Decrease output by 0.2dB"));
     m_btnTxLevelP  = addTxLevelButton(wxT(">"), _("Increase output by 0.2dB"));
     m_btnTxLevelPP = addTxLevelButton(wxT(">>"), _("Increase output by 1.0dB"));
-    txLevelSizer->Add(txBtnSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    txLevelSizer->Add(txBtnSizer, 0, expanded);
+    txLevelSizer->Hide(txBtnSizer); // TRIAL: replaced by the slider
     rightSizer->Add(txLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
     
     // Mic/Speaker Level slider
@@ -1020,6 +1030,10 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     m_btnCenterRx = new FlatButton(m_panel, _("C&enter RX"));
     addAction(m_btnCenterRx, wxEmptyString, ACTION_WIDTH_DIP);
+
+    m_btnScopes = new FlatToggleButton(m_panel, _("Scopes"), DarkTheme::button());
+    addAction(m_btnScopes, _("Shows or hides the audio from the radio, the microphone and the decoder, and the AGC, as tabs beside the waterfall."), ACTION_WIDTH_DIP);
+    m_btnScopes->SetName("main.btnScopes");
 
     // Who'd like to join the conversation, according to the HamDV map.
     m_textWouldLikeToJoin = new wxStaticText(m_panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,

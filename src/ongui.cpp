@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "gui/controls/FlatControls.h"
 #include "main.h"
 #include "defines.h"
 
@@ -476,7 +477,7 @@ void MainFrame::onFrequencyModeChange_(IRigFrequencyController*, uint64_t freq, 
                 m_txtModeStatus->Enable(true);
                 break;
             default:
-                m_txtModeStatus->SetLabel(_("unk"));
+                m_txtModeStatus->SetLabel(wxEmptyString);
                 m_txtModeStatus->Enable(false);
                 break;
         }
@@ -596,7 +597,7 @@ void MainFrame::onRadioConnected_(IRigController*)
 void MainFrame::onRadioDisconnected_(IRigController*)
 {
     CallAfter([&]() {
-        m_txtModeStatus->SetLabel(_("unk"));
+        m_txtModeStatus->SetLabel(wxEmptyString);
         m_txtModeStatus->Enable(false);
         updateFreqBoxTooltip_();
 
@@ -946,6 +947,7 @@ void MainFrame::applyTxLevel()
         fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)g_txLevel/10.0, 1), DECIBEL_STR);
 
     m_txtTxLevelNum->SetLabel(fmtString);
+    m_sliderTxLevel->SetValue(isTuning ? g_tuneLevel : g_txLevel);
 
     // Only update the global defaults when the current band has no per-band
     // override, so that per-band values don't contaminate the global default.
@@ -1819,6 +1821,7 @@ void MainFrame::togglePTT(void) {
     m_maxLevelDbTx = -LEVEL_GAUGE_MIN_DB;
     m_gaugeLevel->Reset();
     m_gaugeLevel->SetZoneColours(newTx);
+    m_levelBox->SetLabel(newTx ? _("Mic") : _("From radio"));
     m_levelStep.reset();
     showLevelWord_(StickyStep::NONE);
     
@@ -1967,6 +1970,7 @@ void MainFrame::OnTogBtnTune(wxCommandEvent&)
     }
 
     m_txtTxLevelNum->SetLabel(fmtString);
+    m_sliderTxLevel->SetValue(newTx ? g_tuneLevel : g_txLevel);
 
     // Make sure focus on Tune button is actually cleared once tune state is switched.
     // Seems to be a common problem on some Linux systems for some reason.

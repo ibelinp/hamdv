@@ -120,6 +120,8 @@ class TopFrame : public wxFrame
         wxStaticText* m_txtModeStatus;
 
         wxStaticText* m_txtTxLevelNum;
+        wxSlider* m_sliderTxLevel;
+        wxToggleButton* m_btnScopes;
         wxButton* m_btnTxLevelMM;
         wxButton* m_btnTxLevelM;
         wxButton* m_btnTxLevelP;
