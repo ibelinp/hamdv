@@ -40,6 +40,7 @@ private:
     // Page 0: Receive Audio
     wxComboBox*   m_cbRadioIn;
     wxComboBox*   m_cbSpeakerOut;
+    wxStaticText* m_stSpeakerWarning; // that it's the radio's
 
     // Page 0: Import settings from other programs (e.g. WSJT-X)
     struct ImportSource

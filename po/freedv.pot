@@ -705,7 +705,7 @@ msgid ""
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input To Computer From Radio:"
+msgid "From radio:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
@@ -717,7 +717,7 @@ msgid "Selected:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Speaker/Headphones:"
+msgid "To your speaker or headphones:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
@@ -729,11 +729,11 @@ msgid "Receive only (I will not be transmitting)"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input From Microphone To Computer:"
+msgid "From your microphone:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Radio:"
+msgid "To radio:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
@@ -2672,4 +2672,29 @@ msgstr ""
 #: src/voicekeyer.cpp
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The signal to decode. Pick your radio's sound card."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The decoded voice. Pick where you want to listen."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Your voice, before it's encoded."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The encoded signal to transmit. Pick your radio's sound card."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "This looks like your radio's sound card. You won't hear the voice."
+msgstr ""
+
+#: src/gui/dialogs/radio_sound_device.h
+#, c-format
+msgid "%s (probably your radio)"
 msgstr ""

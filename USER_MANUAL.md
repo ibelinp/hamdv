@@ -90,8 +90,8 @@ for example a microphone/speaker on your computer.
 
 1. Open the *Setings - Edit Settings* Dialog
 1. At the bottom select *RX Audio* Tab
-1. In *Input To Computer From Radio* select your default sound input device (usually at the top)
-1. In the *Output From Computer To Speaker/Headphones* window select your default sound output device (usually at the top)
+1. In *From radio* select your default sound input device (usually at the top)
+1. In the *To your speaker or headphones* window select your default sound output device (usually at the top)
 1. At the bottom select *TX Audio* Tab
 1. Check "Receive only"
 1. Press OK to close the dialog
@@ -125,10 +125,10 @@ your radio for transmission over the air.
 
 Tab | Sound Device | Notes
 --------------- | ---------------------------------------------- | ----------------------------------------------
-Receive Tab | Input To Computer From Radio | The off air FreeDV signal **from** your radio rig interface to your computer
-Receive Tab | Output From Computer To Speaker/Headphones | The decoded audio from your computer to your Speaker/Headphones
-Transmit Tab | Input From Microphone To Computer | Your voice from the microphone to your computer
-Transmit Tab | Output From Computer To Radio | The FreeDV signal from your computer sent **to** your rig interface for TX
+Receive Tab | From radio | The off air FreeDV signal **from** your radio rig interface to your computer
+Receive Tab | To your speaker or headphones | The decoded audio from your computer to your Speaker/Headphones
+Transmit Tab | From your microphone | Your voice from the microphone to your computer
+Transmit Tab | To radio | The FreeDV signal from your computer sent **to** your rig interface for TX
 
 #### Changing Audio Devices
 
@@ -1008,6 +1008,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Callsigns and their SNR are written on the waterfall beside their signal when they're received, and move down with it. In a long over they're written again before they're gone.
     * The waterfall stays when the mode is changed.
     * The SNR chart beside the waterfall is from -15 to +20 dB.
+    * Clearer names for the sound devices in Settings and the setup wizard. What's probably the radio's sound card is marked, and there's a warning if it's picked as the speaker.
     * The waterfall's colors are "Thermal" by default. Anyone who used an earlier version keeps the colors they had.
     * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.

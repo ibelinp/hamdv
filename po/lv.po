@@ -632,8 +632,8 @@ msgid "sample(s)"
 msgstr "paraugu(-iem)"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input To Computer From Radio:"
-msgstr "Ievade no radio uz datoru:"
+msgid "From radio:"
+msgstr "No radio:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Test"
@@ -644,8 +644,8 @@ msgid "Selected:"
 msgstr "Atlasīts:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Speaker/Headphones:"
-msgstr "Izvade no datora uz skaļruni/austiņām:"
+msgid "To your speaker or headphones:"
+msgstr "Uz skaļruni vai austiņām:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Refresh Device List"
@@ -656,12 +656,12 @@ msgid "Receive only (I will not be transmitting)"
 msgstr "Tikai uztveršana (es neraidīšu)"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input From Microphone To Computer:"
-msgstr "Ievade no mikrofona uz datoru:"
+msgid "From your microphone:"
+msgstr "No mikrofona:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Radio:"
-msgstr "Izvade no datora uz radio:"
+msgid "To radio:"
+msgstr "Uz radio:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "File location: "
@@ -2444,3 +2444,28 @@ msgstr "Pārāk daudz kanālu"
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Balss manipulators: atskaņo failu %s mikrofona ievadē"
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The signal to decode. Pick your radio's sound card."
+msgstr "Dekodējamais signāls. Izvēlieties sava radio skaņas karti."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The decoded voice. Pick where you want to listen."
+msgstr "Dekodētā balss. Izvēlieties, kur vēlaties klausīties."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Your voice, before it's encoded."
+msgstr "Jūsu balss pirms kodēšanas."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The encoded signal to transmit. Pick your radio's sound card."
+msgstr "Pārraidāmais kodētais signāls. Izvēlieties sava radio skaņas karti."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "This looks like your radio's sound card. You won't hear the voice."
+msgstr "Šī izskatās pēc jūsu radio skaņas kartes. Jūs balsi nedzirdēsiet."
+
+#: src/gui/dialogs/radio_sound_device.h
+#, c-format
+msgid "%s (probably your radio)"
+msgstr "%s (iespējams, jūsu radio)"

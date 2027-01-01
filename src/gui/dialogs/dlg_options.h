@@ -208,6 +208,7 @@ class OptionsDlg : public wxDialog
         /* Audio tab - selected device text controls (readonly) */
         wxTextCtrl* m_tcSoundCard1InDevice;
         wxTextCtrl* m_tcSoundCard1OutDevice;
+        wxStaticText* m_stSpeakerWarning; // that it's the radio's
         wxTextCtrl* m_tcSoundCard2InDevice;
         wxTextCtrl* m_tcSoundCard2OutDevice;
 
@@ -403,6 +404,11 @@ class OptionsDlg : public wxDialog
          // Internal (config) device names for each row of the audio device lists.
          // The lists themselves show the user-friendly names.
          std::map<wxListCtrl*, std::vector<wxString>> audioDeviceNames_;
+
+         // What the lists of audio devices are for.
+         std::vector<wxStaticText*> deviceNotes_;
+         void addDeviceNote_(wxWindow* box, wxSizer* sizer, wxString const& text);
+         void updateSpeakerWarning_();
 };
 
 #endif // __OPTIONS_DIALOG__

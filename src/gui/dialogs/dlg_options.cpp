@@ -25,6 +25,7 @@
 #include <wx/scrolwin.h>
 #include <wx/numformatter.h>
 #include "dlg_options.h"
+#include "radio_sound_device.h"
 
 #ifdef __WXMSW__
 #include <wx/msw/registry.h>
@@ -929,9 +930,10 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
         // SC1 In
         {
-            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("Input To Computer From Radio:")));
+            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("From radio:")));
             wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
             sizerRxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            addDeviceNote_(deviceBox, deviceSizer, _("The signal to decode. Pick your radio's sound card."));
             {
                 wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
                 m_lcSoundCard1InDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
@@ -951,9 +953,10 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
         // SC1 Out
         {
-            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("Output From Computer To Speaker/Headphones:")));
+            wxStaticBox* deviceBox = new CardBox(m_rxAudioTab, WithoutColon(_("To your speaker or headphones:")));
             wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
             sizerRxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            addDeviceNote_(deviceBox, deviceSizer, _("The decoded voice. Pick where you want to listen."));
             {
                 wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
                 m_lcSoundCard1OutDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
@@ -969,6 +972,11 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
                 selRow->Add(m_tcSoundCard1OutDevice, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 3);
                 deviceSizer->Add(selRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 2);
             }
+            // (There's always room for it, so that nothing moves.)
+            m_stSpeakerWarning = new wxStaticText(deviceBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+            m_stSpeakerWarning->SetName("settings.stSpeakerWarning");
+            m_stSpeakerWarning->SetMinSize(wxSize(1, m_stSpeakerWarning->GetCharHeight()));
+            deviceSizer->Add(m_stSpeakerWarning, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT | wxBOTTOM, 5);
         }
 
         {
@@ -996,9 +1004,10 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
         // SC2 In
         {
-            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("Input From Microphone To Computer:")));
+            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("From your microphone:")));
             wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
             sizerTxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            addDeviceNote_(deviceBox, deviceSizer, _("Your voice, before it's encoded."));
             {
                 wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
                 m_lcSoundCard2InDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
@@ -1018,9 +1027,10 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
         // SC2 Out
         {
-            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("Output From Computer To Radio:")));
+            wxStaticBox* deviceBox = new CardBox(m_txAudioTab, WithoutColon(_("To radio:")));
             wxStaticBoxSizer* deviceSizer = new wxStaticBoxSizer(deviceBox, wxVERTICAL);
             sizerTxAudio->Add(deviceSizer, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALL), 5);
+            addDeviceNote_(deviceBox, deviceSizer, _("The encoded signal to transmit. Pick your radio's sound card."));
             {
                 wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
                 m_lcSoundCard2OutDevice = new wxListCtrl(deviceBox, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES | wxLC_VRULES | wxLC_SINGLE_SEL);
@@ -1294,6 +1304,8 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
 
     m_sdbSizer5OK->SetBackgroundColour(DarkTheme::selected());
     ApplyTheme(this, DarkTheme::window());
+    for (wxStaticText* note : deviceNotes_) note->SetForegroundColour(DarkTheme::mutedText());
+    m_stSpeakerWarning->SetForegroundColour(DarkTheme::errorText());
 
     // (A page only gets its size once it's shown.)
     for (wxListCtrl* list : { m_lcSoundCard1InDevice, m_lcSoundCard1OutDevice, m_lcSoundCard2InDevice, m_lcSoundCard2OutDevice })
@@ -2031,9 +2043,9 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
             };
 
             wxString sc1in   = getSelectedAudioDeviceName(m_tcSoundCard1InDevice);
-            wxString spk     = getSelectedAudioDeviceName(m_tcSoundCard1OutDevice); // "Output From Computer To Speaker/Headphones"
+            wxString spk     = getSelectedAudioDeviceName(m_tcSoundCard1OutDevice); // "To your speaker or headphones"
             wxString sc2in   = getSelectedAudioDeviceName(m_tcSoundCard2InDevice);
-            wxString radioTx = getSelectedAudioDeviceName(m_tcSoundCard2OutDevice); // "Output From Computer To Radio"
+            wxString radioTx = getSelectedAudioDeviceName(m_tcSoundCard2OutDevice); // "To radio"
 
             if (m_ckTxReceiveOnly->GetValue())
             {
@@ -2659,6 +2671,23 @@ void OptionsDlg::showWaterfallColors_()
 {
     m_waterfallColorsPreview->SetBitmap(waterfallColorsBitmap_(m_cbxWaterfallColors->GetSelection()));
     m_waterfallColorsPreview->Refresh();
+}
+
+void OptionsDlg::addDeviceNote_(wxWindow* box, wxSizer* sizer, wxString const& text)
+{
+    auto note = new wxStaticText(box, wxID_ANY, text);
+    deviceNotes_.push_back(note);
+    sizer->Add(note, 0, wxLEFT | wxRIGHT | static_cast<int>(wxBOTTOM), 5);
+}
+
+void OptionsDlg::updateSpeakerWarning_()
+{
+    wxString speaker = getSelectedAudioDeviceName(m_tcSoundCard1OutDevice);
+    bool isRadio = !speaker.IsEmpty() && speaker != "none" &&
+        (isProbablyRadio(speaker + " " + m_tcSoundCard1OutDevice->GetValue()) ||
+            (!m_ckTxReceiveOnly->GetValue() && speaker == getSelectedAudioDeviceName(m_tcSoundCard2OutDevice)));
+    m_stSpeakerWarning->SetLabel(isRadio ?
+        _("This looks like your radio's sound card. You won't hear the voice.") : wxString());
 }
 
 wxStaticText* OptionsDlg::addRunningNote_(wxWindow* page, wxString const& text, const char* name)
@@ -3459,7 +3488,7 @@ void OptionsDlg::populateAudioDeviceList(wxListCtrl* list, IAudioEngine::AudioDi
     names.clear();
     for (auto& dev : devList)
     {
-        long idx = list->InsertItem(list->GetItemCount(), dev.getDisplayName());
+        long idx = list->InsertItem(list->GetItemCount(), deviceLabel(dev.name, dev.getDisplayName()));
         list->SetItem(idx, 1, dev.apiName);
         list->SetItem(idx, 2, wxString::Format("%d Hz", dev.defaultSampleRate));
         names.push_back(dev.name);
@@ -3491,6 +3520,7 @@ void OptionsDlg::selectListDevice(wxListCtrl* list, wxTextCtrl* tc, const wxStri
     }
     tc->SetValue(wxEmptyString);
     tc->SetClientObject(nullptr);
+    updateSpeakerWarning_();
 }
 
 //-------------------------------------------------------------------------
@@ -3502,6 +3532,7 @@ void OptionsDlg::onAudioDeviceSelected(wxListCtrl* list, wxTextCtrl* tc, long in
     auto& names = audioDeviceNames_[list];
     tc->SetValue(list->GetItemText(index, 0));
     tc->SetClientObject(index < (long)names.size() ? new wxStringClientData(names[index]) : nullptr);
+    updateSpeakerWarning_();
 }
 
 wxString OptionsDlg::getSelectedAudioDeviceName(wxTextCtrl* tc)
@@ -3532,6 +3563,7 @@ void OptionsDlg::OnSoundCard2OutDeviceSelect(wxListEvent& evt)
 
 void OptionsDlg::OnTxReceiveOnlyChanged(wxCommandEvent&)
 {
+    updateSpeakerWarning_();
     bool rxOnly = m_ckTxReceiveOnly->GetValue();
     m_lcSoundCard2InDevice->Enable(!rxOnly);
     m_tcSoundCard2InDevice->Enable(!rxOnly);

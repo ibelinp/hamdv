@@ -631,8 +631,8 @@ msgid "sample(s)"
 msgstr "prov(er)"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input To Computer From Radio:"
-msgstr "Ingång till dator från radio:"
+msgid "From radio:"
+msgstr "Från radion:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Test"
@@ -643,8 +643,8 @@ msgid "Selected:"
 msgstr "Vald:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Speaker/Headphones:"
-msgstr "Utdata från dator till högtalare/hörlurar:"
+msgid "To your speaker or headphones:"
+msgstr "Till högtalare eller hörlurar:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Refresh Device List"
@@ -655,12 +655,12 @@ msgid "Receive only (I will not be transmitting)"
 msgstr "Endast mottagning (jag kommer inte att sända)"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input From Microphone To Computer:"
-msgstr "Ingång från mikrofon till dator:"
+msgid "From your microphone:"
+msgstr "Från mikrofonen:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Radio:"
-msgstr "Utdata från dator till radio:"
+msgid "To radio:"
+msgstr "Till radion:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "File location: "
@@ -2442,3 +2442,28 @@ msgstr "För många kanaler"
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Röstnycklare: spelar upp filen %s till mikrofoningången"
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The signal to decode. Pick your radio's sound card."
+msgstr "Signalen som ska avkodas. Välj radions ljudkort."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The decoded voice. Pick where you want to listen."
+msgstr "Den avkodade rösten. Välj var du vill lyssna."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Your voice, before it's encoded."
+msgstr "Din röst, innan den kodas."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The encoded signal to transmit. Pick your radio's sound card."
+msgstr "Den kodade signalen som ska sändas. Välj radions ljudkort."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "This looks like your radio's sound card. You won't hear the voice."
+msgstr "Detta verkar vara radions ljudkort. Du kommer inte att höra rösten."
+
+#: src/gui/dialogs/radio_sound_device.h
+#, c-format
+msgid "%s (probably your radio)"
+msgstr "%s (troligen din radio)"

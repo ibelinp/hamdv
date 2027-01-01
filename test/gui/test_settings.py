@@ -229,6 +229,38 @@ def test_buttons():
         quit_and_check_log(app)
 
 
+def test_radio_as_speaker():
+    """The warning for a speaker that's the radio's sound device."""
+    warning = "This looks like your radio's sound card. You won't hear the voice."
+
+    def shown():
+        return label(app, "stSpeakerWarning")
+
+    with audio_devices():
+        with freedvtest.start(settings={}) as app:
+            app.wait_for_window("main")
+            open_settings(app, "RX Audio")
+            device = device_labels(app, "lcSoundCard1OutDevice")[0]
+            listed = [item for item in device_labels(app, "lcSoundCard1OutDevice") if "CODEC" in item.upper()]
+            check(all(item.endswith("(probably your radio)") for item in listed), "Radios aren't marked: %r" % listed)
+            check_equal(shown(), "", "Warning with no speaker")
+
+            # What's transmitted into is a radio, whatever it's called, unless nothing is.
+            set_value(app, "lcSoundCard1OutDevice", device)
+            go_to_tab(app, "TX Audio")
+            set_value(app, "ckTxReceiveOnly", False)
+            set_value(app, "lcSoundCard2OutDevice", device)
+            check_equal(shown(), warning, "Warning with the radio as the speaker")
+            set_value(app, "ckTxReceiveOnly", True)
+            check_equal(shown(), "", "Warning when only receiving")
+            set_value(app, "ckTxReceiveOnly", False)
+            go_to_tab(app, "RX Audio")
+            set_value(app, "lcSoundCard1OutDevice", "none")
+            check_equal(shown(), "", "Warning once it's another")
+            press_cancel(app)
+            quit_and_check_log(app)
+
+
 def test_audio():
     """The RX Audio and TX Audio tabs."""
     transmit_controls = ["lcSoundCard2InDevice", "tcSoundCard2InDevice", "btnSoundCard2InTest",
@@ -2279,6 +2311,7 @@ def test_centre_frequency_display():
 SCENARIOS = {
     "buttons": test_buttons,
     "audio": test_audio,
+    "radio_as_speaker": test_radio_as_speaker,
     "audio_tests": test_audio_tests,
     "radio": test_radio,
     "ptt_test": test_ptt_test,

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "dlg_setup_wizard.h"
+#include "radio_sound_device.h"
 
 #include <wx/fileconf.h>
 #include <wx/filename.h>
@@ -105,6 +106,7 @@ SetupWizard::SetupWizard(wxWindow* parent)
     m_btnFinish->SetName("wizard.btnFinish");
     m_cbRadioIn->SetName("wizard.cbRadioIn");
     m_cbSpeakerOut->SetName("wizard.cbSpeakerOut");
+    m_stSpeakerWarning->SetName("wizard.stSpeakerWarning");
     m_ckReceiveOnly->SetName("wizard.ckReceiveOnly");
     m_cbMicIn->SetName("wizard.cbMicIn");
     m_cbRadioOut->SetName("wizard.cbRadioOut");
@@ -153,6 +155,10 @@ SetupWizard::SetupWizard(wxWindow* parent)
         m_btnImport->Bind(wxEVT_BUTTON, &SetupWizard::OnImport, this);
 
     m_ckReceiveOnly->Bind(wxEVT_CHECKBOX, &SetupWizard::OnReceiveOnlyChanged, this);
+    for (wxComboBox* combo : { m_cbSpeakerOut, m_cbRadioOut })
+    {
+        combo->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) { updateTxState(); });
+    }
 
     m_ckHamlib->Bind(wxEVT_CHECKBOX,    &SetupWizard::OnHamlibChanged,    this);
     m_ckSerialPTT->Bind(wxEVT_CHECKBOX, &SetupWizard::OnSerialPTTChanged, this);
@@ -187,7 +193,7 @@ wxPanel* SetupWizard::makeReceivePage()
     wxFlexGridSizer* grid = new wxFlexGridSizer(2, 2, 8, 8);
     grid->AddGrowableCol(1, 1);
 
-    grid->Add(new wxStaticText(page, wxID_ANY, _("Input To Computer From Radio:")),
+    grid->Add(new wxStaticText(page, wxID_ANY, _("From radio:")),
               0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
     m_cbRadioIn = new wxComboBox(page, wxID_ANY, wxEmptyString,
                                   wxDefaultPosition, wxDefaultSize, 0, nullptr,
@@ -195,7 +201,7 @@ wxPanel* SetupWizard::makeReceivePage()
     populateAudioCombo(m_cbRadioIn, IAudioEngine::AUDIO_ENGINE_IN);
     grid->Add(m_cbRadioIn, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALIGN_CENTER_VERTICAL));
 
-    grid->Add(new wxStaticText(page, wxID_ANY, _("Output From Computer To Speaker/Headphones:")),
+    grid->Add(new wxStaticText(page, wxID_ANY, _("To your speaker or headphones:")),
               0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
     m_cbSpeakerOut = new wxComboBox(page, wxID_ANY, wxEmptyString,
                                      wxDefaultPosition, wxDefaultSize, 0, nullptr,
@@ -204,6 +210,12 @@ wxPanel* SetupWizard::makeReceivePage()
     grid->Add(m_cbSpeakerOut, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALIGN_CENTER_VERTICAL));
 
     vs->Add(grid, 0, static_cast<int>(wxEXPAND));
+
+    // (There's always room for it, so that nothing moves.)
+    m_stSpeakerWarning = new wxStaticText(page, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+    m_stSpeakerWarning->SetForegroundColour(*wxRED);
+    m_stSpeakerWarning->SetMinSize(wxSize(1, m_stSpeakerWarning->GetCharHeight()));
+    vs->Add(m_stSpeakerWarning, 0, static_cast<int>(wxEXPAND) | wxTOP, 4);
 
     m_chImportSource = nullptr;
     m_btnImport      = nullptr;
@@ -255,7 +267,7 @@ wxPanel* SetupWizard::makeTxPage()
     wxFlexGridSizer* grid = new wxFlexGridSizer(2, 2, 8, 8);
     grid->AddGrowableCol(1, 1);
 
-    m_stMicIn = new wxStaticText(page, wxID_ANY, _("Input From Microphone To Computer:"));
+    m_stMicIn = new wxStaticText(page, wxID_ANY, _("From your microphone:"));
     grid->Add(m_stMicIn, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
     m_cbMicIn = new wxComboBox(page, wxID_ANY, wxEmptyString,
                                 wxDefaultPosition, wxDefaultSize, 0, nullptr,
@@ -263,7 +275,7 @@ wxPanel* SetupWizard::makeTxPage()
     populateAudioCombo(m_cbMicIn, IAudioEngine::AUDIO_ENGINE_IN);
     grid->Add(m_cbMicIn, 1, static_cast<int>(wxEXPAND) | static_cast<int>(wxALIGN_CENTER_VERTICAL));
 
-    m_stRadioOut = new wxStaticText(page, wxID_ANY, _("Output From Computer To Radio:"));
+    m_stRadioOut = new wxStaticText(page, wxID_ANY, _("To radio:"));
     grid->Add(m_stRadioOut, 0, static_cast<int>(wxALIGN_CENTER_VERTICAL));
     m_cbRadioOut = new wxComboBox(page, wxID_ANY, wxEmptyString,
                                    wxDefaultPosition, wxDefaultSize, 0, nullptr,
@@ -481,10 +493,11 @@ void SetupWizard::populateAudioCombo(wxComboBox* combo, IAudioEngine::AudioDirec
     auto engine = AudioEngineFactory::GetAudioEngine();
     engine->start();
     for (auto& dev : engine->getAudioDeviceList(dir))
-        combo->Append(dev.getDisplayName(), new wxStringClientData(dev.name));
+        combo->Append(deviceLabel(dev.name, dev.getDisplayName()), new wxStringClientData(dev.name));
     // TRANSLATORS: Shown in the audio device lists to indicate that no device is selected.
     combo->Append(_("none"), new wxStringClientData("none"));
     engine->stop();
+    combo->SetMinSize(wxSize(FromDIP(300), -1)); // for what radios are marked with
 }
 
 // Selects the entry for the given internal (config) device name; the combo
@@ -536,7 +549,7 @@ void SetupWizard::autoSelectRadioDevices(IAudioEngine* engine)
     };
 
     auto deviceText = [](const AudioDeviceSpecification& dev) {
-        return (dev.name + " " + dev.displayName).Upper();
+        return comparableDeviceName(dev.name + " " + dev.displayName);
     };
 
     // Skip loopback/monitor sources (e.g. PulseAudio "Monitor of ...")
@@ -1275,6 +1288,12 @@ void SetupWizard::updateTxState()
     m_cbMicIn->Enable(!rxOnly);
     m_stRadioOut->Enable(!rxOnly);
     m_cbRadioOut->Enable(!rxOnly);
+
+    wxString speaker = getAudioComboDevice(m_cbSpeakerOut);
+    bool isRadio = !speaker.IsEmpty() && speaker != "none" &&
+        (isProbablyRadio(speaker + " " + m_cbSpeakerOut->GetValue()) || (!rxOnly && speaker == getAudioComboDevice(m_cbRadioOut)));
+    m_stSpeakerWarning->SetLabel(isRadio ?
+        _("This looks like your radio's sound card. You won't hear the voice.") : wxString());
 }
 
 void SetupWizard::updateRadioState()

@@ -675,8 +675,8 @@ msgid "sample(s)"
 msgstr "amostra(s)"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input To Computer From Radio:"
-msgstr "Entrada de dados do rádio para o computador:"
+msgid "From radio:"
+msgstr "Do rádio:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Test"
@@ -687,8 +687,8 @@ msgid "Selected:"
 msgstr "Selecionado:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Speaker/Headphones:"
-msgstr "Saída de áudio do computador para alto-falantes/fones de ouvido:"
+msgid "To your speaker or headphones:"
+msgstr "Para o alto-falante ou fones de ouvido:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Refresh Device List"
@@ -699,12 +699,12 @@ msgid "Receive only (I will not be transmitting)"
 msgstr "Apenas receber (não transmitirei)."
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Input From Microphone To Computer:"
-msgstr "Entrada de áudio do microfone para o computador:"
+msgid "From your microphone:"
+msgstr "Do microfone:"
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Output From Computer To Radio:"
-msgstr "Saída do computador para o rádio:"
+msgid "To radio:"
+msgstr "Para o rádio:"
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "File location: "
@@ -2601,6 +2601,31 @@ msgstr "Canais demais"
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Voice Keyer: Reproduzindo o arquivo %s na entrada do microfone"
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The signal to decode. Pick your radio's sound card."
+msgstr "O sinal a decodificar. Escolha a placa de som do rádio."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The decoded voice. Pick where you want to listen."
+msgstr "A voz decodificada. Escolha onde deseja ouvir."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Your voice, before it's encoded."
+msgstr "Sua voz, antes de ser codificada."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "The encoded signal to transmit. Pick your radio's sound card."
+msgstr "O sinal codificado a transmitir. Escolha a placa de som do rádio."
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "This looks like your radio's sound card. You won't hear the voice."
+msgstr "Esta parece ser a placa de som do rádio. Você não ouvirá a voz."
+
+#: src/gui/dialogs/radio_sound_device.h
+#, c-format
+msgid "%s (probably your radio)"
+msgstr "%s (provavelmente o seu rádio)"
 
 #~ msgid "Automatic gain control for microphone"
 #~ msgstr "Controle automático de ganho do microfone"
