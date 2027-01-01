@@ -1299,35 +1299,35 @@ def test_turn_off():
         with freedvtest.start(settings=settings) as app:
             app.wait_for_window("main")
             button = "main.btnReporterHidden"
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn Off", False), "Button to begin with")
+            check_equal((label(app, button), app.get(button)["value"]), ("ON", False), "Button to begin with")
 
             def listed():
                 return CALLSIGN_OF_FREEDV in watcher.callsigns()
 
             # Pressed before starting, it's only a note of what's wanted.
             app.click(button)
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn On", True), "Button while stopped")
+            check_equal((label(app, button), app.get(button)["value"]), ("OFF", True), "Button while stopped")
             app.click(button)
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn Off", False), "Button while stopped")
+            check_equal((label(app, button), app.get(button)["value"]), ("ON", False), "Button while stopped")
 
             start_modem_only(app)
             app.wait_until(listed, timeout=15, description="FreeDV to be listed on the server")
             check_equal(app.get(button)["enabled"], True, "Button enabled while reporting")
 
             app.click(button)
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn On", True), "Button once turned off")
+            check_equal((label(app, button), app.get(button)["value"]), ("OFF", True), "Button once turned off")
             app.wait_until(lambda: not listed(), timeout=15, description="FreeDV to leave the server's list")
             check_equal(app.state()["config"]["reporting"]["freedvReporterEnabled"], False, "Reporting to FreeDV Reporter")
 
             app.click(button)
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn Off", False), "Button once back on")
+            check_equal((label(app, button), app.get(button)["value"]), ("ON", False), "Button once back on")
             app.wait_until(listed, timeout=15, description="FreeDV to be listed on the server again")
 
             # Left off, it stays off through a stop and start...
             app.click(button)
             app.wait_until(lambda: not listed(), timeout=15, description="FreeDV to leave the server's list")
             stop_modem(app)
-            check_equal(label(app, button), "Turn On", "Button's label after stopping")
+            check_equal(label(app, button), "OFF", "Button's label after stopping")
             start_modem_only(app)
             time.sleep(3)
             check_equal(listed(), False, "Listed on the server after starting while turned off")
@@ -1397,14 +1397,14 @@ def test_off_at_start():
         with freedvtest.start(settings=settings) as app:
             app.wait_for_window("main")
             button = "main.btnReporterHidden"
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn On", True), "Button to begin with")
+            check_equal((label(app, button), app.get(button)["value"]), ("OFF", True), "Button to begin with")
 
             start_modem_only(app)
             time.sleep(3)
             check_equal(CALLSIGN_OF_FREEDV in watcher.callsigns(), False, "Listed on the server while turned off")
 
             app.click(button)
-            check_equal((label(app, button), app.get(button)["value"]), ("Turn Off", False), "Button once turned on")
+            check_equal((label(app, button), app.get(button)["value"]), ("ON", False), "Button once turned on")
             app.wait_until(lambda: CALLSIGN_OF_FREEDV in watcher.callsigns(), timeout=15,
                            description="FreeDV to be listed on the server once turned on")
             stop_modem(app)

@@ -879,12 +879,12 @@ def test_analog():
             # Reporting to HamDV is off until it's asked for.
             button = "main.btnHamDVReporting"
             was_on = False
-            for is_on, text in [(False, "Turn On"), (True, "Turn Off"), (False, "Turn On")]:
+            for is_on, text in [(False, "OFF"), (True, "ON"), (False, "OFF")]:
                 app.wait_until(lambda: label(app, button) == text,
                                description="the HamDV reporting button to say " + text)
                 check_equal(app.get(button)["value"], is_on, "HamDV reporting button pressed")
                 check_equal(app.state()["config"]["reporting"]["hamdvReporterEnabled"], is_on, "HamDV reporting enabled")
-                if text == "Turn Off" or not was_on:
+                if text == "ON" or not was_on:
                     was_on = True
                     app.click(button)
             app.click("main.btnBerReset")
@@ -916,7 +916,7 @@ def test_reporting_buttons():
         app.wait_until(lambda: reporting(app) == expected,
                        description="%s: reporting, FreeDV, PSK Reporter, HamDV to be %r" % (what, expected))
         app.wait_until(lambda: (label(app, freedv), label(app, hamdv)) ==
-                       tuple("Turn Off" if expected[0] and on else "Turn On" for on in (expected[1], expected[3])),
+                       tuple("ON" if expected[0] and on else "OFF" for on in (expected[1], expected[3])),
                        description="%s: the buttons to say so" % what)
 
     nowhere = dict(Reporting__PSKReporter__Enable=True, Reporting__FreeDV__Hostname=NOWHERE, Reporting__FreeDV__UseTls=False,

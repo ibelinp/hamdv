@@ -2961,7 +2961,7 @@ void MainFrame::updateReportingButtons_()
     auto& reporting = wxGetApp().appConfiguration.reportingConfiguration;
     auto show = [](wxToggleButton* button, bool isOn, bool value) {
         if (button->GetValue() != value) button->SetValue(value);
-        wxString label = isOn ? _("Turn Off") : _("Turn On");
+        wxString label = isOn ? _("ON") : _("OFF");
         if (button->GetLabel() != label) button->SetLabel(label);
     };
     bool isOnFreeDV = isReportingToFreeDV_();

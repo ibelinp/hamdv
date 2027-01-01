@@ -956,7 +956,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
         name->SetForegroundColour(DarkTheme::text());
         row->Add(name, 1, centred);
         if (besideName != nullptr) row->Add(besideName, 0, expanded | static_cast<int>(wxRIGHT), gap / 2);
-        wxToggleButton* button = new FlatToggleButton(reportingBox, _("Turn Off"), DarkTheme::button(), litWhenUp);
+        wxToggleButton* button = new FlatToggleButton(reportingBox, _("OFF"), DarkTheme::button(), litWhenUp);
         button->SetToolTip(toolTip);
         button->SetMinSize(FromDIP(wxSize(REPORTING_WIDTH_DIP, -1)));
         row->Add(button, 0, centred);
