@@ -83,6 +83,13 @@ class PlotWaterfall : public PlotPanel
         // nothing while there's no signal: that leaves a gap.
         void setSnr(std::optional<float> snrDb) { m_snrDb = snrDb; }
 
+        // A callsign just received: it's written beside the passband, and moves
+        // along with the waterfall.
+        void addCallsign(wxString const& callsign);
+
+        // For automated testing: those to be seen, the newest first.
+        std::vector<wxString> callsigns() const;
+
         // For automated testing: how many of the waterfall's rows have an SNR.
         int numSnrRows() const;
 
@@ -169,6 +176,16 @@ class PlotWaterfall : public PlotPanel
         std::deque<WaterfallSlice> waterfallSlices_;
         double slicesScale_ = 0; // display pixels to a logical one
         void addRows_(const wxImage& block);
+
+        struct CallsignLabel
+        {
+            wxString text;
+            int numRows;    // that have come since
+            int lowX;       // the passband's edges at the time, from the waterfall's left
+            int highX;
+        };
+        std::deque<CallsignLabel> m_callsigns; // the newest first
+        void drawCallsigns_(wxGraphicsContext* ctx, wxRect const& data);
 
         std::optional<float> m_snrDb;
         std::deque<std::optional<float>> m_snrRows; // the newest first, as high as the waterfall's

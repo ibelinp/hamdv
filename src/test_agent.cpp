@@ -912,6 +912,9 @@ yyjson_mut_val* TestAgent::describeWindow_(yyjson_mut_doc* doc, wxWindow* window
     else if (auto waterfall = dynamic_cast<PlotWaterfall*>(window))
     {
         yyjson_mut_obj_add_int(doc, obj, "snrRows", waterfall->numSnrRows());
+        yyjson_mut_val* callsigns = yyjson_mut_arr(doc);
+        for (auto const& callsign : waterfall->callsigns()) yyjson_mut_arr_add_strcpy(doc, callsigns, callsign.ToUTF8());
+        yyjson_mut_obj_add_val(doc, obj, "callsigns", callsigns);
     }
     else if (auto meter = dynamic_cast<LevelMeterLed*>(window))
     {

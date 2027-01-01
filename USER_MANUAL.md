@@ -1003,6 +1003,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * *Loop Played File* in the Tools menu, under Start Play File. It works while a file is playing and stays on for the next one.
     * With "Auto level" off, drag the spectrum or the waterfall up or down with the mouse to set the level.
     * The "Detected:" line shows how fast the signal is fading. Ham Digital Voice Detector 1.1.
+    * Callsigns are written on the waterfall beside their signal when they're received, once for each over, and move down with it.
     * The waterfall's colors are "Thermal" by default. Anyone who used an earlier version keeps the colors they had.
     * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.

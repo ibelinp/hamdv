@@ -795,6 +795,10 @@ class MainFrame : public TopFrame
         // reported under this one's callsign.
         std::string syncedCallsign_;
 
+        // The one written on the waterfall for this over, which each has once.
+        wxString waterfallCallsign_;
+        int msWithoutSync_ = 0;
+
         // Signalled once the detached rig PTT/frequency controller disconnect
         // threads (see performFreeDVOff_()) finish tearing down. Only waited on,
         // with a bounded timeout, when terminating_ is set -- lets a responsive

@@ -2701,6 +2701,18 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         }
         g_prev_State.store(state, std::memory_order_release);
 
+        // (Sync that's only lost for a moment, as in a fade, isn't another over.)
+        constexpr int OVERS_APART_MS = 2000;
+        if (!syncState)
+        {
+            msWithoutSync_ += _REFRESH_TIMER_PERIOD;
+        }
+        else
+        {
+            if (msWithoutSync_ >= OVERS_APART_MS) waterfallCallsign_.clear();
+            msWithoutSync_ = 0;
+        }
+
         // The station heard is shown whether or not anything's reported.
         //
         // We should only report to reporters when all of the following are true:
@@ -2799,6 +2811,11 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
                     m_lastReportedCallsignListView->SetColumnWidth(3, getIdealStationsHeardColumnLength_(3));
                     
                     m_cboLastReportedCallsigns->SetText(rxCallsign);
+                    if (rxCallsign != waterfallCallsign_)
+                    {
+                        waterfallCallsign_ = rxCallsign;
+                        m_panelWaterfall->addCallsign(rxCallsign);
+                    }
                     m_cboLastReportedCallsigns->Enable(m_lastReportedCallsignListView->GetItemCount() > 0);
            
                     if (wxGetApp().appConfiguration.rigControlConfiguration.hamlibUseForPTT)
@@ -3210,6 +3227,8 @@ void MainFrame::performFreeDVOn_()
     lastReportedCallsign_.clear();
     lastReportedFrequency_ = 0;
     syncedCallsign_.clear();
+    waterfallCallsign_.clear();
+    msWithoutSync_ = 0;
 
     executeOnUiThreadAndWait_([&]() 
     {

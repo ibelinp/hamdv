@@ -545,10 +545,67 @@ void PlotWaterfall::drawDataGridlines_(wxGraphicsContext* ctx)
 
     wxRect data(dataX0, dataY0, m_imgWidth, m_imgHeight);
     drawPassband_(ctx, m_rxFreq, freq_hz_to_px, data);
+    drawCallsigns_(ctx, data);
     drawReadout_(ctx, freq_hz_to_px, data, m_centredLabels ? CENTRE_F_HZ : 0,
         wxString::Format(_("%.1f s ago"), (float)(pointer_.y - dataY0) / Y_PER_SECOND));
 
     ctx->PopState();
+}
+
+//-------------------------------------------------------------------------
+// addCallsign()
+//-------------------------------------------------------------------------
+void PlotWaterfall::addCallsign(wxString const& callsign)
+{
+    float freqHzToPx = (float)m_imgWidth / (MAX_F_HZ - MIN_F_HZ);
+    auto [low, high] = passbandEdges_(m_rxFreq, freqHzToPx, wxRect(0, 0, m_imgWidth, m_imgHeight));
+    m_callsigns.push_front({ callsign, 0, low, high });
+}
+
+std::vector<wxString> PlotWaterfall::callsigns() const
+{
+    std::vector<wxString> result;
+    for (auto const& callsign : m_callsigns) result.push_back(callsign.text);
+    return result;
+}
+
+//-------------------------------------------------------------------------
+// drawCallsigns_()
+//-------------------------------------------------------------------------
+void PlotWaterfall::drawCallsigns_(wxGraphicsContext* ctx, wxRect const& data)
+{
+    constexpr int GAP_DIP = 6;
+    constexpr int PADDING_DIP = 4;
+    constexpr int CORNER_DIP = 3;
+    constexpr int BACKGROUND_ALPHA = 170;
+
+    if (m_callsigns.empty() || slicesScale_ <= 0) return;
+
+    ctx->SetFont(ctx->CreateFont(GetFont().Bold(), *wxWHITE));
+    ctx->SetPen(*wxTRANSPARENT_PEN);
+    ctx->SetBrush(wxBrush(wxColour(0, 0, 0, BACKGROUND_ALPHA)));
+
+    double below = data.y;
+    for (auto const& callsign : m_callsigns)
+    {
+        double textWidth = 0, textHeight = 0;
+        ctx->GetTextExtent(callsign.text, &textWidth, &textHeight);
+        double width = textWidth + 2 * FromDIP(PADDING_DIP);
+
+        // Right of the signal, or else left of it, or else (for the widest
+        // modes) over its right end.
+        double left = callsign.highX + FromDIP(GAP_DIP);
+        if (left + width > data.width) left = callsign.lowX - FromDIP(GAP_DIP) - width;
+        if (left < 0) left = std::max(0.0, std::min(callsign.highX, data.width) - FromDIP(GAP_DIP) - width);
+        left += data.x;
+
+        // (Not over a newer one.)
+        double top = std::max(below, data.y + callsign.numRows / slicesScale_);
+        below = top + textHeight;
+
+        ctx->DrawRoundedRectangle(left, top, width, textHeight, FromDIP(CORNER_DIP));
+        ctx->DrawText(callsign.text, left + FromDIP(PADDING_DIP), top);
+    }
 }
 
 //-------------------------------------------------------------------------
@@ -808,6 +865,8 @@ void PlotWaterfall::advance(float secs)
 
     m_snrRows.insert(m_snrRows.begin(), (std::size_t)numRows, m_snrDb);
     m_snrRows.resize(std::min(m_snrRows.size(), (std::size_t)std::lround(m_imgHeight * pixelScale)));
+    for (auto& callsign : m_callsigns) callsign.numRows += numRows;
+    while (!m_callsigns.empty() && m_callsigns.back().numRows >= m_imgHeight * pixelScale) m_callsigns.pop_back();
     Refresh();
 }
 
@@ -973,6 +1032,7 @@ void PlotWaterfall::OnMouseMiddleDown(wxMouseEvent&)
 void PlotWaterfall::cleanupSlices_()
 {
     m_snrRows.clear();
+    m_callsigns.clear();
     waterfallSlices_.clear();
 #if defined(__APPLE__)
     DestroyWaterfallCanvas(canvas_);

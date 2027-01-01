@@ -728,6 +728,7 @@ def test_receive():
             # The callsign comes with the signal (RADE V2 sends it all the way through).
             app.wait_until(lambda: app.get("main.cboLastReportedCallsigns")["value"] == CALLSIGN, timeout=15,
                            description="the callsign to be received")
+            check_equal(set(app.get("main.plotWaterfall")["callsigns"]), {CALLSIGN}, "Callsigns on the waterfall")
 
             app.click("main.btnCallSignReset")
             check_equal(app.get("main.cboLastReportedCallsigns")["value"], "", "Last callsign after clearing")
