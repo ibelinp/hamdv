@@ -18,7 +18,7 @@ et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur po
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV en réception de NORA V1">
 
 > [!NOTE]
-> Nouveau dans la version 3.1.9 : les boutons de la fenêtre principale activent et désactivent le signalement de votre station, et RADE V2 apparaît sur la carte HamDV. Vos retours d'essais sur l'air sont les bienvenus.
+> Nouveau dans la version 3.2.0 : boutons PTT Hold et PTT Lock, les bandes sur lesquelles vous avez déjà contacté chaque station, et les indicatifs affichés même sans signalement. Vos retours d'essais sur l'air sont les bienvenus.
 > Dites-nous ce qui marche et ce qui ne marche pas dans les [Issues](https://github.com/ibelinp/hamdv/issues). Vous pouvez écrire en français.
 
 ## Modes

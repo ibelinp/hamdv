@@ -18,7 +18,7 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 <img src="contrib/hamdv-window.jpg" width="760" alt="NORA V1を受信中のHamDV">
 
 > [!NOTE]
-> 3.1.9の新機能：メイン画面のボタンでレポート送信をオン・オフできます。RADE V2もHamDVマップに表示されます。運用レポートをお待ちしています。
+> 3.2.0の新機能：PTT HoldとPTT Lockボタン、各局と交信済みのバンドの表示、レポート送信がオフでもコールサインを表示。運用レポートをお待ちしています。
 > 動作状況や不具合は[Issues](https://github.com/ibelinp/hamdv/issues)へお寄せください。日本語でもかまいません。
 
 ## モード

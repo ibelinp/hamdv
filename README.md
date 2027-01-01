@@ -18,7 +18,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV receiving NORA V1">
 
 > [!NOTE]
-> New in 3.1.9: turn reporting on and off with the buttons in the main window, and RADE V2 on the HamDV map. Reports from the air are very welcome.
+> New in 3.2.0: PTT Hold and PTT Lock buttons, the bands you've worked a station on, and callsigns shown with reporting off too. Reports from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes

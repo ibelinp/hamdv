@@ -18,7 +18,7 @@ y el manejo de las tarjetas de sonido, y añade más modos y un selector para ca
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recibiendo NORA V1">
 
 > [!NOTE]
-> Novedad en 3.1.9: activa y desactiva los informes con los botones de la ventana principal, y RADE V2 en el mapa de HamDV. Los informes desde el aire son muy bienvenidos.
+> Novedad en 3.2.0: botones PTT Hold y PTT Lock, las bandas en las que ya has trabajado cada estación, e indicativos visibles también con los informes desactivados. Los informes desde el aire son muy bienvenidos.
 > Cuéntanos qué funciona y qué no en [Issues](https://github.com/ibelinp/hamdv/issues). Puedes escribir en español.
 
 ## Modos
