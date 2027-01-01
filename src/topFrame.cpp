@@ -855,7 +855,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_gaugeLevel = new LevelMeterLed(
         m_levelBox, wxID_ANY, -LEVEL_GAUGE_MIN_DB, 0.0f, LEVEL_METER_SEGMENT_DB,
         LEVEL_METER_AMBER_START_DBFS, LEVEL_METER_RED_START_DBFS, 13, 12);
-    m_gaugeLevel->SetToolTip(_("RX: Peak level of radio's audio output, TX: Peak level of microphone audio from the sound card (before noise reduction/AGC/level settings)."));
+    m_gaugeLevel->SetToolTip(_("RX: Peak level of radio's audio output, TX: Peak level of microphone audio from the sound card (before noise reduction and AGC, but with the Mic slider while its Auto is off)."));
     levelSizer->Add(m_gaugeLevel, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL) | static_cast<int>(wxALL), gap);
     rightSizer->Add(levelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
@@ -899,29 +899,50 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     txLevelSizer->Add(m_txtTxLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
     rightSizer->Add(txLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
     
-    // Mic/Speaker Level slider
-    micSpeakerBox = new CardBox(m_panel, _("Speaker &Level"));
-    wxBoxSizer* micSpeakerLevelSizer = new wxStaticBoxSizer(micSpeakerBox, wxVERTICAL);
-    
-    // Sliders are integer values, so we're multiplying min/max by 10 here to allow 1 decimal precision.
-    m_sliderMicSpkrLevel = new wxSlider(micSpeakerBox, wxID_ANY, 0, -200, 200);
-    m_sliderMicSpkrLevel->SetMinSize(FromDIP(wxSize(150, -1)));
-    DarkTheme::apply(m_sliderMicSpkrLevel, DarkTheme::card(), DarkTheme::text());
-    micSpeakerLevelSizer->Add(m_sliderMicSpkrLevel, 0, expanded);
+    // Speaker and microphone levels. Sliders are integer values, so we're
+    // multiplying min/max by 10 here to allow 1 decimal precision.
+    micSpeakerBox = new CardBox(m_panel, _("Speaker and Mic"));
+    wxStaticBoxSizer* micSpeakerLevelSizer = new wxStaticBoxSizer(micSpeakerBox, wxVERTICAL);
+    wxFlexGridSizer* micSpeakerGrid = new wxFlexGridSizer(3, 0, gap / 2);
+    micSpeakerGrid->AddGrowableCol(1);
+    // (Two rows take the height of a slider with its value below.)
+    constexpr int SOUND_ROW_DIP = 24;
+    auto addSoundSlider = [&](wxString const& label, wxString const& toolTip) {
+        wxStaticText* name = new wxStaticText(micSpeakerBox, wxID_ANY, label);
+        name->SetForegroundColour(DarkTheme::text());
+        micSpeakerGrid->Add(name, 0, centred);
+        wxSlider* slider = new wxSlider(micSpeakerBox, wxID_ANY, 0, -200, 200);
+        slider->SetMinSize(FromDIP(wxSize(60, SOUND_ROW_DIP)));
+        slider->SetToolTip(toolTip);
+        DarkTheme::apply(slider, DarkTheme::card(), DarkTheme::text());
+        micSpeakerGrid->Add(slider, 1, expanded);
+        return slider;
+    };
+    m_sliderMicSpkrLevel = addSoundSlider(_("Speaker"), _("How loud you hear the other station"));
     m_sliderMicSpkrLevel->Enable(false);
 
-#if wxUSE_ACCESSIBILITY 
+#if wxUSE_ACCESSIBILITY
     // Add accessibility class so that the values are read back correctly.
     auto micSpkrSliderAccessibility = new LabelOverrideAccessible([&]() {
         return m_txtMicSpkrLevelNum->GetLabel();
     });
     m_sliderMicSpkrLevel->SetAccessible(micSpkrSliderAccessibility);
 #endif // wxUSE_ACCESSIBILITY
-    
+
     m_txtMicSpkrLevelNum = new wxStaticText(micSpeakerBox, wxID_ANY, fmtString, wxDefaultPosition, wxDefaultSize,
-                                            static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
+                                            static_cast<int>(wxALIGN_RIGHT) | static_cast<int>(wxST_NO_AUTORESIZE));
+    m_txtMicSpkrLevelNum->SetMinSize(wxSize(m_txtMicSpkrLevelNum->GetTextExtent("-20.0dB").x, -1));
     m_txtMicSpkrLevelNum->SetForegroundColour(DarkTheme::text());
-    micSpeakerLevelSizer->Add(m_txtMicSpkrLevelNum, 0, expanded | static_cast<int>(wxBOTTOM), gap / 2);
+    micSpeakerGrid->Add(m_txtMicSpkrLevelNum, 0, centred | static_cast<int>(wxALIGN_RIGHT));
+
+    m_sliderMicLevel = addSoundSlider(_("Mic"), wxString());
+    m_sliderMicLevel->SetName("main.sliderMicLevel");
+    m_ckboxMicAuto = new wxCheckBox(micSpeakerBox, wxID_ANY, _("Auto"));
+    m_ckboxMicAuto->SetToolTip(_("Sets the microphone's level by itself (AGC). Turned off, the slider sets it. Loud peaks are limited either way."));
+    m_ckboxMicAuto->SetName("main.ckboxMicAuto");
+    DarkTheme::apply(m_ckboxMicAuto, DarkTheme::card(), DarkTheme::text());
+    micSpeakerGrid->Add(m_ckboxMicAuto, 0, centred | static_cast<int>(wxALIGN_RIGHT));
+    micSpeakerLevelSizer->Add(micSpeakerGrid, 0, expanded | sides, gap / 2);
     rightSizer->Add(micSpeakerLevelSizer, 0, expanded | static_cast<int>(wxBOTTOM), gap);
 
     // Reporting quick options: FreeDV Reporter's for FreeDV's own mode, and

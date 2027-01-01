@@ -124,6 +124,8 @@ class TopFrame : public wxFrame
         wxButton* m_btnTxLevelP;
         wxSlider* m_sliderMicSpkrLevel;
         wxStaticText* m_txtMicSpkrLevelNum;
+        wxSlider* m_sliderMicLevel;
+        wxCheckBox* m_ckboxMicAuto;
         
         wxStatusBar* m_statusBar1;
 

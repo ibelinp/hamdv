@@ -377,6 +377,11 @@ class MainFrame : public TopFrame
         // Updates the speaker level control to match the configuration.
         void syncSpeakerLevelWithConfiguration();
 
+        // The same settings as AGC and the microphone's Vol in the Filter window.
+        void showMicLevel();
+        void setMicLevel(float gainDb);
+        void setMicAuto(bool isAuto);
+
         FreeDVReporterDialog*   m_reporterDialog;
         PlotSpectrum*           m_panelSpectrum;
         PlotWaterfall*          m_panelWaterfall;

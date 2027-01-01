@@ -1368,6 +1368,8 @@ void MainFrame::loadConfiguration_()
     fmtString = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString((double)wxGetApp().appConfiguration.filterConfiguration.spkOutChannel.volInDB, 1), DECIBEL_STR);
     m_txtMicSpkrLevelNum->SetLabel(fmtString);
 
+    showMicLevel();
+
     m_ckboxSpectrumAuto->SetValue(wxGetApp().appConfiguration.spectrumAutoScale);
     m_sliderSpectrumLevel->SetValue(wxGetApp().appConfiguration.spectrumShiftDb);
     wxGetApp().appConfiguration.spectrumRangeDb = spectrumWholeRange(wxGetApp().appConfiguration.spectrumRangeDb);
@@ -1699,6 +1701,10 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
         (m_btnTogTune->GetValue() ? g_tuneLevel : g_txLevel) = m_sliderTxLevel->GetValue();
         applyTxLevel();
     });
+
+    m_sliderMicLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) { setMicLevel(m_sliderMicLevel->GetValue() / 10.0f); });
+    m_sliderMicLevel->Bind(wxEVT_MIDDLE_DOWN, [this](wxMouseEvent&) { setMicLevel(0); });
+    m_ckboxMicAuto->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { setMicAuto(m_ckboxMicAuto->GetValue()); });
 
     darkenGraphs_();
 
@@ -2610,6 +2616,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
              if (m_filterDialog->haveVolumesBeenChanged())
              {
                 syncSpeakerLevelWithConfiguration();
+                showMicLevel();
             }
          }
 
@@ -3001,6 +3008,15 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
         }
 
         float instantDb = maxSpeechIn == 0 ? -LEVEL_GAUGE_MIN_DB : 20.0f * std::log10((float)maxSpeechIn/32767.0f); // log(0) is undefined
+
+        // With what's set by hand, for that to be seen. (Sound that's too loud
+        // for the sound card stays so, whatever's done after it.)
+        constexpr float CLIPPED_DB = -0.1f;
+        auto& filters = wxGetApp().appConfiguration.filterConfiguration;
+        if (maxSpeechIn > 0 && instantDb < CLIPPED_DB && !filters.agcEnabled)
+        {
+            instantDb = std::min(0.0f, instantDb + filters.micInChannel.volInDB);
+        }
         if (instantDb > m_maxLevelDbTx)
         {
             m_maxLevelDbTx = instantDb;

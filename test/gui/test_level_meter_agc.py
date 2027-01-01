@@ -15,8 +15,11 @@ devices that FreeDV is set up with.
 
 import math
 import os
+import struct
 import sys
+import tempfile
 import time
+import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -204,6 +207,74 @@ def test_agc_off():
             quit_and_check_log(app)
 
 
+def write_tone(path, peak, seconds, rate=48000):
+    with wave.open(path, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        period = [int(round(peak * math.sin(2 * math.pi * n / 48))) for n in range(48)]
+        out.writeframes(struct.pack("<48h", *period) * (rate * seconds // 48))
+
+
+def test_mic_level():
+    """The microphone's slider and its Auto in the main window: automatic it's
+    the AGC, and by hand it starts from where that was. The voice keyer
+    stands in for the microphone, which it takes the place of."""
+    slider, auto = "main.sliderMicLevel", "main.ckboxMicAuto"
+    lufs = -30.0
+    peak = tone_peak_for_lufs(lufs)
+    with audio_devices(), tempfile.TemporaryDirectory() as folder:
+        write_tone(os.path.join(folder, "tone.wav"), amplitude(peak), 120)
+        keyer = dict(VoiceKeyer__WaveFilePath=folder, VoiceKeyer__WaveFile="tone.wav", VoiceKeyer__Repeats=0)
+        with freedvtest.start(settings=settings(Filter__agcEnable=True, **keyer)) as app:
+            app.wait_for_window("main")
+            check_equal((app.get(auto)["value"], app.get(slider)["enabled"]), (True, False), "Auto, and the slider enabled")
+            start_modem(app)
+            app.click("main.btnAnalog")
+            app.wait_until(lambda: app.state()["analog"], timeout=5, description="analog mode")
+            app.click("main.btnVoiceKeyer")
+            wait_for_transmit(app)
+
+            wait_for_gain(app, TARGET_LUFS - lufs, "quiet microphone")
+            wait_for_meter(app, peak, "automatic: as it comes in")
+            before = gain(app)
+            sent = output_lufs()
+
+            app.click(auto)
+            check_equal((app.get(auto)["value"], app.get(slider)["enabled"]), (False, True), "Auto, and the slider enabled")
+            by_hand = app.get(slider)["value"] / 10.0
+            check_near(by_hand, before, 0.5, "Slider once Auto is off")
+            time.sleep(2)
+            check_near(gain(app), 0.0, 0.1, "AGC gain with Auto off")
+            check_near(output_lufs(), sent, 1.0, "Loudness sent to the radio once Auto is off")
+            wait_for_meter(app, peak + by_hand, "with the slider where Auto left it")
+
+            app.set_value(slider, 120)
+            check_near(app.state()["config"]["filter"]["micIn"]["volInDB"], 12.0, 0.01, "Saved level")
+            wait_for_meter(app, peak + 12, "with the slider at +12 dB")
+            check_near(output_lufs() - sent, 12 - before, 1.0, "Change in loudness sent to the radio at +12 dB")
+
+            # The Filter window has the same two.
+            app.menu("Tools/Filter Audio...")
+            app.wait_for_window("filter")
+            check_equal(app.get("filter.ckboxAgc")["value"], False, "AGC in the Filter window")
+            app.set_value("filter.ckboxAgc", True)
+            app.wait_until(lambda: app.get(auto)["value"] and not app.get(slider)["enabled"], timeout=5,
+                           description="Auto to follow the Filter window")
+            check_equal(app.get(slider)["value"], 0, "Slider once Auto is on")
+            app.click(auto)
+            app.wait_until(lambda: not app.get("filter.ckboxAgc")["value"], timeout=5,
+                           description="the Filter window to follow Auto")
+            app.click(auto)
+            app.click("filter.btnClose")
+            wait_for_gain(app, TARGET_LUFS - lufs, "automatic again")
+
+            app.click("main.btnVoiceKeyer")
+            wait_for_transmit(app, False)
+            stop_modem(app)
+            quit_and_check_log(app)
+
+
 def test_saved_gain():
     """The AGC carries on from the gain it had last time, unless the
     microphone has changed since."""
@@ -235,6 +306,7 @@ SCENARIOS = {
     "agc": test_agc,
     "agc_off": test_agc_off,
     "saved_gain": test_saved_gain,
+    "mic_level": test_mic_level,
 }
 
 

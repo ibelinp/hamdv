@@ -292,14 +292,15 @@ a poor SNR at the receiver.  This is a very common problem.
    
 1. RADE can drive your transmitter at an average power of 45 to 55% of its peak power rating.  For example 45W RMS for a 100W PEP radio. Make sure your transmitter can handle continuous power output at these levels, and reduce the power if necessary. More information can be found in the "Operator Tips" section of the [RADE introduction document](https://github.com/drowe67/radae/blob/main/doc/rade_intro_waveform.pdf).
 
-1. Adjust the microphone audio using your operating system's volume settings so the peaks are not clipping, 
-and the average is about 75% of max scale on the level meter (titled "Mic" while transmitting). If additional adjustments are needed, the "Mic Level"
-slider on the right hand side of the main window will allow you to adjust audio levels +/- 20 dB. The "From Mic" tab 
-will show audio after Mic Level adjustments, but before AGC (if enabled). If additional adjustments are performed,
-the peaks in this plot should not exceed approximately +/- 0.5.  
+1. Adjust the microphone in your operating system's sound settings so that its peaks don't clip. The level meter shows it
+while transmitting (titled "Mic"), and should average about 75% of its scale.
 
-1. AGC is enabled by default and is recommended that it remain on. If desired, it can be disabled by going to Tools->Filters.
-The "To Mod" plot shows the audio that will ultimately be transmitted out over the air, after AGC (if enabled) processing.
+1. HamDV then sets the microphone's level by itself (AGC), which is recommended. To set it by hand, turn off *Auto* beside
+the "Mic" slider on the right of the main window, and move the slider, up to 20 dB either way. It starts from the level it
+had automatically, and the level meter follows it. Loud peaks are limited either way. *AGC* in Tools - Filter Audio is the
+same setting.
+
+1. The "From Mic" tab shows the audio that goes into the encoder, after all of this.
 
 ## Audio Processing
 
@@ -1002,6 +1003,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * *Loop Played File* in the Tools menu, under Start Play File. It works while a file is playing and stays on for the next one.
     * With "Auto level" off, drag the spectrum or the waterfall up or down with the mouse to set the level.
     * The "Detected:" line shows how fast the signal is fading. Ham Digital Voice Detector 1.1.
+    * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 
 ## HamDV V3.2.0 January 2027

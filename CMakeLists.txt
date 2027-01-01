@@ -1083,7 +1083,7 @@ foreach(scenario tuning tuned_away drawing waterfall_colours spectrum_averaging 
     freedv_set_test_pass_criteria(gui_plots_${scenario})
 endforeach(scenario)
 
-foreach(scenario meter agc agc_off saved_gain)
+foreach(scenario meter agc agc_off saved_gain mic_level)
     add_test(NAME gui_level_meter_agc_${scenario}
              COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/gui/test_level_meter_agc.py ${scenario})
     set_tests_properties(gui_level_meter_agc_${scenario} PROPERTIES LABELS gui RUN_SERIAL TRUE)

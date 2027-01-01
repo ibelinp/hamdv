@@ -435,6 +435,13 @@ EQ FilterDlg::newEQ(wxWindow* parent, wxSizer *bs, wxString const& eqName, float
 
 void FilterDlg::syncVolumes()
 {
+    bool isAgcEnabled = wxGetApp().appConfiguration.filterConfiguration.agcEnabled;
+    if (m_ckboxAgcEnabled->GetValue() != isAgcEnabled)
+    {
+        m_ckboxAgcEnabled->SetValue(isAgcEnabled);
+        updateControlState();
+    }
+
     m_MicInVol.gaindB = wxGetApp().appConfiguration.filterConfiguration.micInChannel.volInDB;
     m_MicInVol.gaindB = limit(m_MicInVol.gaindB, MIN_GAIN, MAX_GAIN);
     setGain(&m_MicInVol);
@@ -580,6 +587,7 @@ void FilterDlg::ExchangeData(int inout)
         if (mainFrame != nullptr)
         {
             mainFrame->syncSpeakerLevelWithConfiguration();
+            mainFrame->showMicLevel();
         }
     }
 }

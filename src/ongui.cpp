@@ -80,6 +80,8 @@ extern std::atomic<int> g_resyncs;
 extern int g_Nc;
 extern int g_txLevel;
 extern std::atomic<float> g_txLevelScale;
+extern std::atomic<bool> g_agcEnabled;
+extern std::atomic<float> g_agcAppliedGainDb;
 extern int g_tuneLevel;
 extern std::atomic<float> g_tuneLevelScale;
 
@@ -1103,6 +1105,50 @@ void MainFrame::syncSpeakerLevelWithConfiguration()
         wxString fmt = wxString::Format(MIC_SPKR_LEVEL_FORMAT_STR, wxNumberFormatter::ToString(sliderVal, 1), DECIBEL_STR);
         m_txtMicSpkrLevelNum->SetLabel(fmt);
     }
+}
+
+void MainFrame::showMicLevel()
+{
+    auto& config = wxGetApp().appConfiguration.filterConfiguration;
+    float gainDb = config.micInChannel.volInDB;
+    bool isAuto = config.agcEnabled;
+    int position = (int)std::lround(gainDb * 10);
+
+    if (m_ckboxMicAuto->GetValue() != isAuto) m_ckboxMicAuto->SetValue(isAuto);
+    if (m_sliderMicLevel->GetValue() != position) m_sliderMicLevel->SetValue(position);
+    if (m_sliderMicLevel->IsEnabled() == isAuto) m_sliderMicLevel->Enable(!isAuto);
+
+    wxString tip = isAuto ? _("The microphone's level is automatic. Turn Auto off to set it here.") :
+        wxString::Format(_("The microphone's level: %s dB"), wxNumberFormatter::ToString((double)gainDb, 1));
+    if (m_sliderMicLevel->GetToolTipText() != tip) m_sliderMicLevel->SetToolTip(tip);
+}
+
+void MainFrame::setMicLevel(float gainDb)
+{
+    wxGetApp().appConfiguration.filterConfiguration.micInChannel.volInDB = gainDb;
+    m_newMicInFilter.store(true, std::memory_order_release);
+    showMicLevel();
+}
+
+void MainFrame::setMicAuto(bool isAuto)
+{
+    constexpr float MOST_DB = 20;
+
+    auto& config = wxGetApp().appConfiguration.filterConfiguration;
+    if (isAuto == config.agcEnabled) return;
+
+    // By hand, it starts from what it was automatically: the last time of
+    // transmitting, or what's kept from an earlier session.
+    float gainDb = 0;
+    if (!isAuto)
+    {
+        gainDb = g_agcAppliedGainDb.load(std::memory_order_relaxed);
+        if (gainDb == 0) gainDb = config.levelerGainDb;
+        gainDb = std::clamp(std::round(gainDb * 10) / 10, -MOST_DB, MOST_DB);
+    }
+    config.agcEnabled = isAuto;
+    g_agcEnabled.store(isAuto, std::memory_order_release);
+    setMicLevel(gainDb);
 }
 
 void MainFrame::setsnrBeta(bool snrSlow)
