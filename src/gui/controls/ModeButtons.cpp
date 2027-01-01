@@ -83,6 +83,7 @@ void ModeButtons::Append(const wxString& label, const wxString& summary, const w
     button.compactWidth = std::max(button.compactWidth, button.control->GetCompactWidth());
     button.narrowWidth = std::max(button.narrowWidth, button.control->GetNarrowWidth());
     show_(button, button.modes.front());
+    showPage_(button); // (there's one more now)
 
     // What it needs at least, which is what the window's narrowest size goes by.
     wxSize size(0, 0);
@@ -101,6 +102,13 @@ void ModeButtons::show_(Button& button, int mode)
     button.shown = mode;
     button.control->SetText(modes_[mode].label, modes_[mode].summary);
     button.control->SetToolTip(modes_[mode].toolTip);
+    showPage_(button);
+}
+
+void ModeButtons::showPage_(Button& button)
+{
+    auto page = std::find(button.modes.begin(), button.modes.end(), button.shown) - button.modes.begin();
+    button.control->SetPage((int)page, (int)button.modes.size());
 }
 
 void ModeButtons::fit_()

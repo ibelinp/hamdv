@@ -62,6 +62,10 @@ public:
     // button's drawn by the desktop.
     void SetEdge(const wxColour& colour);
 
+    // Small dots at the bottom show which of count things it's on (1: none).
+    // Not where the button's drawn by the desktop.
+    void SetPage(int page, int count);
+
     // Puts a smaller line below the label.
     void SetSummary(const wxString& summary);
 
@@ -89,6 +93,8 @@ private:
     wxBitmap dotBitmap_; // where the button draws itself
     bool showsDot_ = true;
     wxColour edgeColour_;
+    int page_ = 0;
+    int pageCount_ = 1;
     wxString summary_;
     bool showsSummary_ = true;
     wxColour normalColour_;

@@ -994,6 +994,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 1. Enhancements:
     * One button for NORA V2 and NORA V1. It starts on V2, and another click switches between them. It always shows which one is on.
     * One button for RADE V2 too: it starts on RADE V2 N4IP, and another click switches to RADE V2 with its own receiver. Both transmit the same.
+    * Two small dots on those buttons show that there's another version, and which one is on (not on Linux).
     * The "Detected:" line no longer shows a score, which looked like signal quality. Point the mouse at the mode to see it.
     * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 

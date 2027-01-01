@@ -75,6 +75,7 @@ private:
 
     void onClick_(int button);
     void show_(Button& button, int mode);
+    void showPage_(Button& button);
     void fit_();
 };
 

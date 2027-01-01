@@ -79,9 +79,38 @@ namespace
         bool showsAccelerator;
     };
 
+    // Small dots at the bottom, for a button that goes through several things.
+    struct Pages
+    {
+        int count = 0; // (none below 2)
+        int current = 0;
+    };
+
+    void DrawPages(wxGraphicsContext& context, wxWindow* button, Pages const& pages, bool isEnabled)
+    {
+        constexpr int SIZE_DIP = 4;
+        constexpr int GAP_DIP = 4;
+        constexpr int BOTTOM_DIP = 4;
+
+        if (pages.count < 2) return;
+        double size = button->FromDIP(SIZE_DIP);
+        double step = size + button->FromDIP(GAP_DIP);
+        wxSize area = button->GetClientSize();
+        double left = (area.x - step * pages.count + step - size) / 2;
+        double top = area.y - button->FromDIP(BOTTOM_DIP) - size;
+        for (int index = 0; index < pages.count; index++)
+        {
+            bool isCurrent = index == pages.current;
+            wxColour colour = DarkTheme::mutedText();
+            if (isCurrent && isEnabled) colour = DarkTheme::text();
+            if (!isCurrent && !isEnabled) colour = DarkTheme::disabledText();
+            DrawDot(context, colour, left + step * index, top, size);
+        }
+    }
+
     // (Over whatever the button's on, which has to be there already.)
     void DrawButtonFace(wxDC& dc, wxAnyButton* button, ButtonState const& state, bool isLit,
-        wxColour const& dotColour, wxString const& summary, wxColour const& edgeColour)
+        wxColour const& dotColour, wxString const& summary, wxColour const& edgeColour, Pages const& pages)
     {
         constexpr int PRESSED_LIGHTNESS = 85;
         constexpr int HOVER_LIGHTNESS = 112;
@@ -158,6 +187,7 @@ namespace
                 {
                     DrawDot(*context, isEnabled ? dotColour : DisabledColour(dotColour), dotLeft, textRect.y + (textRect.height - dotSize) / 2, dotSize);
                 }
+                DrawPages(*context, button, pages, isEnabled);
             }
         }
 
@@ -175,7 +205,7 @@ namespace
 
 #if defined(__WXMSW__)
     void DrawFlatButton(wxAnyButton* button, WXDRAWITEMSTRUCT* item, bool isLit,
-        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour)
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour, Pages const& pages = Pages())
     {
         auto drawItem = (LPDRAWITEMSTRUCT)item;
         wxSize size = button->GetClientSize();
@@ -195,7 +225,7 @@ namespace
         wxMemoryDC dc(bitmap);
         dc.SetBackground(wxBrush(button->GetParent()->GetBackgroundColour()));
         dc.Clear();
-        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour);
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour, pages);
 
         wxDCTemp target((WXHDC)drawItem->hDC, size);
         target.Blit(0, 0, size.x, size.y, &dc, 0, 0);
@@ -204,7 +234,7 @@ namespace
     // A paint event that's handled takes the place of macOS's own drawing.
     // (macOS buffers it, and has drawn what the button's on.)
     void PaintFlatButton(wxAnyButton* button, bool isLit,
-        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour)
+        wxColour const& dotColour = wxNullColour, wxString const& summary = wxString(), wxColour const& edgeColour = wxNullColour, Pages const& pages = Pages())
     {
         wxPaintDC dc(button);
         ButtonState state;
@@ -212,7 +242,7 @@ namespace
         state.isPressed = state.isUnderPointer && wxGetMouseState().LeftIsDown();
         state.showsFocus = button->HasFocus();
         state.showsAccelerator = false;
-        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour);
+        DrawButtonFace(dc, button, state, isLit, dotColour, summary, edgeColour, pages);
     }
 #endif // defined(__WXMSW__)
 #endif // defined(FLAT_CONTROLS_DRAWN)
@@ -267,7 +297,7 @@ FlatToggleButton::FlatToggleButton(wxWindow* parent, const wxString& label, cons
 {
 #if defined(__APPLE__)
     SetBackgroundStyle(wxBG_STYLE_PAINT);
-    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_); });
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { PaintFlatButton(this, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_, Pages{pageCount_, page_}); });
 #endif // defined(__APPLE__)
     updateColours_();
 }
@@ -321,6 +351,16 @@ void FlatToggleButton::SetEdge(const wxColour& colour)
     if (colour != edgeColour_)
     {
         edgeColour_ = colour;
+        Refresh();
+    }
+}
+
+void FlatToggleButton::SetPage(int page, int count)
+{
+    if (page != page_ || count != pageCount_)
+    {
+        page_ = page;
+        pageCount_ = count;
         Refresh();
     }
 }
@@ -426,7 +466,7 @@ void FlatToggleButton::updateColours_()
 #if defined(__WXMSW__)
 bool FlatToggleButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
 {
-    DrawFlatButton(this, item, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_);
+    DrawFlatButton(this, item, isLit_(), showsDot_ ? dotColour_ : wxNullColour, showsSummary_ ? summary_ : wxString(), edgeColour_, Pages{pageCount_, page_});
     return true;
 }
 #endif // defined(__WXMSW__)
