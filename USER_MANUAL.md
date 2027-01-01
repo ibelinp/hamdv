@@ -988,7 +988,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
-## HamDV V3.2.0 (not released yet)
+## HamDV V3.2.0 January 2027
 
 1. Enhancements:
     * TX Attenuation is a slider, with − and + for exact 0.2 dB steps.
