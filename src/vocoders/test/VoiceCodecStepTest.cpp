@@ -382,6 +382,53 @@ bool transmitsWithoutUnsendableCallsign(VoiceMode const& mode, std::vector<short
     return result;
 }
 
+// A steady carrier on top of the signal, and stronger: someone tuning up, or
+// a broadcast station.
+bool hearsThroughCarrier(VoiceMode const& mode, std::vector<short> const& speech)
+{
+    Station station(mode);
+    std::vector<short> onAir;
+    addSilence(onAir, 1);
+    std::vector<short> over;
+    station.transmit("N4IP", speech, over);
+    for (auto& sample : over) sample = (short)(sample / 4);
+    double level = rms(over) * std::sqrt(2.0) * 2; // 6 dB above it
+    onAir.insert(onAir.end(), over.begin(), over.end());
+    addSilence(onAir, 2);
+    for (size_t index = 0; index < onAir.size(); index++)
+    {
+        onAir[index] = (short)std::clamp(onAir[index] + level * std::sin(2 * M_PI * 1234.5 * index / MODEM_RATE), -32768.0, 32767.0);
+    }
+    auto received = station.receive(onAir);
+    std::cout << "[SNR " << received.snr << " dB, speech " << (double)received.speech.size() / SPEECH_RATE << " of "
+        << (double)speech.size() / SPEECH_RATE << " s at level " << rms(received.speech) << "] ";
+    bool result = checkTrue("callsign wasn't N4IP", received.callsigns == std::vector<std::string>{ "N4IP" });
+    result &= checkTrue("too little speech", received.speech.size() > 0.85 * speech.size());
+    result &= checkTrue("the carrier spoils the signal", received.snr > 10);
+    return result;
+}
+
+// A few ms of audio lost by a sound card, halfway. What's left is some 5 s, and
+// the SNR shown takes 2 s to follow: it's negative if that's how long it took
+// to hear the signal again.
+bool hearsAfterLostAudio(VoiceMode const& mode, std::vector<short> const& speech)
+{
+    Station station(mode);
+    std::vector<short> onAir;
+    addSilence(onAir, 1);
+    station.transmit("N4IP", speech, onAir);
+    addSilence(onAir, 1);
+    auto half = onAir.begin() + (long)onAir.size() / 2;
+    onAir.erase(half, half + MODEM_RATE * 8 / 1000);
+    addNoise(onAir);
+    auto received = station.receive(onAir);
+    std::cout << "[SNR " << received.snr << " dB, speech " << (double)received.speech.size() / SPEECH_RATE << " of "
+        << (double)speech.size() / SPEECH_RATE << " s] ";
+    bool result = checkTrue("too little speech", received.speech.size() > 0.85 * speech.size());
+    result &= checkTrue("took too long to recover", received.snr > 4);
+    return result;
+}
+
 bool staysQuietOnNoise(VoiceMode const& mode)
 {
     Station station(mode);
@@ -551,6 +598,8 @@ int main(int argc, char** argv)
             executeTestCase(name + " isDetected", [&]() { return isDetected(mode, speech); });
             executeTestCase(name + " isFadingMeasured", [&]() { return isFadingMeasured(mode, speech); });
         }
+        if (name == "MONDRIAN1") executeTestCase(name + " hearsThroughCarrier", [&]() { return hearsThroughCarrier(mode, speech); });
+        if (name == "PACEV1") executeTestCase(name + " hearsAfterLostAudio", [&]() { return hearsAfterLostAudio(mode, speech); });
         executeTestCase(name + " transmitsWithoutUnsendableCallsign", [&]() { return transmitsWithoutUnsendableCallsign(mode, speech); });
         executeTestCase(name + " staysQuietOnNoise", [&]() { return staysQuietOnNoise(mode); });
         executeTestCase(name + " missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(mode); });
