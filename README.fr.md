@@ -18,7 +18,7 @@ et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur po
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV en réception de NORA V1">
 
 > [!NOTE]
-> Nouveau dans la version 3.2.0 : boutons PTT Hold et PTT Lock, les bandes sur lesquelles vous avez déjà contacté chaque station, et les indicatifs affichés même sans signalement. Vos retours d'essais sur l'air sont les bienvenus.
+> Nouveau dans la version 3.3.0 : ESCHER pour les radios FM, des commandes pour lire les enregistrements, les indicatifs écrits sur la cascade et la fréquence affichée comme sur votre radio. Vos retours d'essais sur l'air sont les bienvenus.
 > Dites-nous ce qui marche et ce qui ne marche pas dans les [Issues](https://github.com/ibelinp/hamdv/issues). Vous pouvez écrire en français.
 
 ## Modes
@@ -33,6 +33,7 @@ et la gestion des cartes son, et ajoute d'autres modes ainsi qu'un sélecteur po
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2,3 kHz | 350 à 2650 Hz | un meilleur son, avec de la place et un bon signal | carte HamDV |
 | **RADE V2** | 820 Hz | 1060 à 1880 Hz | parler avec les stations FreeDV | FreeDV Reporter |
 | **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060 à 1880 Hz | la même chose, reçu avec le récepteur neuronal de N4IP | FreeDV Reporter, comme RADE V2 |
+| **[ESCHER](https://github.com/ibelinp/escher-vocoder)** | FM | 400 à 2070 Hz | radios FM en VHF et UHF ; pas d'émission en dessous de 25 MHz | carte HamDV |
 
 ### Quel mode choisir ?
 
@@ -44,12 +45,11 @@ Voici ce que rapportent de nombreux opérateurs après leurs essais sur l'air :
 - **PACE V1** est très bon pour les signaux faibles quand il y a peu de fading sélectif.
 - **RADE V2** est le mode commun, partagé avec les stations FreeDV.
 - **RADE V2 N4IP** rend RADE V2 plus naturel et utilisable à des SNR plus bas, grâce au récepteur neuronal de N4IP. Ce que vous émettez est identique dans les deux cas.
+- **ESCHER** est destiné aux radios FM en VHF et UHF.
 
 Les deux stations doivent utiliser le même mode : les modes ne sont pas compatibles entre eux, y compris NORA V1 et NORA V2. Seule exception,
-les deux entrées RADE V2 : elles émettent le même signal, et seule change la façon dont vous recevez les autres. NORA V2, NORA V1, PACE V1 et MONDRIAN
+les deux entrées RADE V2 : elles émettent le même signal, et seule change la façon dont vous recevez les autres. NORA V2, NORA V1, PACE V1, MONDRIAN et ESCHER
 envoient aussi votre indicatif et votre locator avec votre voix.
-
-Escher n'est pas encore dans le logiciel.
 
 ## Cartes : qui apparaît où
 

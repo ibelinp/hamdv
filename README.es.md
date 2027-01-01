@@ -18,7 +18,7 @@ y el manejo de las tarjetas de sonido, y añade más modos y un selector para ca
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recibiendo NORA V1">
 
 > [!NOTE]
-> Novedad en 3.2.0: botones PTT Hold y PTT Lock, las bandas en las que ya has trabajado cada estación, e indicativos visibles también con los informes desactivados. Los informes desde el aire son muy bienvenidos.
+> Novedad en 3.3.0: ESCHER para radios de FM, controles para reproducir grabaciones, indicativos escritos en la cascada y la frecuencia mostrada como en tu radio. Los informes desde el aire son muy bienvenidos.
 > Cuéntanos qué funciona y qué no en [Issues](https://github.com/ibelinp/hamdv/issues). Puedes escribir en español.
 
 ## Modos
@@ -33,6 +33,7 @@ y el manejo de las tarjetas de sonido, y añade más modos y un selector para ca
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2,3 kHz | 350 a 2650 Hz | mejor sonido, si hay espacio y buena señal | mapa de HamDV |
 | **RADE V2** | 820 Hz | 1060 a 1880 Hz | hablar con estaciones FreeDV | FreeDV Reporter |
 | **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060 a 1880 Hz | lo mismo, recibido con el receptor neuronal de N4IP | FreeDV Reporter, como RADE V2 |
+| **[ESCHER](https://github.com/ibelinp/escher-vocoder)** | FM | 400 a 2070 Hz | radios de FM en VHF y UHF; no transmite por debajo de 25 MHz | mapa de HamDV |
 
 ### ¿Qué modo uso?
 
@@ -44,12 +45,11 @@ Esto es lo que cuentan muchos operadores desde el aire:
 - **PACE V1** es muy bueno con señales débiles cuando hay poco desvanecimiento selectivo.
 - **RADE V2** es el modo común, compartido con las estaciones FreeDV.
 - **RADE V2 N4IP** hace que RADE V2 suene más natural y funcione con una SNR más baja, gracias al receptor neuronal de N4IP. Lo que transmites es igual en los dos.
+- **ESCHER** es para radios de FM en VHF y UHF.
 
 Las dos estaciones deben usar el mismo modo: los modos no se entienden entre sí, y eso incluye a NORA V1 y NORA V2. La excepción
-son las dos entradas de RADE V2: transmiten la misma señal y solo cambia cómo recibes a los demás. NORA V2, NORA V1, PACE V1 y MONDRIAN
+son las dos entradas de RADE V2: transmiten la misma señal y solo cambia cómo recibes a los demás. NORA V2, NORA V1, PACE V1, MONDRIAN y ESCHER
 también envían tu indicativo y tu cuadrícula (grid) junto con la voz.
-
-Escher todavía no está en el programa.
 
 ## Mapas: quién aparece dónde
 

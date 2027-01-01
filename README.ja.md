@@ -18,7 +18,7 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 <img src="contrib/hamdv-window.jpg" width="760" alt="NORA V1を受信中のHamDV">
 
 > [!NOTE]
-> 3.2.0の新機能：PTT HoldとPTT Lockボタン、各局と交信済みのバンドの表示、レポート送信がオフでもコールサインを表示。運用レポートをお待ちしています。
+> 3.3.0の新機能：FM無線機用のESCHER、録音の再生コントロール、ウォーターフォール上のコールサイン表示、無線機と同じ形式の周波数表示。運用レポートをお待ちしています。
 > 動作状況や不具合は[Issues](https://github.com/ibelinp/hamdv/issues)へお寄せください。日本語でもかまいません。
 
 ## モード
@@ -33,6 +33,7 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2.3 kHz | 350～2650 Hz | 帯域に余裕があり信号が良好なときの、より良い音質 | HamDVマップ |
 | **RADE V2** | 820 Hz | 1060～1880 Hz | FreeDV局との交信 | FreeDV Reporter |
 | **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060～1880 Hz | 同上（N4IPのニューラル受信機で受信） | FreeDV Reporter（RADE V2として） |
+| **[ESCHER](https://github.com/ibelinp/escher-vocoder)** | FM | 400～2070 Hz | VHF・UHFのFM無線機（25 MHz未満では送信しません） | HamDVマップ |
 
 ### どのモードを使えばよいですか？
 
@@ -44,12 +45,11 @@ FreeDVのものを引き継ぎ、モードと、モードを切り替えるボ�
 - **PACE V1**：選択性フェージングが少ない環境で、弱い信号にとても強いモードです。
 - **RADE V2**：FreeDV局と共通の、広く使われているモードです。
 - **RADE V2 N4IP**：N4IPのニューラル受信機により、RADE V2がより自然な音になり、より低いSNRでも受信できます。送信する信号はどちらも同じです。
+- **ESCHER**：VHF・UHFのFM無線機用のモードです。
 
 交信する両局が同じモードを使う必要があります。異なるモードどうしでは交信できません。NORA V1とNORA V2の間でも交信できません。
 例外は2つのRADE V2です。送信する信号は同じで、受信の方法だけが異なります。
-NORA V2、NORA V1、PACE V1、MONDRIANでは、音声と一緒にコールサインとグリッドロケーターも送信されます。
-
-Escherにはまだ対応していません。
+NORA V2、NORA V1、PACE V1、MONDRIAN、ESCHERでは、音声と一緒にコールサインとグリッドロケーターも送信されます。
 
 ## レポート：どの局がどこに表示されるか
 

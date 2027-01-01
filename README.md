@@ -18,7 +18,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV receiving NORA V1">
 
 > [!NOTE]
-> New in 3.2.0: PTT Hold and PTT Lock buttons, the bands you've worked a station on, and callsigns shown with reporting off too. Reports from the air are very welcome.
+> New in 3.3.0: ESCHER for FM radios, controls for playing recordings, callsigns written on the waterfall, and the frequency shown as your radio shows it. Reports from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes
@@ -33,6 +33,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 | **[MONDRIAN](https://github.com/ibelinp/mondrian-vocoder)** | 2.3 kHz | 350 to 2650 Hz | better sound, when there's room and a good signal | HamDV map |
 | **RADE V2** | 820 Hz | 1060 to 1880 Hz | talking to FreeDV stations | FreeDV Reporter |
 | **[RADE V2 N4IP](https://github.com/ibelinp/RADE2-RX)** | 820 Hz | 1060 to 1880 Hz | the same, received with N4IP's neural receiver | FreeDV Reporter, as RADE V2 |
+| **[ESCHER](https://github.com/ibelinp/escher-vocoder)** | FM | 400 to 2070 Hz | FM radios on VHF and UHF; not transmitted below 25 MHz | HamDV map |
 
 ### Which mode should I use?
 
@@ -44,12 +45,11 @@ This is what many operators report from the air:
 - **PACE V1** is very good for weak signals when there's little selective fading.
 - **RADE V2** is the common mode, shared with FreeDV stations.
 - **RADE V2 N4IP** makes RADE V2 sound more natural and work at lower SNRs, with N4IP's neural receiver. What you transmit is the same for both.
+- **ESCHER** is for FM radios on VHF and UHF.
 
 Both stations must use the same mode: the modes can't talk to each other, and that includes NORA V1 and NORA V2. The two RADE V2 entries are the exception:
-they send the same signal and only differ in how you hear others. NORA V2, NORA V1, PACE V1 and MONDRIAN also send your
+they send the same signal and only differ in how you hear others. NORA V2, NORA V1, PACE V1, MONDRIAN and ESCHER also send your
 callsign and grid square along with your voice.
-
-Escher is not in the app yet.
 
 ## Reporting: who shows up where
 
