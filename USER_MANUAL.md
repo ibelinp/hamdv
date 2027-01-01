@@ -994,6 +994,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * TX Attenuation is a slider, with − and + for exact 0.2 dB steps.
     * The level meter says what it shows: "From radio" on receive, "Mic" on transmit.
     * The chart beside the waterfall is labeled "SNR". The SNR tab, which showed the same, is gone.
+    * The SNR meter and chart use the colors chosen for the waterfall.
     * "Slow", for the SNR, is now "Slow SNR" in Settings (Display).
     * Hearing shows the callsigns received with reporting off too. Nothing is sent anywhere.
     * "Worked" in the Hearing box shows the bands you've worked that station on, or "New". It counts contacts logged with Log QSO, and your own log if you choose it in Settings (Reporting).

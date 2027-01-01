@@ -239,6 +239,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
         showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
         setsnrBeta(wxGetApp().appConfiguration.snrSlow);
         m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
+        m_panelSpectrum->setColor(m_cboSpectrumColors->GetSelection());
 
         // Show/hide stats box
         statsBox->Show(wxGetApp().appConfiguration.showDecodeStats);

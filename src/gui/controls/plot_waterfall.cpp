@@ -610,7 +610,7 @@ void PlotWaterfall::drawSnrChart_(wxGraphicsContext* ctx)
     ctx->Clip(chart.x, chart.y, chart.width, chart.height);
     for (std::size_t index = 0; index < lines.size(); index++)
     {
-        ctx->SetPen(wxPen(snrColour(SNR_CHART_MIN + (index + 0.5f) / NUM_COLORS * (SNR_CHART_MAX - SNR_CHART_MIN)), FromDIP(2)));
+        ctx->SetPen(wxPen(snrColour(m_colors, SNR_CHART_MIN + (index + 0.5f) / NUM_COLORS * (SNR_CHART_MAX - SNR_CHART_MIN)), FromDIP(2)));
         ctx->StrokePath(lines[index]);
     }
     ctx->PopState();

@@ -21,26 +21,24 @@
 #define SNR_COLORS_H
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 
 #include <wx/colour.h>
 
-// Red for the weakest, over amber, to green from where it's good on, and a
-// brighter green for the strongest.
-inline wxColour snrColour(float snrDb)
-{
-    struct Stop { float snrDb; int red, green, blue; };
-    constexpr std::array<Stop, 4> STOPS = {{
-        { -15, 0xe0, 0x4f, 0x3f }, { -6, 0xe8, 0xb0, 0x3a }, { 3, 0x4c, 0xd1, 0x72 }, { 30, 0x7d, 0xf5, 0x9f } }};
+#include "waterfall_colors.h"
 
-    std::size_t next = 1;
-    while (next + 1 < STOPS.size() && snrDb > STOPS[next].snrDb) next++;
-    Stop const& from = STOPS[next - 1];
-    Stop const& to = STOPS[next];
-    float amount = std::clamp((snrDb - from.snrDb) / (to.snrDb - from.snrDb), 0.0f, 1.0f);
-    auto mix = [amount](int a, int b) { return (unsigned char)(a + (b - a) * amount); };
-    return wxColour(mix(from.red, to.red), mix(from.green, to.green), mix(from.blue, to.blue));
+// The waterfall's colours, for an SNR from -15 to +30 dB. (Not its darkest
+// ones, which wouldn't show.)
+inline wxColour snrColour(WaterfallColors const& colors, float snrDb)
+{
+    constexpr float LOWEST_DB = -15;
+    constexpr float HIGHEST_DB = 30;
+    constexpr float FIRST = 80;
+    constexpr float LAST = 255;
+
+    float amount = std::clamp((snrDb - LOWEST_DB) / (HIGHEST_DB - LOWEST_DB), 0.0f, 1.0f);
+    auto const& color = colors[(std::size_t)(FIRST + amount * (LAST - FIRST))];
+    return wxColour(color[0], color[1], color[2]);
 }
 
 #endif // SNR_COLORS_H

@@ -171,6 +171,16 @@ void PlotSpectrum::draw(wxGraphicsContext* ctx, bool repaintDataOnly)
     if (m_isFilled && !repaintDataOnly) drawSnrMeter_(ctx);
 }
 
+void PlotSpectrum::setColor(int color)
+{
+    if (color != m_snrScheme)
+    {
+        m_snrScheme = color;
+        m_snrColors = waterfallColors(color);
+        Refresh();
+    }
+}
+
 //----------------------------------------------------------------
 // drawSnrMeter_(): the SNR now, above the waterfall's chart of it
 //----------------------------------------------------------------
@@ -192,7 +202,7 @@ void PlotSpectrum::drawSnrMeter_(wxGraphicsContext* ctx)
     ctx->SetPen(*wxTRANSPARENT_PEN);
     for (int y = 0; y < height; y++)
     {
-        wxColour colour = snrColour(HIGHEST - (y + 0.5f) / height * (HIGHEST - LOWEST));
+        wxColour colour = snrColour(m_snrColors, HIGHEST - (y + 0.5f) / height * (HIGHEST - LOWEST));
         if (!m_snrDb) colour.Set(colour.Red() * DIMMED, colour.Green() * DIMMED, colour.Blue() * DIMMED);
         ctx->SetBrush(wxBrush(colour));
         ctx->DrawRectangle(left, top + y, bar, 1);

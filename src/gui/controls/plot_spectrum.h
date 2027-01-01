@@ -27,6 +27,7 @@
 #include <chrono>
 #include <vector>
 
+#include "waterfall_colors.h"
 #include "plot.h"
 #include "../../defines.h"
 #include "spectrum_scale.h"
@@ -67,6 +68,9 @@ class PlotSpectrum : public PlotPanel
         // The shift that setScale() chooses by itself, or shiftDb if it hasn't yet.
         int autoShiftDbOr(int shiftDb) const { return m_scale.shiftDbOr(shiftDb); }
 
+        // The waterfall's colours, for the SNR's meter.
+        void setColor(int color);
+
         void setNumAveraging(int n) { m_numSampleAveraging = n; }
 
         // Label frequencies from the centre of the passband (-1.5k..+1.5k)
@@ -101,6 +105,8 @@ class PlotSpectrum : public PlotPanel
         bool        m_isFilled = false;
         bool        m_isBandFilled = false;
         std::optional<float> m_snrDb;
+        int         m_snrScheme = WATERFALL_DEFAULT_SCHEME;
+        WaterfallColors m_snrColors = waterfallColors(WATERFALL_DEFAULT_SCHEME);
         SpectrumScale m_scale;
         SpectrumAverage m_average;
         std::vector<float> m_levels;

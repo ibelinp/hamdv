@@ -1368,6 +1368,7 @@ void MainFrame::loadConfiguration_()
     m_panelSpectrum->setLines(-(float)wxGetApp().appConfiguration.spectrumShiftDb, wxGetApp().appConfiguration.spectrumRangeDb);
     showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
     m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
+    m_panelSpectrum->setColor(m_cboSpectrumColors->GetSelection());
     m_panelSpectrum->setFilled();
     m_btnSpectrumBand->SetValue(wxGetApp().appConfiguration.spectrumBandFilled);
     m_panelSpectrum->setBandFilled(wxGetApp().appConfiguration.spectrumBandFilled);
@@ -1722,6 +1723,7 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     });
     m_cboSpectrumColors->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) {
         wxGetApp().appConfiguration.waterfallColor = m_cboSpectrumColors->GetSelection();
+        m_panelSpectrum->setColor(m_cboSpectrumColors->GetSelection());
     });
     for (int index = 0; index < (int)m_btnSpectrumAverage.size(); index++)
     {
