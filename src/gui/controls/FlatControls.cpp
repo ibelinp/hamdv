@@ -379,7 +379,7 @@ void FlatToggleButton::ShowDot(bool show)
 
 int FlatToggleButton::GetNarrowWidth() const
 {
-    constexpr int PADDING_DIP = 6;
+    constexpr int PADDING_DIP = 4;
     return GetTextExtent(GetLabelText().BeforeFirst('\n')).x + 2 * FromDIP(PADDING_DIP);
 }
 

@@ -707,6 +707,7 @@ int main()
     executeTestCase("noraV1CarriesACallsign", []() { return otherModesCarryACallsign("NORAV1", "nora_v1"); });
     executeTestCase("paceV1CarriesACallsign", []() { return otherModesCarryACallsign("PACEV1", "pace"); });
     executeTestCase("mondrianCarriesACallsign", []() { return otherModesCarryACallsign("MONDRIAN1", "mondrian"); });
+    executeTestCase("escherCarriesACallsign", []() { return otherModesCarryACallsign("ESCHER1", "escher"); });
     executeTestCase("radeIsReceivedByN4ipsReceiver", radeIsReceivedByN4ipsReceiver);
     executeTestCase("doesntRunWithoutWeights", doesntRunWithoutWeights);
 

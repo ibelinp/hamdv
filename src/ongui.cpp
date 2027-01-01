@@ -492,13 +492,15 @@ void MainFrame::onFrequencyModeChange_(IRigFrequencyController*, uint64_t freq, 
         // Update color based on the mode and current frequency: the mode FreeDV
         // would put the radio in there (on the usual sideband, or a station's
         // after going to it), or for digital, either mode on that sideband.
+        bool isFm = !g_analog && freedvInterface.getMode().isFm;
         auto expectedMode = GetModeForSideband(
             newFreq, wxGetApp().followedSidebandAt(newFreq),
             wxGetApp().appConfiguration.rigControlConfiguration.hamlibUseAnalogModes, g_analog);
         bool isSidebandMode =
             mode == IRigFrequencyController::USB || mode == IRigFrequencyController::DIGU ||
             mode == IRigFrequencyController::LSB || mode == IRigFrequencyController::DIGL;
-        bool isMatchingMode = g_analog ?
+        bool isMatchingMode = isFm ?
+            (mode == IRigFrequencyController::FM || mode == IRigFrequencyController::DIGFM) : g_analog ?
             (mode == expectedMode) :
             (isSidebandMode && IsLowerSidebandMode(mode) == IsLowerSidebandMode(expectedMode));
 
@@ -2034,6 +2036,11 @@ void MainFrame::OnTogBtnTune(wxCommandEvent&)
 HamlibRigController::Mode MainFrame::getCurrentMode_()
 {
     bool useAnalog = g_analog.load(std::memory_order_relaxed);
+    if (!useAnalog && configuredMode_().isFm)
+    {
+        return GetFmMode(wxGetApp().appConfiguration.rigControlConfiguration.hamlibUseAnalogModes);
+    }
+
     uint64_t frequency = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency;
     // (On the sideband of a station FreeDV's gone to, while it's there.)
     return GetModeForSideband(

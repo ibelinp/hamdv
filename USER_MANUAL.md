@@ -988,6 +988,11 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV, trial version
+
+1. Enhancements:
+    * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode.
+
 ## HamDV V3.2.0 January 2027
 
 1. Enhancements:

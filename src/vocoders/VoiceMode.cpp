@@ -59,6 +59,10 @@ std::vector<VoiceMode> const& VoiceModes::All()
           "Neural receiver, 820 Hz",
           "RADE V2, received with N4IP's neural receiver. 820 Hz wide (99% of the power).",
           1060, 1880, "rade2_n4ip.bin", nullptr, 0, 0, 0, OpenRadeV2N4ipReceiver, "RADEV2" },
+        { "ESCHER1", "ESCHER", Site::HAMDV, 0x1FD48F,
+          "FM radios, VHF and UHF",
+          "For FM on VHF and UHF, in a 12.5 kHz channel. Receive with the squelch open. Transmit into the radio's data input.",
+          400, 2070, "escher.bin", OpenEscherCodec, 1920, 960, 2880, nullptr, nullptr, true },
     };
     return modes;
 }

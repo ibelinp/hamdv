@@ -1022,4 +1022,7 @@ std::shared_ptr<IAudioDevice> snapshotSoundDevice(std::shared_ptr<IAudioDevice> 
 std::shared_ptr<IAudioDevice> takeSoundDevice(std::shared_ptr<IAudioDevice>& device);
 void publishSoundDevice(std::shared_ptr<IAudioDevice>& device, std::shared_ptr<IAudioDevice> ptr);
 
+// Whether clicking the plots tunes reception (not in an FM radio's audio, where it centres it).
+void allowClickTune(bool isAllowed);
+
 #endif //__FDMDV2_MAIN__

@@ -60,6 +60,10 @@ struct VoiceMode
     std::unique_ptr<IRadeReceiver> (*openRadeReceiver)(std::string const& weightsPath) = nullptr;
     const char* reportedId = nullptr;
 
+    // Goes through an FM radio rather than a sideband one: there's no tuning
+    // within what's received.
+    bool isFm = false;
+
     bool isRade() const { return openCodec == nullptr; }
     const char* reportId() const { return reportedId != nullptr ? reportedId : id; }
 };

@@ -114,6 +114,8 @@ void publishSoundDevice(std::shared_ptr<IAudioDevice>& device, std::shared_ptr<I
     PublishHandle_(g_mutexProtectingSoundDevices, device, std::move(ptr));
 }
 
+static bool g_isClickTuneAllowed = true; // (only used by the window)
+
 void clickTune(float freq) {
 
     // The demod is hard-wired to expect a centre frequency of
@@ -126,6 +128,9 @@ void clickTune(float freq) {
     // Bit of an "indent" as we are often trying to get it back
     // exactly in the centre
 
+    // (There's nothing to tune in an FM radio's audio.)
+    if (!g_isClickTuneAllowed) freq = FDMDV_FCENTRE;
+
     if (fabs(FDMDV_FCENTRE - freq) < 10.0) {
         log_info("Requested frequency close to center, just using center.");
         freq = FDMDV_FCENTRE;
@@ -134,6 +139,12 @@ void clickTune(float freq) {
     g_TxFreqOffsetHz.store(freq - FDMDV_FCENTRE, std::memory_order_relaxed);
     g_RxFreqOffsetHz.store(FDMDV_FCENTRE - freq, std::memory_order_relaxed);
     log_info("g_TxFreqOffsetHz: %f g_RxFreqOffsetHz: %f", g_TxFreqOffsetHz.load(std::memory_order_relaxed), g_RxFreqOffsetHz.load(std::memory_order_relaxed));
+}
+
+void allowClickTune(bool isAllowed)
+{
+    g_isClickTuneAllowed = isAllowed;
+    if (!isAllowed) clickTune(FDMDV_FCENTRE);
 }
 
 bool MainApp::CanAccessSerialPort(std::string const& portName)

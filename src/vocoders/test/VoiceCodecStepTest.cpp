@@ -274,7 +274,7 @@ bool hearsTwoStations(VoiceMode const& mode, std::vector<short> const& speech)
         received.callsigns == std::vector<std::string>{ "N4IP", "W1AW" });
     result &= checkTrue("still in sync at the end", !received.inSync);
     result &= checkTrue("too little speech", received.speech.size() > 1.7 * speech.size());
-    result &= checkTrue("too much speech", received.speech.size() < 2.2 * speech.size());
+    result &= checkTrue("too much speech", received.speech.size() < (mode.isFm ? 2.4 : 2.2) * speech.size()); // (Escher goes on for a second)
     result &= checkTrue("speech much louder or quieter",
         rms(received.speech) > rms(speech) / 2 && rms(received.speech) < rms(speech) * 2);
     // (What the sound card's FIFO is sure to have room for.)
@@ -298,6 +298,39 @@ bool followsClickTuning(VoiceMode const& mode, std::vector<short> const& speech)
     result &= checkTrue("not heard once tuned to",
         station.receive(offTune).callsigns == std::vector<std::string>{ "N4IP" });
     g_offset.store(0.0f);
+    return result;
+}
+
+// What was sent, as it comes out of an FM radio's data output, and out of its
+// loudspeaker (after de-emphasis), either way up.
+bool hearsAnyFmRadio(VoiceMode const& mode, std::vector<short> const& speech)
+{
+    Station station(mode);
+    std::vector<short> onAir;
+    addSilence(onAir, 1);
+    station.transmit("N4IP", speech, onAir);
+    addSilence(onAir, 1);
+    addNoise(onAir);
+
+    bool result = true;
+    for (bool isSpeaker : { false, true, false })
+    {
+        for (int sign : { 1, -1 })
+        {
+            const double pole = std::exp(-2 * M_PI * 200 / MODEM_RATE);
+            double state = 0;
+            std::vector<short> audio;
+            for (auto sample : onAir)
+            {
+                state = pole * state + sample;
+                audio.push_back((short)std::clamp(sign * (isSpeaker ? 0.2 * state : 0.5 * sample), -32768.0, 32767.0));
+            }
+            auto received = station.receive(audio);
+            std::cout << "[" << (isSpeaker ? "speaker" : "data") << " SNR " << received.snr << " dB] ";
+            result &= checkTrue("callsign", received.callsigns == std::vector<std::string>{ "N4IP" });
+            result &= checkTrue("too little speech", received.speech.size() > 0.8 * speech.size());
+        }
+    }
     return result;
 }
 
@@ -459,12 +492,12 @@ int main(int argc, char** argv)
         result &= checkTrue("RADE V2 isn't available", VoiceModes::IsAvailable(VoiceModes::Default()));
         std::string order;
         for (auto& mode : VoiceModes::All()) order += std::string(mode.id) + " ";
-        result &= checkTrue("modes are in another order", order == "NORAV2 NORAV1 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ");
+        result &= checkTrue("modes are in another order", order == "NORAV2 NORAV1 PACEV1 MONDRIAN1 RADEV2 RADEV2N4IP ESCHER1 ");
         result &= checkTrue("found a mode that doesn't exist", VoiceModes::Find("RADEV1") == nullptr);
         return result;
     });
 
-    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "NORAV1", "nora_v1" }, { "PACEV1", "pace" }, { "MONDRIAN1", "mondrian" } };
+    const std::pair<const char*, const char*> folders[] = { { "NORAV2", "nora_v2" }, { "NORAV1", "nora_v1" }, { "PACEV1", "pace" }, { "MONDRIAN1", "mondrian" }, { "ESCHER1", "escher" } };
     for (auto& [id, folder] : folders)
     {
         auto& mode = *VoiceModes::Find(id);
@@ -473,10 +506,17 @@ int main(int argc, char** argv)
         VoiceModes::SetWeightsDir(std::string(VOCODER_SOURCE_DIR "/") + folder + "/weights");
         executeTestCase(name + " describesItself", [&]() { return describesItself(mode); });
         executeTestCase(name + " hearsTwoStations", [&]() { return hearsTwoStations(mode, speech); });
-        executeTestCase(name + " followsClickTuning", [&]() { return followsClickTuning(mode, speech); });
+        if (mode.isFm)
+        {
+            executeTestCase(name + " hearsAnyFmRadio", [&]() { return hearsAnyFmRadio(mode, speech); });
+        }
+        else
+        {
+            executeTestCase(name + " followsClickTuning", [&]() { return followsClickTuning(mode, speech); });
+            executeTestCase(name + " isDetected", [&]() { return isDetected(mode, speech); });
+        }
         executeTestCase(name + " transmitsWithoutUnsendableCallsign", [&]() { return transmitsWithoutUnsendableCallsign(mode, speech); });
         executeTestCase(name + " staysQuietOnNoise", [&]() { return staysQuietOnNoise(mode); });
-        executeTestCase(name + " isDetected", [&]() { return isDetected(mode, speech); });
         executeTestCase(name + " missingWeightsAreNoticed", [&]() { return missingWeightsAreNoticed(mode); });
     }
 

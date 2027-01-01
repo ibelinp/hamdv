@@ -24,7 +24,7 @@
 
 namespace {
 
-constexpr int GAP_DIP = 6;
+constexpr int GAP_DIP = 4;
 
 } // namespace
 

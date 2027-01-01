@@ -266,6 +266,35 @@ def test_mode_display():
             quit_and_check_log(app)
 
 
+def test_fm_mode():
+    """ESCHER puts the radio in FM, and the other modes back on sideband."""
+    with Rigctld() as radio, audio_devices():
+        radio.set_frequency(145600000)
+        with freedvtest.start(settings=rig_settings(radio.address, Modem__VoiceMode="NORAV2",
+                                                       Reporting__Frequency=145600000)) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            wait_for(lambda: "USB" in radio.mode(), lambda: "The radio's mode for NORA V2 is %s" % radio.mode())
+
+            # (Hamlib's versions have different names for these.)
+            for button, names, displayed in [(6, ("PKTFM", "FM-D"), "FM-D"), (0, ("PKTUSB", "USB-D"), "USB-D"), (6, ("PKTFM", "FM-D"), "FM-D")]:
+                app.wait_until(lambda: app.get("main.btnMode%d" % button)["enabled"], timeout=20,
+                               description="the modes to be enabled")
+                app.click("main.btnMode%d" % button)
+                wait_for(lambda: any(name in radio.mode() for name in names),
+                         lambda: "The radio's mode is %s, not %s" % (radio.mode(), displayed))
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] == displayed, timeout=15,
+                               description="the radio's mode to be displayed")
+
+            # Analog's the band's usual sideband, as from the others.
+            app.wait_until(lambda: app.get("main.btnAnalog")["enabled"], timeout=20, description="analog to be enabled")
+            app.click("main.btnAnalog")
+            wait_for(lambda: "USB" in radio.mode(), lambda: "The radio's mode in analog is %s" % radio.mode())
+            app.click("main.btnAnalog")
+            wait_for(lambda: "FM" in radio.mode(), lambda: "The radio's mode back in ESCHER is %s" % radio.mode())
+            quit_and_check_log(app)
+
+
 def test_analog_sideband():
     """Analog mode uses the sideband that's usual for the band, and stays on
     the same audio when that means changing sideband."""
@@ -759,6 +788,7 @@ SCENARIOS = {
     "frequency_only": test_frequency_only,
     "mode_display": test_mode_display,
     "analog_sideband": test_analog_sideband,
+    "fm_mode": test_fm_mode,
     "save_restore_frequency": test_save_restore_frequency,
     "editing_frequency": test_editing_frequency,
     "unreachable": test_unreachable,

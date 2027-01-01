@@ -41,6 +41,7 @@ freedv_add_vocoder(nora_v2 NoraV2Codec.cpp nora2.bin nora2.c)
 freedv_add_vocoder(nora_v1 NoraV1Codec.cpp nora.bin nora.c)
 freedv_add_vocoder(pace PaceCodec.cpp pace.bin pace.c net.c)
 freedv_add_vocoder(mondrian MondrianCodec.cpp mondrian.bin mondrian.c)
+freedv_add_vocoder(escher EscherCodec.cpp escher.bin escher.c)
 
 # PACE is measured, and published, without the shortcuts in arithmetic the
 # others are built with.

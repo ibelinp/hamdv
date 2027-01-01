@@ -3477,6 +3477,8 @@ void MainFrame::updateModeDisplay_()
         realigned_ = false; // the label's another length now
     }
 
+    allowClickTune(!mode.isFm);
+
     // Analog has none.
     bool isAnalog = g_analog.load(std::memory_order_relaxed);
     float lowHz = isAnalog ? 0 : mode.lowHz;
@@ -3503,8 +3505,17 @@ std::vector<std::shared_ptr<IReporter>> MainFrame::liveReporters_() const
 void MainFrame::OnChooseMode(wxCommandEvent&)
 {
     auto mode = (VoiceMode const*)m_choiceMode->GetClientData(m_choiceMode->GetSelection());
+    bool changesRadioMode = mode->isFm != configuredMode_().isFm;
     wxGetApp().appConfiguration.voiceMode = wxString(mode->id);
     wxGetApp().appConfiguration.save(pConfig);
+
+    // Between FM and sideband.
+    auto rigController = snapshotRigFrequencyController();
+    if (changesRadioMode && rigController != nullptr &&
+        wxGetApp().appConfiguration.rigControlConfiguration.hamlibEnableFreqModeChanges)
+    {
+        rigController->setMode(getCurrentMode_());
+    }
 
     if (!m_RxRunning.load(std::memory_order_acquire))
     {

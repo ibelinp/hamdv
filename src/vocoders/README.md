@@ -10,6 +10,7 @@ downloaded when building. (RADE V2 isn't here: it's part of freedv-backend.)
 | NORA V1 | `NORAV1` | 800 to 2200 Hz | hamdv.rfcake.com | github.com/ibelinp/nora-vocoder |
 | PACE V1 | `PACEV1` | 1200 to 1800 Hz | hamdv.rfcake.com | github.com/ibelinp/pace-vocoder |
 | MONDRIAN | `MONDRIAN1` | 350 to 2650 Hz | hamdv.rfcake.com | github.com/ibelinp/mondrian-vocoder |
+| ESCHER | `ESCHER1` | 400 to 2070 Hz of an FM radio's audio | hamdv.rfcake.com | github.com/ibelinp/escher-vocoder |
 
 `rade_v2_n4ip` is different: only a receiver, for RADE V2's signal, from
 github.com/ibelinp/RADE2-RX. It's the mode `RADEV2N4IP`, which transmits with
