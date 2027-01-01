@@ -35,7 +35,7 @@ bool namesDiffer()
 
 bool unknownNumbersAreTheDefault()
 {
-    return validWaterfallScheme(-1) == WATERFALL_DEFAULT_SCHEME &&
+    return schemeNamed("Thermal") == WATERFALL_DEFAULT_SCHEME && validWaterfallScheme(-1) == WATERFALL_DEFAULT_SCHEME &&
         validWaterfallScheme(waterfallSchemeCount()) == WATERFALL_DEFAULT_SCHEME &&
         waterfallColors(9999) == waterfallColors(WATERFALL_DEFAULT_SCHEME);
 }

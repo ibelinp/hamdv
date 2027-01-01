@@ -1528,7 +1528,7 @@ def test_display():
 
     with freedvtest.start(settings={}) as app:
         open_settings(app, "Display")
-        check_values(app, {"cbxWaterfallColors": "N4IP", "waterfallContrast": 50})
+        check_values(app, {"cbxWaterfallColors": "Thermal", "waterfallContrast": 50})
         check_values(app, {control: default for control, (_, default, _) in colors.items()})
 
         # Waterfall colors
