@@ -24,6 +24,7 @@
 
 #include "config.h"
 #include <atomic>
+#include <wx/weakref.h>
 #include <wx/wx.h>
 
 #include <wx/tglbtn.h>
@@ -208,6 +209,9 @@ class MainApp : public wxApp
         virtual void        OnInitCmdLine(wxCmdLineParser& parser);
         virtual bool        OnCmdLineParsed(wxCmdLineParser& parser);
         virtual int         OnExit();
+#if defined(__APPLE__)
+        virtual bool OSXOnShouldTerminate();
+#endif // defined(__APPLE__)
 
 
         bool                    CanAccessSerialPort(std::string const& portName);

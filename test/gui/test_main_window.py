@@ -4073,6 +4073,25 @@ def test_stop_while_playing_file():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def test_quit_from_dock():
+    """Quitting from the Dock (or macOS doing so to shut down) while the modem
+    is running: it's stopped first, as for any other way of quitting."""
+    if sys.platform != "darwin":
+        return  # there's only a Dock on macOS
+    script = ('ObjC.import("AppKit"); '
+              '$.NSRunningApplication.runningApplicationWithProcessIdentifier(%d).terminate')
+    with audio_devices():
+        for running in (True, False):
+            with freedvtest.start(settings=settings()) as app:
+                app.wait_for_window("main")
+                if running:
+                    start_modem(app)
+                subprocess.run(["osascript", "-l", "JavaScript", "-e", script % app._process.pid], check=True,
+                               stdout=subprocess.DEVNULL)
+                check_equal(app.wait_for_exit(), 0, "FreeDV's exit code with the modem %s" %
+                            ("running" if running else "stopped"))
+
+
 def test_flapping_transmit():
     """PTT Lock clicked again while a transmission is still ending, and the mode
     switched part way through: the state machine has to settle down either
@@ -4286,6 +4305,7 @@ SCENARIOS = {
     "audio_while_running": test_audio_while_running,
     "restart_cycles": test_restart_cycles,
     "stop_while_playing_file": test_stop_while_playing_file,
+    "quit_from_dock": test_quit_from_dock,
     "flapping_transmit": test_flapping_transmit,
     "stop_while_recording": test_stop_while_recording,
     "voice_keyer_recording_stop": test_voice_keyer_recording_stop,

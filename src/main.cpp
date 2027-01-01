@@ -1221,6 +1221,30 @@ bool MainApp::OnInit()
 //-------------------------------------------------------------------------
 // OnExit()
 //-------------------------------------------------------------------------
+#if defined(__APPLE__)
+// macOS ends the process as soon as this says it may, which it mustn't while
+// the modem's still being stopped (on a thread of its own, after which the
+// window goes: see topFrame_OnClose()).
+bool MainApp::OSXOnShouldTerminate()
+{
+    constexpr auto MAX_WAIT = std::chrono::seconds(10);
+
+    wxWeakRef<MainFrame> mainFrame(frame);
+    if (!wxApp::OSXOnShouldTerminate()) return false;
+
+    auto isClosed = [&]() { return !mainFrame || wxPendingDelete.Member(mainFrame.get()); };
+    auto giveUpAt = std::chrono::steady_clock::now() + MAX_WAIT;
+    while (!isClosed() && std::chrono::steady_clock::now() < giveUpAt)
+    {
+        SafeYield(nullptr, false);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+
+    // (If it's taking longer, HamDV still ends by itself once it's done.)
+    return isClosed();
+}
+#endif // defined(__APPLE__)
+
 int MainApp::OnExit()
 {
     testAgent_ = nullptr;
