@@ -1011,7 +1011,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Clearer names for the sound devices in Settings and the setup wizard. What's probably the radio's sound card is marked, and there's a warning if it's picked as the speaker.
     * The waterfall's colors are "Thermal" by default. Anyone who used an earlier version keeps the colors they had.
     * A microphone slider in the main window, with *Auto* on as before. Turned off, the slider sets the level.
-    * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM for it, if it controls the radio's mode. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
+    * ESCHER, for FM radios on VHF and UHF. Receive with the squelch open, from the speaker or the data output. Transmit into the data input, with the deviation set to about 3.5 kHz at the peaks. HamDV puts the radio in FM-D for it, if it controls the radio's mode. Otherwise choose FM-D on the radio, if it has it: it takes the sound from HamDV only. In plain FM, some radios send their own microphone too, or don't send HamDV's sound at all. It doesn't transmit ESCHER below 25 MHz; receiving works anywhere.
 
 ## HamDV V3.2.0 January 2027
 
