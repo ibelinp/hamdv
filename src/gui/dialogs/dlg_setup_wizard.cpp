@@ -431,7 +431,8 @@ wxPanel* SetupWizard::makeRadioPage()
 #endif
 
     // Applies to both Hamlib and OmniRig.
-    m_ckUseAnalogModes = new wxCheckBox(page, wxID_ANY, _("Use USB instead of DIGU"));
+    m_ckUseAnalogModes = new wxCheckBox(page, wxID_ANY, _("Use plain USB, LSB and FM instead of USB-D, LSB-D and FM-D"));
+    m_ckUseAnalogModes->SetToolTip(_("For radios without data modes. Some radios call them DIGU and DIGL, or PKT."));
     vs->Add(m_ckUseAnalogModes, 0, static_cast<int>(wxALL), 4);
 
     page->SetSizer(vs);

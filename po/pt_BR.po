@@ -583,8 +583,12 @@ msgid "No frequency or mode changes"
 msgstr "Sem alterações de frequência ou modo."
 
 #: src/gui/dialogs/dlg_options.cpp src/gui/dialogs/dlg_setup_wizard.cpp
-msgid "Use USB instead of DIGU"
-msgstr "Use USB em vez de DIGU"
+msgid "Use plain USB, LSB and FM instead of USB-D, LSB-D and FM-D"
+msgstr "Usar USB, LSB e FM comuns em vez de USB-D, LSB-D e FM-D"
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "For radios without data modes. Some radios call them DIGU and DIGL, or PKT."
+msgstr "Para rádios sem modos de dados. Alguns rádios os chamam de DIGU e DIGL, ou PKT."
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Save and restore the frequency on start and stop"

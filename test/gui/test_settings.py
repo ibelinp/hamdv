@@ -873,7 +873,7 @@ def test_rig_control():
         check_enabled(app, ["txtTOTTimerSecs"], True)
         set_value(app, "txtTOTTimerSecs", "90")
 
-        # Using USB instead of DIGU only matters if FreeDV sets the mode.
+        # Using plain USB instead of USB-D only matters if FreeDV sets the mode.
         check_enabled(app, ["ckboxUseAnalogModes"], True)
         set_value(app, "ckboxUseAnalogModes", True)
         app.click(name("ckboxEnableFreqChangesOnly"))

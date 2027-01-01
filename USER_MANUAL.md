@@ -493,7 +493,7 @@ With Hamlib or OmniRig enabled (and "Manual Frequency Reporting" turned off), Fr
 hovering over their frequencies in the Tools->FreeDV Reporter window (e.g. "USB") and on the FreeDV
 Reporter website.
 Double-clicking a station that reports its sideband, or accepting its QSY request, also puts the radio on that 
-sideband (in the radio's data mode, e.g. LSB-D, unless "Use USB instead of DIGU" is checked in Settings) for as long as
+sideband (in the radio's data mode, e.g. LSB-D, unless "Use plain USB, LSB and FM instead of USB-D, LSB-D and FM-D" is checked in Settings) for as long as
 FreeDV stays on that frequency, even if that isn't the sideband usually used on that band (e.g. LSB on 20 meters). A QSY
 request you send tells the other station which sideband you're on.
 
@@ -794,8 +794,8 @@ an experimental feature is causing problems, please file a bug report!)
 
 ## FreeDV Sets Radio To Wrong Mode
 
-By default, FreeDV attempts to set the radio's mode to DIGU/USB-D. Some radios do not support data modes and only have USB. For these, you can go to Settings->Edit Settings->Rig Control and check the
-"Use USB instead of DIGU" option. This will cause FreeDV to use the standard USB mode for rig control instead.
+By default, HamDV sets the radio to a data mode: USB-D or LSB-D, or FM-D for ESCHER. (Some radios call them DIGU and DIGL, or PKT.) Some radios don't have data modes. For these, you can go to Settings->Edit Settings->Rig Control and check the
+"Use plain USB, LSB and FM instead of USB-D, LSB-D and FM-D" option. HamDV then sets the radio to plain USB, LSB or FM.
 
 Note that for best results, your radio should have all processing disabled if you're using the standard USB mode. This
 disabling of processing typically takes place when using data mode.
