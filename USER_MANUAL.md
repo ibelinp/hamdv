@@ -1000,7 +1000,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 1. Enhancements:
     * MONDRIAN: static crashes spoil less of the speech, and steady carriers on top of the signal are taken out. Same signal on the air as before.
     * PACE V1 1.0.4: fewer dropouts after lost audio and in strong echoes. Same signal on the air as before.
-    * Start Modem leaves the radio on the frequency it's on, and Stop Modem leaves its frequency and mode as they are, so it may stay in its data mode. For the earlier behavior, turn on "Save and restore the frequency on start and stop" in Settings. This is off for everyone after updating.
+    * Start Modem leaves the radio on the frequency it's on, and Stop Modem leaves its frequency and mode as they are, so it may stay in its data mode. For the earlier behavior, turn on "Save and restore the frequency on start and stop" in Settings->Edit Settings->Rig Control. This is off for everyone after updating.
     * A frequency chosen in HamDV while the modem is stopped is where the radio goes on Start.
     * The reporting buttons in the main window say ON or OFF.
 
