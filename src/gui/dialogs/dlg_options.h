@@ -184,6 +184,7 @@ class OptionsDlg : public wxDialog
         
         /* Spectrum plot averaging */
         wxComboBox*             m_cbxNumSpectrumAveraging;
+        wxCheckBox*             m_ckboxSlowSNR;
 
         /* Voice Keyer */
 

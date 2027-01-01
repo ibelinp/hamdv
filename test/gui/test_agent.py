@@ -100,8 +100,8 @@ def test_errors():
                          name="main.plotSpectrum", value=5)
             expect_error(app, "'main.cboReportFrequency' needs a string value", "set_value",
                          name="main.cboReportFrequency", value=12)
-            expect_error(app, "'main.ckboxSNR' needs a boolean value", "set_value",
-                         name="main.ckboxSNR", value="yes")
+            expect_error(app, "'main.ckboxSpectrumAuto' needs a boolean value", "set_value",
+                         name="main.ckboxSpectrumAuto", value="yes")
             expect_error(app, "unknown key 'NoSuchKey'", "key", name="main.notebook", key="NoSuchKey")
             expect_error(app, "unknown mouse event 'wiggle'", "mouse", name="main.btnOnOff", event="wiggle")
             expect_error(app, "no menu item 'Settings/No Such Item'", "menu", path="Settings/No Such Item")
@@ -109,9 +109,9 @@ def test_errors():
             # The same kind of request when it can be carried out.
             app.key("main.notebook", "Escape")
             app.mouse("main.plotSpectrum", "motion")
-            app.set_value("main.ckboxSNR", True)
-            check_equal(app.get("main.ckboxSNR")["value"], True, "Slow SNR checkbox")
-            app.set_value("main.ckboxSNR", False)
+            app.set_value("main.ckboxSpectrumAuto", True)
+            check_equal(app.get("main.ckboxSpectrumAuto")["value"], True, "Auto level checkbox")
+            app.set_value("main.ckboxSpectrumAuto", False)
 
             # The FreeDV Reporter window's list, which has no rows here: no
             # action, no column and no row can be found in it.
@@ -135,7 +135,7 @@ def test_errors():
             app.wait_for_window("settings")
             for cmd, window, params in [
                 ("click", "main.btnOnOff", {}),
-                ("set_value", "main.ckboxSNR", {"value": True}),
+                ("set_value", "main.ckboxSpectrumAuto", {"value": True}),
                 ("close", "reporter", {}),
                 ("activate", "reporter", {}),
                 ("data_view", SPOTS, {"action": "hover", "row": 0}),

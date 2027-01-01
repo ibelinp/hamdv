@@ -85,6 +85,7 @@ static void waitWhileTestAgentHoldsOnOff_()
 #include "gui/dialogs/dlg_setup_wizard.h"
 #include "gui/dialogs/dlg_filter.h"
 #include "gui/dialogs/freedv_reporter.h"
+#include "gui/util/BrowserWrapper.h"
 #include "gui/util/Callsign.h"
 #include "gui/util/WindowPlacement.h"
 #include "gui/util/WindowPositionRestore.h"
@@ -1442,7 +1443,6 @@ void MainFrame::loadConfiguration_()
 
     // SNR settings
 
-    m_ckboxSNR->SetValue(wxGetApp().appConfiguration.snrSlow);
     setsnrBeta(wxGetApp().appConfiguration.snrSlow);
     
     // Show/hide frequency box based on CAT control status
@@ -1503,7 +1503,10 @@ void MainFrame::loadConfiguration_()
     if (tabLayoutPersistenceEnabledAtStartup_ && wxGetApp().appConfiguration.tabLayout != "")
     {
 #if wxCHECK_VERSION(3, 3, 0)
-        TabLayoutDeserializer deserializer(wxGetApp().appConfiguration.tabLayout);
+        // (Up to 3.1.9 there was an SNR tab, the sixth of seven.)
+        constexpr int SNR_PAGE = 5;
+        constexpr int PAGES_WITH_SNR = 7;
+        TabLayoutDeserializer deserializer(wxGetApp().appConfiguration.tabLayout, SNR_PAGE, PAGES_WITH_SNR);
         m_auiNbookCtrl->LoadLayout("notebook", deserializer);
 #else
         ((TabFreeAuiNotebook*)m_auiNbookCtrl)->LoadPerspective(wxGetApp().appConfiguration.tabLayout);
@@ -1511,7 +1514,11 @@ void MainFrame::loadConfiguration_()
         const_cast<wxAuiManager&>(m_auiNbookCtrl->GetAuiManager()).Update();
 
         // Select previous active tab.
-        m_auiNbookCtrl->ChangeSelection(wxGetApp().appConfiguration.currentNotebookTab);
+        int previousTab = wxGetApp().appConfiguration.currentNotebookTab;
+        if (previousTab >= 0 && previousTab < (int)m_auiNbookCtrl->GetPageCount())
+        {
+            m_auiNbookCtrl->ChangeSelection(previousTab);
+        }
         graphsArranged_ = true;
     }
     if (!graphsArranged_)
@@ -1622,7 +1629,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_panelSpeechIn = nullptr;
     m_panelSpeechOut = nullptr;
     m_panelDemodIn = nullptr;
-    m_panelSNR = nullptr;
 
     suppressFreqModeUpdates_ = false;
     reportFrequencyBoxAsKhz_ = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
@@ -1666,15 +1672,19 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_panelSpeechOut = new PlotScalar(m_auiNbookCtrl, WAVEFORM_PLOT_TIME, 1.0/WAVEFORM_PLOT_FS, -1, 1, 1, 0.2, "%2.1f");
     m_auiNbookCtrl->AddPage(m_panelSpeechOut, _("From Decoder"), false, wxNullBitmap);
 
-    // Add SNR window
-    m_panelSNR = new PlotScalar(m_auiNbookCtrl, SNR_PLOT_SECONDS, DT, NO_SNR_VAL, MAX_SNR_VAL, SNR_PLOT_SECONDS / SNR_PLOT_SECOND_SEGMENTS, 5, "%.0f", "", true, NO_SNR_VAL);
-    m_panelSNR->Hide();
-
     // AGC gain plot -- evaluation aid only, see AGC_GAIN_PLOT_* in defines.h.
     m_panelAgcGain = new PlotScalar(m_auiNbookCtrl, AGC_GAIN_PLOT_SECONDS, LEVEL_METER_TX_REFRESH_PERIOD_SEC, MIN_AGC_GAIN_PLOT_VAL, MAX_AGC_GAIN_PLOT_VAL, AGC_GAIN_PLOT_SECONDS / AGC_GAIN_PLOT_SECOND_SEGMENTS, 3, "%.1f", "", true, 0);
     m_panelAgcGain->setLineWidth(2); // easier to see on the dark background
     m_auiNbookCtrl->AddPage(m_panelAgcGain, _("AGC dB"), false, wxNullBitmap);
 
+    // The station shown, whether just heard or chosen from the list.
+    m_btnQrz->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        wxString callsign = m_cboLastReportedCallsigns->GetValue();
+        if (Callsign::IsValid(callsign)) LaunchBrowser("https://www.qrz.com/db/" + callsign);
+    });
+    m_btnQrz->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& event) {
+        event.Enable(m_cboLastReportedCallsigns->IsShown() && Callsign::IsValid(m_cboLastReportedCallsigns->GetValue()));
+    });
     m_sliderTxLevel->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
         (m_btnTogTune->GetValue() ? g_tuneLevel : g_txLevel) = m_sliderTxLevel->GetValue();
         applyTxLevel();
@@ -1721,7 +1731,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_panelDemodIn->SetName("main.plotFromRadio");
     m_panelSpeechIn->SetName("main.plotFromMic");
     m_panelSpeechOut->SetName("main.plotFromDecoder");
-    m_panelSNR->SetName("main.plotSNR");
     m_panelAgcGain->SetName("main.plotAgcGain");
 
     m_choiceMode->Connect(wxEVT_UPDATE_UI, wxUpdateUIEventHandler(MainFrame::OnChooseModeUI), NULL, this);
@@ -1749,7 +1758,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     m_levelMeterTxTimer.SetOwner(this, ID_TIMER_LEVEL_METER_TX);
     m_plotSpeechOutTimer.SetOwner(this, ID_TIMER_SPEECH_OUT);
     m_plotDemodInTimer.SetOwner(this, ID_TIMER_DEMOD_IN);
-    m_plotSNRTimer.SetOwner(this, ID_TIMER_SNR);
 
     m_plotTimer.SetOwner(this, ID_TIMER_UPDATE_OTHER);
     m_pskReporterTimer.SetOwner(this, ID_TIMER_PSKREPORTER);
@@ -2205,7 +2213,6 @@ MainFrame::~MainFrame()
         m_levelMeterTxTimer.Stop();
         m_plotSpeechOutTimer.Stop();
         m_plotDemodInTimer.Stop();
-        m_plotSNRTimer.Stop();
         Unbind(wxEVT_TIMER, &MainFrame::OnTimer, this);
     }
 #endif //_USE_TIMER
@@ -2333,7 +2340,7 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
     }
     
     // Most plots don't need TX/sync state.
-    if (timerId == ID_TIMER_UPDATE_OTHER || timerId == ID_TIMER_SNR || timerId == ID_TIMER_DEMOD_IN ||
+    if (timerId == ID_TIMER_UPDATE_OTHER || timerId == ID_TIMER_DEMOD_IN ||
         timerId == ID_TIMER_LEVEL_METER_TX)
     {
         txState = g_tx.load(std::memory_order_relaxed);
@@ -2443,20 +2450,6 @@ void MainFrame::OnTimer(wxTimerEvent &evt)
       {
           // Level meter only, handled below. Kept out of the branch below,
           // which (e.g. the voice keyer) expects to run once per DT.
-      }
-      else if (timerId == ID_TIMER_SNR)
-      {
-          // Only the SNR plot here: everything below goes by time passing
-          // (the SNR filter, the voice keyer, how long since sync was lost)
-          // and so must only happen once per DT, on ID_TIMER_UPDATE_OTHER.
-          if (!halfDuplexState || !txState)
-          {
-              float snr = freedvInterface.getSync() ? g_snr : NO_SNR_VAL;
-              snr = std::min(snr, (float)MAX_SNR_VAL);
-              snr = std::max(snr, (float)NO_SNR_VAL);
-              m_panelSNR->add_new_sample(snr);
-              m_panelSNR->refreshData();
-          }
       }
       else
       {
@@ -3830,7 +3823,6 @@ void MainFrame::startSessionTimers_()
     m_levelMeterTxTimer.Start(LEVEL_METER_TX_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
     m_plotSpeechOutTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
     m_plotDemodInTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
-    m_plotSNRTimer.Start(_REFRESH_TIMER_PERIOD, wxTIMER_CONTINUOUS);
 
     m_updFreqStatusTimer.Start(1000); // every 1 second[UP]
 #endif // _USE_TIMER
@@ -3846,7 +3838,6 @@ void MainFrame::stopSessionTimers_()
     m_levelMeterTxTimer.Stop();
     m_plotSpeechOutTimer.Stop();
     m_plotDemodInTimer.Stop();
-    m_plotSNRTimer.Stop();
     m_pskReporterTimer.Stop();
     m_updFreqStatusTimer.Stop(); // [UP]
 #endif // _USE_TIMER

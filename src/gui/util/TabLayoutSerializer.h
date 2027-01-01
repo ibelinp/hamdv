@@ -34,12 +34,21 @@ class TabLayoutDeserializer : public wxAuiBookDeserializer
 {
 public:
     explicit TabLayoutDeserializer(const wxString& layout);
+    TabLayoutDeserializer(const wxString& layout, int removedPage, int pageCountBefore);
 
     virtual std::vector<wxAuiTabLayoutInfo> LoadNotebookTabs(const wxString& name) override;
 
 private:
     wxString m_layout;
+    int m_removedPage = -1;
+    int m_pageCountBefore = 0;
 };
+
+// Pages are saved by their index, so a layout from a version with one page
+// more, which has since been removed, needs the later ones' moved down.
+// Returns other layouts as they are, and none (for the default one to be used)
+// if only that page was in the middle.
+std::vector<wxAuiTabLayoutInfo> withoutRemovedPage(std::vector<wxAuiTabLayoutInfo> const& tabs, int removed, int pageCountBefore);
 
 #endif // wxCHECK_VERSION(3, 3, 0)
 

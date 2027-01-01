@@ -41,7 +41,6 @@ PLOTS = {
     "From Radio": "main.plotFromRadio",
     "From Mic": "main.plotFromMic",
     "From Decoder": "main.plotFromDecoder",
-    "SNR": "main.plotSNR",
     "AGC dB": "main.plotAgcGain",
 }
 
@@ -245,7 +244,7 @@ def test_drawing():
                 show(app, "From Mic")
                 app.click("main.btnPTT")
                 wait_for_transmit(app, False)
-                show(app, "SNR")
+                show(app, "From Decoder")
                 time.sleep(1)
 
             stop_modem(app)

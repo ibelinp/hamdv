@@ -2,6 +2,8 @@
 
 #if wxCHECK_VERSION(3, 3, 0)
 
+#include <algorithm>
+
 #include <wx/tokenzr.h>
 
 #include "util/logging/ulog.h"
@@ -66,6 +68,14 @@ TabLayoutDeserializer::TabLayoutDeserializer(const wxString& layout)
     // empty
 }
 
+TabLayoutDeserializer::TabLayoutDeserializer(const wxString& layout, int removedPage, int pageCountBefore)
+    : m_layout(layout)
+    , m_removedPage(removedPage)
+    , m_pageCountBefore(pageCountBefore)
+{
+    // empty
+}
+
 std::vector<wxAuiTabLayoutInfo> TabLayoutDeserializer::LoadNotebookTabs(const wxString& WXUNUSED(name))
 {
     std::vector<wxAuiTabLayoutInfo> result;
@@ -102,6 +112,43 @@ std::vector<wxAuiTabLayoutInfo> TabLayoutDeserializer::LoadNotebookTabs(const wx
         result.push_back(tab);
     }
 
+    return m_removedPage >= 0 ? withoutRemovedPage(result, m_removedPage, m_pageCountBefore) : result;
+}
+
+std::vector<wxAuiTabLayoutInfo> withoutRemovedPage(std::vector<wxAuiTabLayoutInfo> const& tabs, int removed, int pageCountBefore)
+{
+    // Only a layout from before has the last page there was then.
+    const int last = pageCountBefore - 1;
+    const bool isFromBefore = std::any_of(tabs.begin(), tabs.end(), [&](wxAuiTabLayoutInfo const& tab) {
+        return tab.active == last || std::find(tab.pages.begin(), tab.pages.end(), last) != tab.pages.end();
+    });
+    if (!isFromBefore) return tabs;
+
+    auto removeFrom = [&](std::vector<int>& pages) {
+        pages.erase(std::remove(pages.begin(), pages.end(), removed), pages.end());
+        for (int& page : pages)
+        {
+            if (page > removed) page--;
+        }
+    };
+
+    std::vector<wxAuiTabLayoutInfo> result;
+    for (wxAuiTabLayoutInfo tab : tabs)
+    {
+        const bool hadPages = !tab.pages.empty();
+        removeFrom(tab.pages);
+        removeFrom(tab.pinned);
+        if (hadPages && tab.pages.empty())
+        {
+            // (No pages would mean all of them in the middle.)
+            if (tab.dock_direction == wxAUI_DOCK_CENTER) return {};
+            continue;
+        }
+
+        if (tab.active == removed) tab.active = hadPages ? tab.pages.front() : 0;
+        else if (tab.active > removed) tab.active--;
+        result.push_back(tab);
+    }
     return result;
 }
 

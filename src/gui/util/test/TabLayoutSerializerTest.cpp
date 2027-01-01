@@ -207,6 +207,33 @@ bool negativePageIndicesAreDropped()
         { makeTab(5, 0, 0, 0, 100000, 0, 2, { 0, 1 }, { 1 }) });
 }
 
+bool removedPageIsLeftOut()
+{
+    // Page 5 of 7 is gone.
+    auto load = [](const char* layout) { return TabLayoutDeserializer(layout, 5, 7).LoadNotebookTabs("notebook"); };
+
+    bool result = true;
+    // Among others, being looked at, with the last one pinned.
+    result &= tabsAre(load("5:0:0:0:100000:0:5:0,2,3,4,5,6:6;1:1:0:0:100000:170:1:1:"), {
+        makeTab(5, 0, 0, 0, 100000, 0, 0, { 0, 2, 3, 4, 5 }, { 5 }),
+        makeTab(1, 1, 0, 0, 100000, 170, 1, { 1 }, {}),
+    });
+    // By itself at the side: nothing's left there. The last one's moved down.
+    result &= tabsAre(load("5:0:0:0:100000:0:6:0,1,2,3,4,6:;2:1:0:0:100000:400:5:5:"), {
+        makeTab(5, 0, 0, 0, 100000, 0, 5, { 0, 1, 2, 3, 4, 5 }, {}),
+    });
+    // By itself in the middle: back to the default layout.
+    result &= tabsAre(load("5:0:0:0:100000:0:5:5:;2:1:0:0:100000:400:0:0,1,2,3,4,6:"), {});
+    // All in their natural order.
+    result &= tabsAre(load("5:0:0:0:100000:0:6::"), { makeTab(5, 0, 0, 0, 100000, 0, 5, {}, {}) });
+    // One saved since is left alone.
+    result &= tabsAre(load("5:0:0:0:100000:0:5:0,2,3,4,5:;1:1:0:0:100000:170:1:1:"), {
+        makeTab(5, 0, 0, 0, 100000, 0, 5, { 0, 2, 3, 4, 5 }, {}),
+        makeTab(1, 1, 0, 0, 100000, 170, 1, { 1 }, {}),
+    });
+    return result;
+}
+
 }
 
 int main()
@@ -231,6 +258,7 @@ int main()
     executeTestCase("malformedRecordsAreIgnored", malformedRecordsAreIgnored);
     executeTestCase("nonNumericFieldsLoadAsZero", nonNumericFieldsLoadAsZero);
     executeTestCase("negativePageIndicesAreDropped", negativePageIndicesAreDropped);
+    executeTestCase("removedPageIsLeftOut", removedPageIsLeftOut);
     return testResult();
 }
 

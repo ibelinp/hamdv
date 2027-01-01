@@ -250,16 +250,16 @@ Sound card levels are generally adjusted in the computer's Control
 Panel or Settings, or in some cases via controls on your rig interface
 hardware or menus on your radio. In-app adjustments can also be done
 using the **TX Attenuation** control on the right-hand side of the main
-window. The `<<` and `>>` buttons adjust by 1.0 dB and the `<` and `>`
-buttons adjust by 0.2 dB; the mouse scroll wheel can also be used to 
+window. Drag its slider, or use the `−` and `+` buttons at its ends to
+adjust by exactly 0.2 dB; the mouse scroll wheel can also be used to
 generate 0.2dB steps whilst hovering anywhere over the TX Attenuation
 control area. Values below 0 dB attenuate the transmit signal.
 
 When FreeDV is running, you can observe the sound card signals in the
-main window tabs (From Radio, From Mic, To Mod, To Speaker).
+main window tabs (From Radio, From Mic, From Decoder).
 
 1. On receive, FreeDV is not very sensitive to the **From Radio**
-level, adjust so that the Level meter is around 75% scale and not clipping.  FreeDV uses phase
+level, adjust so that the level meter (titled "From radio" on receive) is around 75% scale and not clipping.  FreeDV uses phase
 shift keying (PSK) so is not sensitive to amplitude.
 
 1. The transmit level from your computer to your radio is important.
@@ -293,7 +293,7 @@ a poor SNR at the receiver.  This is a very common problem.
 1. RADE can drive your transmitter at an average power of 45 to 55% of its peak power rating.  For example 45W RMS for a 100W PEP radio. Make sure your transmitter can handle continuous power output at these levels, and reduce the power if necessary. More information can be found in the "Operator Tips" section of the [RADE introduction document](https://github.com/drowe67/radae/blob/main/doc/rade_intro_waveform.pdf).
 
 1. Adjust the microphone audio using your operating system's volume settings so the peaks are not clipping, 
-and the average is about 75% of max scale on the Level meter. If additional adjustments are needed, the "Mic Level"
+and the average is about 75% of max scale on the level meter (titled "Mic" while transmitting). If additional adjustments are needed, the "Mic Level"
 slider on the right hand side of the main window will allow you to adjust audio levels +/- 20 dB. The "From Mic" tab 
 will show audio after Mic Level adjustments, but before AGC (if enabled). If additional adjustments are performed,
 the peaks in this plot should not exceed approximately +/- 0.5.  
@@ -318,7 +318,7 @@ demodulator.
 
 ## USB or LSB?
 
-FreeDV has standardized on upper sideband for RADE, regardless of the location in the band. As an aid to this, FreeDV will show the current mode on the bottom of the window upon pressing the Start button if Hamlib is enabled and your radio supports retrieving frequency and mode information over CAT. If your radio is using an unexpected mode, it will display that mode on the bottom of the window next to the Clear button in red letters. When a session is not active, Hamlib isn't enabled, or if your radio doesn't support retrieving frequency and mode over CAT, it will remain grayed out with "unk" displaying instead of the mode (for "unknown").
+FreeDV has standardized on upper sideband for RADE, regardless of the location in the band. As an aid to this, FreeDV will show the current mode on the bottom of the window upon pressing the Start button if Hamlib is enabled and your radio supports retrieving frequency and mode information over CAT. If your radio is using an unexpected mode, it will display that mode on the bottom of the window next to the Clear button in red letters. When a session is not active, Hamlib isn't enabled, or if your radio doesn't support retrieving frequency and mode over CAT, it will remain grayed out with "--" displaying instead of the mode.
 
 Note that if in Analog mode, FreeDV will use the appropriate sideband for the band.  To ensure that the same portion of spectrum is used by both digital and analog modes FreeDV will adjust the radio frequency by +3kHz on the legacy LSB bands. i.e. 40, 80 and 160 meters. (For example, 7177 kHz becomes 7180 kHz when the Analog button is pushed.)
 
@@ -646,6 +646,12 @@ Control | Description
  ------------------------------ | ----------------------------------------------------------------------------- |
 Clipping | Increases the average power. Ensure your transmitter can handle high RMS powers before using!
 TX Band Pass Filter | Reduces TX spectrum bandwidth
+
+### Display Options
+
+Control | Description
+ ------------------------------ | ----------------------------------------------------------------------------- |
+Slow SNR | Smooths the SNR shown in the main window, which then follows changes more slowly
 
 # Helping Improve FreeDV
 
@@ -976,6 +982,16 @@ FEC | Forward Error Correction - extra bits to we send to protect the speech cod
 LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
+
+## HamDV V3.1.10 (not released yet)
+
+1. Enhancements:
+    * TX Attenuation is a slider, with − and + for exact 0.2 dB steps.
+    * The level meter says what it shows: "From radio" on receive, "Mic" on transmit.
+    * The chart beside the waterfall is labeled "SNR". The SNR tab, which showed the same, is gone.
+    * "Slow", for the SNR, is now "Slow SNR" in Settings (Display).
+    * "QRZ" in the Hearing box opens the qrz.com page of the station shown there, with reporting on.
+    * "--" instead of "unk" where nothing is known yet.
 
 ## HamDV V3.1.9 December 2026
 

@@ -720,6 +720,12 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
 
     stationSizer->Add(m_txtCtrlCallSign, 1, centred | sides, gap);
     stationSizer->Add(m_cboLastReportedCallsigns, 1, centred | sides, gap);
+    // (Always there, for nothing to move when a station's heard.)
+    m_btnQrz = new FlatButton(stationBox, wxT("QRZ"), wxBU_EXACTFIT);
+    m_btnQrz->SetToolTip(_("Opens the page of the station shown here on qrz.com, in your web browser."));
+    m_btnQrz->SetName("main.btnQrz");
+    m_btnQrz->Disable();
+    stationSizer->Add(m_btnQrz, 0, centred | static_cast<int>(wxRIGHT), gap);
     stationSizer->Add(m_BtnCallSignReset, 0, centred | static_cast<int>(wxRIGHT), 2 * gap);
 
     wxBoxSizer* syncSizer = new wxBoxSizer(wxVERTICAL);
@@ -733,12 +739,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     syncSizer->Add(m_textCurrentDecodeMode, 0);
     stationSizer->Add(syncSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
 
-    // S/N ratio: how good it is, how it's smoothed, and the number. (Its
-    // meter's beside the spectrum.)
-    m_ckboxSNR = new wxCheckBox(stationBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    m_ckboxSNR->SetToolTip(_("Smooth but slow SNR estimation"));
-    DarkTheme::apply(m_ckboxSNR, DarkTheme::card(), DarkTheme::text());
-
+    // S/N ratio: how good it is, and the number. (Its meter's beside the
+    // spectrum, and how it's smoothed is in Settings.)
     wxBoxSizer* snrWordSizer = new wxBoxSizer(wxVERTICAL);
     snrWordSizer->Add(new wxStaticText(stationBox, wxID_ANY, _("SNR")), 0);
     m_textSNRWord = new wxStaticText(stationBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
@@ -751,7 +753,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_textSNRWord->SetMinSize(wxSize(wordWidth + gap / 2, -1));
     snrWordSizer->Add(m_textSNRWord, 0);
     stationSizer->Add(snrWordSizer, 0, centred | static_cast<int>(wxRIGHT), gap);
-    m_ckboxSNR->Hide(); // TRIAL: belongs in Settings
     m_textSNR = new wxStaticText(stationBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize,
                                  static_cast<int>(wxALIGN_CENTRE_HORIZONTAL) | static_cast<int>(wxST_NO_AUTORESIZE));
     m_textSNR->SetFont(normalFont.Bold().Scaled(LARGE_FONT_SCALE));
@@ -846,6 +847,12 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_sliderTxLevel->SetMinSize(FromDIP(wxSize(90, -1)));
     m_sliderTxLevel->SetToolTip(_("How strong the transmitted signal is. The mouse wheel adjusts it by 0.2 dB. Right click for more options"));
     m_sliderTxLevel->SetName("main.sliderTxLevel");
+#if wxUSE_ACCESSIBILITY
+    // (Read out in dB, like the speaker's.)
+    m_sliderTxLevel->SetAccessible(new LabelOverrideAccessible([&]() {
+        return m_txtTxLevelNum->GetLabel();
+    }));
+#endif // wxUSE_ACCESSIBILITY
     DarkTheme::apply(m_sliderTxLevel, DarkTheme::card(), DarkTheme::text());
 
     // Exact steps at both ends of the slider.
@@ -1056,7 +1063,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_textSNR->SetName("main.textSNR");
     m_textSNRWord->SetName("main.textSNRWord");
     m_levelBox->SetName("main.boxLevel");
-    m_ckboxSNR->SetName("main.ckboxSNR");
     m_gaugeLevel->SetName("main.gaugeLevel");
     m_textSync->SetName("main.textSync");
     m_textCurrentDecodeMode->SetName("main.textCurrentDecodeMode");
@@ -1139,7 +1145,6 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     this->Connect(m_menuItemHelpGetAssistance->GetId(), wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnHelp));
     
     
-    m_ckboxSNR->Connect(wxEVT_COMMAND_CHECKBOX_CLICKED, wxCommandEventHandler(TopFrame::OnCheckSNRClick), NULL, this);
 
     m_audioRecord->Connect(wxEVT_COMMAND_TOGGLEBUTTON_CLICKED, wxCommandEventHandler(TopFrame::OnTogBtnRecord), NULL, this);
 

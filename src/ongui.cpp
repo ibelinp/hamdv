@@ -241,6 +241,7 @@ void MainFrame::OnToolsOptions(wxCommandEvent& event)
         m_freqBox->Show(isFrequencyControlEnabled_());
         
         showSpectrumAveraging_(wxGetApp().appConfiguration.currentSpectrumAveraging);
+        setsnrBeta(wxGetApp().appConfiguration.snrSlow);
         m_cboSpectrumColors->SetSelection(validWaterfallScheme(wxGetApp().appConfiguration.waterfallColor));
 
         // Show/hide stats box
@@ -969,10 +970,8 @@ void MainFrame::applyTxLevel()
     }
 }
 
-void MainFrame::OnTxLevelDecrBig( wxCommandEvent& ) { if (m_btnTogTune->GetValue()) g_tuneLevel -= TX_ATTENUATION_LARGE_STEP; else g_txLevel -= TX_ATTENUATION_LARGE_STEP; applyTxLevel(); }
 void MainFrame::OnTxLevelDecr( wxCommandEvent& )    { if (m_btnTogTune->GetValue()) g_tuneLevel -= TX_ATTENUATION_SMALL_STEP;  else g_txLevel -= TX_ATTENUATION_SMALL_STEP;  applyTxLevel(); }
 void MainFrame::OnTxLevelIncr( wxCommandEvent& )    { if (m_btnTogTune->GetValue()) g_tuneLevel += TX_ATTENUATION_SMALL_STEP;  else g_txLevel += TX_ATTENUATION_SMALL_STEP;  applyTxLevel(); }
-void MainFrame::OnTxLevelIncrBig( wxCommandEvent& ) { if (m_btnTogTune->GetValue()) g_tuneLevel += TX_ATTENUATION_LARGE_STEP; else g_txLevel += TX_ATTENUATION_LARGE_STEP; applyTxLevel(); }
 
 void MainFrame::OnTxLevelMouseWheel( wxMouseEvent& event )
 {
@@ -1119,15 +1118,6 @@ void MainFrame::setsnrBeta(bool snrSlow)
     {
         m_snrBeta = 0.0; // no smoothing of SNR estimate from demodulator
     }
-}
-
-//-------------------------------------------------------------------------
-// OnCheckSQClick()
-//-------------------------------------------------------------------------
-void MainFrame::OnCheckSNRClick(wxCommandEvent&)
-{
-    wxGetApp().appConfiguration.snrSlow = m_ckboxSNR->GetValue();
-    setsnrBeta(wxGetApp().appConfiguration.snrSlow);
 }
 
 static bool PttKeyDown_ = false;

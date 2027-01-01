@@ -42,7 +42,10 @@ SPEAKER = device("FreeDVGuiTest_Computer_To_Speaker")
 RADIO_TX_MONITOR = VirtualAudioDevices.input_name(RADIO_TX)
 SPEAKER_MONITOR = VirtualAudioDevices.input_name(SPEAKER)
 
-TABS = ["Waterfall", "Spectrum", "From Radio", "From Mic", "From Decoder", "SNR", "AGC dB"]
+TABS = ["Waterfall", "Spectrum", "From Radio", "From Mic", "From Decoder", "AGC dB"]
+
+# TX attenuation (Tune's while tuning), in tenths of a dB.
+TX_SLIDER = "main.sliderTxLevel"
 
 # File > Exit: on macOS, Quit FreeDV, in the menu named after it.
 EXIT_MENU_ITEM = "FreeDV/Quit FreeDV" if sys.platform == "darwin" else "File/Exit"
@@ -107,6 +110,12 @@ def settings(**extra):
     for name, value in extra.items():
         result["/" + name.replace("__", "/")] = value
     return result
+
+
+def change_tx_level(app, db):
+    """Moves the slider for TX (or, while tuning, Tune's) attenuation by so
+    many dB."""
+    app.set_value(TX_SLIDER, app.get(TX_SLIDER)["value"] + 10 * db)
 
 
 def start_modem(app):
@@ -206,6 +215,7 @@ def test_transmit():
             for control in ["main.btnOnOff", "main.btnTune", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], False, control + " enabled while transmitting")
             check_equal(app.get("main.notebook")["value"], TABS.index("From Mic"), "Tab displayed while transmitting")
+            check(label(app, "main.boxLevel").startswith("Mic"), "Meter's title while transmitting")
 
             app.click("main.btnPTT")
             wait_for_transmit(app, False)
@@ -214,6 +224,7 @@ def test_transmit():
             for control in ["main.btnOnOff", "main.btnTune", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], True, control + " enabled after transmitting")
             check_equal(app.get("main.notebook")["value"], TABS.index("Waterfall"), "Tab displayed after transmitting")
+            check(label(app, "main.boxLevel").startswith("From radio"), "Meter's title after transmitting")
             check_silent(RADIO_TX_MONITOR, "Something is still being sent to the radio")
 
             # The PTT button's menu.
@@ -425,16 +436,19 @@ def test_tx_level():
             check_equal(label(app, "main.boxTxLevel"), "TX Attenuation", "Level box's title")
             check_equal(tx_level(app), "0.0dB", "TX attenuation")
 
-            # Small and large steps down and up, stopping at either end.
-            for button, expected in [("Incr", "0.0dB"), ("Decr", "-0.2dB"), ("DecrBig", "-1.2dB"),
-                                     ("Incr", "-1.0dB"), ("IncrBig", "0.0dB"), ("IncrBig", "0.0dB")]:
+            # Exact steps down and up, with the slider following, stopping at
+            # either end.
+            for button, expected, value in [("Incr", "0.0dB", 0), ("Decr", "-0.2dB", -2), ("Decr", "-0.4dB", -4),
+                                            ("Incr", "-0.2dB", -2), ("Incr", "0.0dB", 0), ("Incr", "0.0dB", 0)]:
                 app.click("main.btnTxLevel" + button)
                 check_equal(tx_level(app), expected, "TX attenuation after %s" % button)
-            for _ in range(31):
-                app.click("main.btnTxLevelDecrBig")
-            check_equal(tx_level(app), "-30.0dB", "TX attenuation at its lowest")
-            for _ in range(24):
-                app.click("main.btnTxLevelIncrBig")
+                check_equal(app.get(TX_SLIDER)["value"], value, "TX attenuation's slider after %s" % button)
+            app.set_value(TX_SLIDER, -299)
+            check_equal(tx_level(app), "-29.9dB", "TX attenuation near its lowest")
+            for _ in range(2):
+                app.click("main.btnTxLevelDecr")
+                check_equal(tx_level(app), "-30.0dB", "TX attenuation at its lowest")
+            app.set_value(TX_SLIDER, -60)
             check_equal(tx_level(app), "-6.0dB", "TX attenuation")
 
             # Tune sends a tone to the radio at a level of its own.
@@ -442,13 +456,14 @@ def test_tx_level():
             app.click("main.btnTune")
             check_equal(label(app, "main.boxTxLevel"), "Tune Attenuation", "Level box's title while tuning")
             check_equal(tx_level(app), "0.0dB", "Tune attenuation")
+            check_equal(app.get(TX_SLIDER)["value"], 0, "Slider while tuning")
             for control in ["main.btnPTT", "main.btnVoiceKeyer", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], False, control + " enabled while tuning")
             full_level = level(RADIO_TX_MONITOR)
             check(full_level > AUDIBLE, "No tone is being sent to the radio (level %d)" % full_level)
 
-            app.click("main.btnTxLevelDecrBig")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
+            change_tx_level(app, -1)
             check_equal(tx_level(app), "-2.0dB", "Tune attenuation")
 
             # Its menu can take it straight to the bottom.
@@ -465,6 +480,7 @@ def test_tx_level():
             app.click("main.btnTune")
             check_equal(label(app, "main.boxTxLevel"), "TX Attenuation", "Level box's title")
             check_equal(tx_level(app), "-6.0dB", "TX attenuation after tuning")
+            check_equal(app.get(TX_SLIDER)["value"], -60, "Slider after tuning")
             for control in ["main.btnPTT", "main.btnVoiceKeyer", "main.cboReportFrequency"]:
                 check_equal(app.get(control)["enabled"], True, control + " enabled after tuning")
             time.sleep(1)  # for the last of the tone to be sent
@@ -476,7 +492,7 @@ def test_tx_level():
             check_equal([(item["label"], item["enabled"]) for item in items],
                         [("Enable auto-save of TX atten for 20m", True), ("Restore TX atten level for 20m", False)],
                         "TX attenuation's menu")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
             check_equal(tx_level(app), "-7.0dB", "TX attenuation")
             items = app.context_menu("main.textTxLevel", choose="Restore TX atten level for 20m")
             check_equal([(item["label"], item["enabled"]) for item in items],
@@ -511,7 +527,7 @@ def test_receive():
             check(re.match(r"^\d\d:\d\d UTC$", label(app, "main.textClock")), "Clock shows " + label(app, "main.textClock"))
             check(re.match(r"^\d\d:\d\d local$", label(app, "main.textLocalClock")),
                   "Local clock shows " + label(app, "main.textLocalClock"))
-            check_equal(label(app, "main.textCurrentDecodeMode"), "Mode: unk", "Mode before starting")
+            check_equal(label(app, "main.textCurrentDecodeMode"), "Mode: --", "Mode before starting")
             check_equal(app.get("main.cboLastReportedCallsigns")["value"], "", "Last callsign received")
 
             start_modem(app)
@@ -535,7 +551,6 @@ def test_receive():
             check_equal(app.state()["sync"], 1, "Sync a few seconds on")
 
             # Controls that go with receiving.
-            app.set_value("main.ckboxSNR", True)
             app.click("main.btnCenterRx")
             app.click("main.btnBerReset")
 
@@ -560,7 +575,6 @@ def test_receive():
 
             stop_modem(app)
             quit_and_check_log(app)
-            check_equal(freedvtest.read_config(app.config_path).get("/Audio/snrSlow"), "1", "Saved slow SNR setting")
 
 
 def write_signal(path, folder, overs=2):
@@ -1803,13 +1817,13 @@ def test_mouse_controls():
 
                 # The wheel over anything to do with TX attenuation is a small
                 # step up or down.
-                app.click("main.btnTxLevelDecrBig")
+                change_tx_level(app, -1)
                 start = tx_level(app)
                 app.click("main.btnTxLevelDecr")
                 one_down = tx_level(app)
                 app.click("main.btnTxLevelIncr")
                 check_equal(tx_level(app), start, "TX attenuation")
-                for control in ["main.textTxLevel", "main.btnTxLevelDecr", "main.btnTxLevelIncrBig", "main.btnTune",
+                for control in ["main.textTxLevel", "main.btnTxLevelDecr", "main.btnTxLevelIncr", TX_SLIDER, "main.btnTune",
                                 "main.boxTxLevel"]:
                     app.mouse(control, "wheel", rotation=-1)
                     check_equal(tx_level(app), one_down, "TX attenuation after wheeling down over " + control)
@@ -1828,11 +1842,10 @@ def test_mouse_controls():
                 check(tx_level(app) != "0.0dB", "Decrementing while tuning didn't change Tune's attenuation")
                 app.click("main.btnTxLevelIncr")
                 check_equal(tx_level(app), "0.0dB", "Tune attenuation after incrementing while tuning")
-                app.click("main.btnTxLevelIncrBig")
-                check_equal(tx_level(app), "0.0dB", "Tune attenuation after a big increment at the top")
-                app.click("main.btnTxLevelDecrBig")
-                check(tx_level(app) != "0.0dB", "Big decrement while tuning didn't change Tune's attenuation")
-                app.click("main.btnTxLevelIncrBig")
+                # So does the slider.
+                app.set_value(TX_SLIDER, -50)
+                check_equal(tx_level(app), "-5.0dB", "Tune attenuation after moving the slider")
+                app.set_value(TX_SLIDER, 0)
                 check_equal(tx_level(app), "0.0dB", "Tune attenuation back to the top")
                 app.click("main.btnTune")
                 check_equal(tx_level(app), start, "TX attenuation after tuning")
@@ -1959,7 +1972,7 @@ def test_tune_level_per_band():
             start_modem(app)
             app.click("main.btnTune")
             check_equal(tx_level(app), "0.0dB", "Tune attenuation")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
             check_equal(tx_level(app), "-1.0dB", "Tune attenuation")
 
             enable, disable, restore = ("Enable auto-save of tune atten for 20m", "Disable auto-save of tune atten for 20m",
@@ -1969,8 +1982,8 @@ def test_tune_level_per_band():
                         "Tune button's menu")
 
             # Having wandered off, there's a way back to what it was.
-            app.click("main.btnTxLevelDecrBig")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
+            change_tx_level(app, -1)
             check_equal(tx_level(app), "-3.0dB", "Tune attenuation")
             items = app.context_menu("main.btnTune", choose=restore)
             check_equal([(item["label"], item["enabled"]) for item in items][1:], [(disable, True), (restore, True)],
@@ -2048,10 +2061,10 @@ def test_band_names():
 
             # Each band's is kept apart from the others'.
             app.set_value("main.cboReportFrequency", "7.1770")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
             app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 40m")
             app.set_value("main.cboReportFrequency", "14.2360")
-            app.click("main.btnTxLevelDecrBig")
+            change_tx_level(app, -1)
             app.context_menu("main.textTxLevel", choose="Enable auto-save of TX atten for 20m")
             check_equal(label(app, "main.textTxLevel"), "-2.0dB", "TX attenuation on 20m")
             app.set_value("main.cboReportFrequency", "7.1770")
@@ -2739,15 +2752,26 @@ def test_tab_layout():
 
         # Along with the layout comes the tab that was being looked at before
         # the last transmission.
-        saved["/MainFrame/rxNbookCtrl"] = TABS.index("SNR")
+        saved["/MainFrame/rxNbookCtrl"] = TABS.index("From Decoder")
         freedvtest.write_config(config, saved)
         with freedvtest.start(config=config) as again:
             again.wait_for_window("main")
             check_equal(sorted(again.get("main.notebook")["pages"]), sorted(TABS), "Tabs the second time")
-            check_equal(again.get("main.notebook")["value"], TABS.index("SNR"), "Tab displayed the second time")
+            check_equal(again.get("main.notebook")["value"], TABS.index("From Decoder"), "Tab displayed the second time")
             check_equal(again.message_boxes(), [], "Messages displayed")
             check_equal(again.quit(), 0, "FreeDV's exit code the second time")
         check(freedvtest.read_config(config).get("/MainFrame/TabLayout"), "No tab layout was saved the second time")
+
+        # One from 3.1.9, which had an SNR tab, here with the last tab by
+        # itself and chosen (not understood by older wxWidgets).
+        saved["/MainFrame/TabLayout"] = "5:0:0:0:100000:0:0:0,1,2,3,4,5:;2:1:0:0:100000:400:6:6:"
+        saved["/MainFrame/rxNbookCtrl"] = 6
+        freedvtest.write_config(config, saved)
+        with freedvtest.start(config=config) as again:
+            again.wait_for_window("main")
+            check_equal(sorted(again.get("main.notebook")["pages"]), sorted(TABS), "Tabs with 3.1.9's layout")
+            check_equal(again.message_boxes(), [], "Messages displayed")
+            check_equal(again.quit(), 0, "FreeDV's exit code with 3.1.9's layout")
 
     # Without them, it isn't.
     with freedvtest.start(settings=settings()) as app:
@@ -2835,6 +2859,15 @@ def test_heard_list():
             app.wait_for_window("main")
             check_equal(heard(app), [(callsign, "%.4f" % (frequency / 1e6)) for callsign, frequency in expected],
                         "Stations heard")
+
+            # The one shown can be looked up, once there is one.
+            check_equal(app.get("main.btnQrz")["enabled"], False, "QRZ with no station shown")
+            app.set_value("main.cboLastReportedCallsigns", callsigns[-3])
+            app.wait_until(lambda: app.get("main.btnQrz")["enabled"], timeout=5, description="QRZ to be available")
+            app.click("main.btnQrz")
+            check_equal(app.browser_urls(clear=True), ["https://www.qrz.com/db/" + callsigns[-3]], "Web pages opened")
+            app.click("main.btnCallSignReset")
+            app.wait_until(lambda: not app.get("main.btnQrz")["enabled"], timeout=5, description="QRZ to be unavailable")
             check_equal(app.quit(), 0, "FreeDV's exit code")
 
         # In kHz, for those who have frequencies that way.

@@ -1545,6 +1545,8 @@ def test_display():
         check(len(averaging["items"]) > 1, "There's only one choice of spectrum averaging")
         app.set_value(name("cbxNumSpectrumAveraging"), index=len(averaging["items"]) - 1)
         chosen_averaging = value(app, "cbxNumSpectrumAveraging")
+        check_values(app, {"ckboxSlowSNR": False})
+        set_value(app, "ckboxSlowSNR", True)
 
         # FreeDV Reporter's colors
         for control, (_, _, new_color) in colors.items():
@@ -1559,7 +1561,7 @@ def test_display():
 
         open_settings(app, "Display")
         check_values(app, {"cbxWaterfallColors": "Black & White", "waterfallContrast": 80,
-                           "cbxNumSpectrumAveraging": chosen_averaging})
+                           "cbxNumSpectrumAveraging": chosen_averaging, "ckboxSlowSNR": True})
         check_values(app, {control: new_color for control, (_, _, new_color) in colors.items()})
         press_cancel(app)
 

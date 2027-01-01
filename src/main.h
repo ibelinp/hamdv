@@ -125,7 +125,6 @@ enum {
         ID_TIMER_LEVEL_METER_TX,
         ID_TIMER_SPEECH_OUT,
         ID_TIMER_DEMOD_IN,
-        ID_TIMER_SNR,
         ID_TIMER_UPDATE_OTHER,
         ID_TIMER_PSKREPORTER,
         ID_TIMER_UPD_FREQ,
@@ -381,7 +380,6 @@ class MainFrame : public TopFrame
         PlotScalar*             m_panelSpeechIn;
         PlotScalar*             m_panelSpeechOut;
         PlotScalar*             m_panelDemodIn;
-        PlotScalar*             m_panelSNR;
         PlotScalar*             m_panelAgcGain; // evaluation aid, see AGC_GAIN_PLOT_* in defines.h
 
         // Set by startRxStream()/stopRxStream(), mostly on the thread that
@@ -420,7 +418,6 @@ class MainFrame : public TopFrame
         int                     plotSpeechInEmptyTicks_ = 0;
         int                     plotSpeechOutEmptyTicks_ = 0;
         int                     plotDemodInEmptyTicks_ = 0;
-        wxTimer                 m_plotSNRTimer;
 
         // Time-Out Timer (TOT): stops TX after configured period
         wxTimer                 m_totTimer;
@@ -522,7 +519,6 @@ class MainFrame : public TopFrame
         void OnHelpCheckUpdatesUI( wxUpdateUIEvent& event ) override;
         void OnHelpAbout( wxCommandEvent& event ) override;
         void OnHelpManual( wxCommandEvent& event ) override;
-        void OnCheckSNRClick( wxCommandEvent& event ) override;
 
         // Toggle Buttons
         void OnTogBtnSplitClick(wxCommandEvent& event);
@@ -574,10 +570,8 @@ class MainFrame : public TopFrame
         int VoiceKeyerStartTx(void);
         
         void applyTxLevel();
-        void OnTxLevelDecrBig( wxCommandEvent& event ) override;
         void OnTxLevelDecr( wxCommandEvent& event ) override;
         void OnTxLevelIncr( wxCommandEvent& event ) override;
-        void OnTxLevelIncrBig( wxCommandEvent& event ) override;
         void OnTxLevelMouseWheel( wxMouseEvent& event ) override;
         void OnTxLevelContextMenu( wxContextMenuEvent& event ) override;
         void OnTuneAttenContextMenu( wxContextMenuEvent& event ) override;

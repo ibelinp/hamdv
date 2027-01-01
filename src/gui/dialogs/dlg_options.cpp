@@ -897,6 +897,10 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     spectrumPanelControlSizer->Add(labelSamples, 0, static_cast<int>(wxALL) | wxALIGN_CENTER_VERTICAL, 5);
     
     sbSizer_PlotSettings->Add(spectrumPanelControlSizer, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
+
+    m_ckboxSlowSNR = new wxCheckBox(sb_PlotSettings, wxID_ANY, _("Slow SNR"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    m_ckboxSlowSNR->SetToolTip(_("Smooth but slow SNR estimation"));
+    sbSizer_PlotSettings->Add(m_ckboxSlowSNR, 0, static_cast<int>(wxALL) | wxALIGN_LEFT, 5);
     sizerDisplay->Add(sbSizer_PlotSettings, 0, static_cast<int>(wxALL) | static_cast<int>(wxEXPAND), 5);
 
     m_displayTab->SetSizer(sizerDisplay);
@@ -1402,6 +1406,7 @@ OptionsDlg::OptionsDlg(wxWindow* parent, wxWindowID id, const wxString& title, c
     m_freedvReporterMsgBackgroundColor->SetName("settings.freedvReporterMsgBackgroundColor");
     m_freedvReporterMsgForegroundColor->SetName("settings.freedvReporterMsgForegroundColor");
     m_cbxNumSpectrumAveraging->SetName("settings.cbxNumSpectrumAveraging");
+    m_ckboxSlowSNR->SetName("settings.ckboxSlowSNR");
     m_buttonChooseVoiceKeyerWaveFilePath->SetName("settings.buttonChooseVoiceKeyerWaveFilePath");
     m_txtCtrlVoiceKeyerWaveFilePath->SetName("settings.txtCtrlVoiceKeyerWaveFilePath");
     m_txtCtrlVoiceKeyerRxPause->SetName("settings.txtCtrlVoiceKeyerRxPause");
@@ -1773,6 +1778,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         
         /* Plot settings */
         m_cbxNumSpectrumAveraging->SetSelection(editedConfig_.currentSpectrumAveraging);
+        m_ckboxSlowSNR->SetValue(editedConfig_.snrSlow);
          
         /* Voice Keyer */
 
@@ -1976,6 +1982,7 @@ void OptionsDlg::ExchangeData(int inout, bool storePersistent)
         
         /* Plot settings */
         editedConfig_.currentSpectrumAveraging = m_cbxNumSpectrumAveraging->GetSelection();
+        editedConfig_.snrSlow = m_ckboxSlowSNR->GetValue();
         
         /* Voice Keyer */
 

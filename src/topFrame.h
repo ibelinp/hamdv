@@ -107,11 +107,11 @@ class TopFrame : public wxFrame
         wxMenu* help;
         wxStaticText* m_textSNR;
         wxStaticText* m_textSNRWord;
-        wxCheckBox* m_ckboxSNR;
         LevelMeterLed* m_gaugeLevel;
         CardBox* m_levelBox;
 
         wxButton*     m_BtnCallSignReset;
+        wxButton*     m_btnQrz;
         wxTextCtrl*   m_txtCtrlCallSign;
         
         wxComboCtrl*   m_cboLastReportedCallsigns;
@@ -213,7 +213,6 @@ class TopFrame : public wxFrame
         virtual void OnHelpCheckUpdatesUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnHelpAbout( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnHelpManual( wxCommandEvent& event ) { event.Skip(); }
-        virtual void OnCheckSNRClick( wxCommandEvent& event ) { event.Skip(); }
 
         virtual void OnChooseMode( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnChooseModeUI( wxUpdateUIEvent& event ) { event.Skip(); }
@@ -242,10 +241,8 @@ class TopFrame : public wxFrame
         
         virtual void OnChangeTxMode( wxCommandEvent& event ) { event.Skip(); }
         
-        virtual void OnTxLevelDecrBig( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnTxLevelDecr( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnTxLevelIncr( wxCommandEvent& event ) { event.Skip(); }
-        virtual void OnTxLevelIncrBig( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnTxLevelMouseWheel( wxMouseEvent& event ) { event.Skip(); }
         virtual void OnTxLevelContextMenu( wxContextMenuEvent& event ) { event.Skip(); }
         virtual void OnTuneAttenContextMenu( wxContextMenuEvent& event ) { event.Skip(); }

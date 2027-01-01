@@ -1178,7 +1178,7 @@ def test_row_actions():
             # Once FreeDV has the radio, that is: on connecting to it, FreeDV
             # tunes it to the frequency chosen in the main window, which would
             # undo a double-click from before then.
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
@@ -1203,7 +1203,7 @@ def test_row_actions():
             wait_for_callsigns(app, ["K1ABC", "VK5DGR"])
             start_modem(app)
             app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
@@ -1220,7 +1220,7 @@ def test_row_actions():
             wait_for_callsigns(app, ["K1ABC", "VK5DGR"])
             start_modem(app)
             app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                            description="FreeDV to connect to the radio")
             # Neither mode nor frequency changes are allowed, so the rig is
             # never tuned from its own default. Take that in before and after
@@ -1491,7 +1491,7 @@ def test_qsy_with_radio():
                 open_reporter(app)
                 start_modem(app)
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                                description="FreeDV to connect to the radio")
 
                 def frequency():
@@ -3178,7 +3178,7 @@ def test_sideband():
 
                 # FreeDV's own: digital modes put the radio on USB.
                 start_modem(app)
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                                description="FreeDV to connect to the radio")
                 viewer.wait_for_event("freq_change", CALLSIGN_OF_FREEDV,
                                       where=lambda data: data.get("sideband") == "USB", timeout=20)
@@ -3233,7 +3233,7 @@ def test_sideband_follow():
             with audio_devices(), freedvtest.start(settings=radio_settings(server, radio)) as app:
                 open_reporter(app)
                 start_modem(app)
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                                description="FreeDV to connect to the radio")
                 # (Listed by frequency.)
                 wait_for_callsigns(app, ["VK5DGR", "K1ABC", "W6XYZ", CALLSIGN_OF_FREEDV])
@@ -3488,7 +3488,7 @@ def test_sideband_follow_analog():
             with audio_devices(), freedvtest.start(settings=settings) as app:
                 open_reporter(app)
                 start_modem(app)
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "--",
                                description="FreeDV to connect to the radio")
                 wait_for_callsigns(app, ["K1ABC", CALLSIGN_OF_FREEDV])
 

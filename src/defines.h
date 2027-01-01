@@ -73,13 +73,6 @@
 #define WAVEFORM_PLOT_TIME  5                              // length or entire waveform on screen
 #define WAVEFORM_PLOT_BUF   ((int)(DT*WAVEFORM_PLOT_FS))   // number of new samples we plot per DT
 
-// SNR plot constants
-#define NO_SNR_VAL (-15)
-#define MAX_SNR_VAL (35)
-#define SNR_PLOT_SECONDS (180)
-#define SNR_PLOT_SECOND_SEGMENTS (6)
-#define SNR_PLOT_DT (0.1)
-
 // "AGC dB" plot: the leveler's applied gain, updated during TX on the TX
 // level meter's 25ms tick. EVALUATION AID for the leveler/limiter work --
 // not intended to be needed in normal use now that the Level meter shows
@@ -149,7 +142,6 @@
 #define TX_ATTENUATION_MAX (0)
 #define TX_ATTENUATION_DEFAULT TX_ATTENUATION_MAX
 #define TX_ATTENUATION_SMALL_STEP (2) /* 0.2 dB */
-#define TX_ATTENUATION_LARGE_STEP (10) /* 1 dB */
 
 // SNR
 #define SNRSLOW_BETA        0.5                           // time constant for slow SNR for display
