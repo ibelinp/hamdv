@@ -1591,6 +1591,15 @@ void MainFrame::togglePTT(void) {
         m_btnTogPTT->SetValue(g_tx.load(std::memory_order_acquire));
         return;
     }
+
+    // (The keys and a PTT input port come straight here too.)
+    if (!g_tx.load(std::memory_order_acquire) && isFmTooLow_())
+    {
+        log_warn("Not transmitting: the frequency is too low for this mode");
+        m_btnTogPTT->SetValue(false);
+        m_btnTogPTT->SetBackgroundColour(wxNullColour);
+        return;
+    }
     txChangeoverOccurring_ = true;
 
     // If we're playing a RX file, we want to stop it before TX.
@@ -1995,6 +2004,11 @@ void MainFrame::OnTogBtnTune(wxCommandEvent&)
 {
     // Ensure background is correct for button.
     bool newTx = m_btnTogTune->GetValue();
+    if (newTx && isFmTooLow_())
+    {
+        m_btnTogTune->SetValue(false);
+        return;
+    }
     m_btnTogTune->SetBackgroundColour(newTx ? *wxRED : wxNullColour);
 
     // Update PTT state

@@ -61,6 +61,15 @@ inline HamlibRigController::Mode GetFmMode(bool useAnalogModes)
     return useAnalogModes ? HamlibRigController::FM : HamlibRigController::DIGFM;
 }
 
+// A voice mode that goes through an FM radio (see VoiceMode::isFm) is only
+// transmitted from here up. 0: where the radio is isn't known.
+constexpr uint64_t LOWEST_FM_TX_HZ = 25000000;
+
+inline bool IsTooLowForFm(uint64_t frequency)
+{
+    return frequency > 0 && frequency < LOWEST_FM_TX_HZ;
+}
+
 // Whether a mode is on the lower sideband.
 inline bool IsLowerSidebandMode(HamlibRigController::Mode mode)
 {

@@ -327,6 +327,48 @@ def test_ptt_hold():
             quit_and_check_log(app)
 
 
+def test_fm_limit():
+    """ESCHER isn't transmitted below 25 MHz, however it's tried."""
+    buttons = ["main.btnPTT", "main.btnPttHold", "main.btnTune", "main.btnVoiceKeyer"]
+
+    def enabled(app):
+        return [app.get(button)["enabled"] for button in buttons]
+
+    def tune(app, frequency, expected, what):
+        app.set_value("main.cboReportFrequency", frequency)
+        try:
+            app.wait_until(lambda: enabled(app) == [expected] * len(buttons), timeout=15)
+        except freedvtest.FreeDVError:
+            check_equal(enabled(app), [expected] * len(buttons), what)
+
+    with audio_devices():
+        with freedvtest.start(settings=settings(Modem__VoiceMode="ESCHER1", Reporting__Frequency=14236000)) as app:
+            app.wait_for_window("main")
+            start_modem(app)
+            tune(app, "14.2360", False, "Transmitting enabled on 20m")
+            app.activate("main")
+            app.key("main.notebook", "Space")
+            time.sleep(1)
+            check_equal(transmitting(app), False, "Transmitting on 20m with the PTT key")
+            check_equal(app.get("main.btnPTT")["value"], False, "PTT button pressed on 20m")
+
+            tune(app, "27.1850", True, "Transmitting enabled on 27 MHz")
+            tune(app, "24.9999", False, "Transmitting enabled just below 25 MHz")
+            tune(app, "25.0000", True, "Transmitting enabled on 25 MHz")
+            app.activate("main")
+            app.key("main.notebook", "Space")
+            wait_for_transmit(app)
+            app.key("main.notebook", "Space")
+            wait_for_transmit(app, False)
+
+            # The other modes are for there.
+            tune(app, "14.2360", False, "Transmitting enabled back on 20m")
+            app.click("main.btnMode0")
+            app.wait_until(lambda: enabled(app) == [True] * len(buttons), timeout=30,
+                           description="transmitting to be enabled in NORA V2 on 20m")
+            quit_and_check_log(app)
+
+
 def test_ptt_key():
     """Transmitting with a key on the keyboard."""
     with audio_devices():
@@ -3976,6 +4018,7 @@ def test_voice_keyer_recording_while_running():
 SCENARIOS = {
     "transmit": test_transmit,
     "ptt_hold": test_ptt_hold,
+    "fm_limit": test_fm_limit,
     "ptt_key": test_ptt_key,
     "ptt_key_elsewhere": test_ptt_key_elsewhere,
     "tx_level": test_tx_level,

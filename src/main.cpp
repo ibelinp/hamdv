@@ -48,6 +48,7 @@
 #include "git_version.h"
 #include "build_date.h"
 #include "main.h"
+#include "gui/util/FrequencyOps.h"
 #include "gui/controls/ColorsCombo.h"
 #include "gui/controls/DarkTheme.h"
 #include "gui/controls/ModeButtons.h"
@@ -3535,6 +3536,7 @@ void MainFrame::OnChooseModeUI(wxUpdateUIEvent& event)
 // after anything that could have changed it.
 void MainFrame::OnStateBarUI(wxUpdateUIEvent&)
 {
+    updateFmLimit_();
     bool isAnalog = g_analog.load(std::memory_order_relaxed) != 0;
 
     if (g_tx.load(std::memory_order_acquire))
@@ -4117,12 +4119,66 @@ void MainFrame::updateTransmitControls_()
     bool running = m_RxRunning.load(std::memory_order_acquire);
     // "Force RX Only reporting" only changes what FreeDV Reporter is told;
     // transmitting is still possible.
-    bool txEnabled = running && canTransmit();
+    bool isTooLow = isFmTooLow_();
+    bool txEnabled = running && canTransmit() && !isTooLow;
 
     m_togBtnAnalog->Enable(running);
     m_togBtnVoiceKeyer->Enable(txEnabled);
     m_btnTogPTT->Enable(txEnabled);
-    m_btnTogTune->Enable(running && g_nSoundCards.load(std::memory_order_acquire) > 1);
+    m_btnTogTune->Enable(running && !isTooLow && g_nSoundCards.load(std::memory_order_acquire) > 1);
+}
+
+bool MainFrame::isFmTooLow_()
+{
+    return g_analog.load(std::memory_order_relaxed) == 0 && freedvInterface.getMode().isFm &&
+        IsTooLowForFm(wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency);
+}
+
+void MainFrame::updateFmLimit_()
+{
+    bool isTooLow = isFmTooLow_();
+    if (isTooLow != isFmLimitShown_)
+    {
+        isFmLimitShown_ = isTooLow;
+        SetStatusText(isTooLow ? _("ESCHER doesn't transmit below 25 MHz") : wxString());
+        bool isIdle = m_RxRunning.load(std::memory_order_acquire) && !onOffInProgress_ && !applyingSettings_ &&
+            !isTransmitBusy_();
+        if (!isTooLow && isIdle) updateTransmitControls_();
+    }
+    if (!isTooLow) return;
+
+    bool isTuning = m_btnTogTune->GetValue();
+    if ((isTuning || g_tx.load(std::memory_order_acquire)) && !isStoppingForFmLimit_)
+    {
+        isStoppingForFmLimit_ = true;
+        CallAfter([this]() {
+            isStoppingForFmLimit_ = false;
+            if (!isFmTooLow_()) return;
+            if (m_btnTogTune->GetValue())
+            {
+                m_btnTogTune->SetValue(false);
+                wxCommandEvent event;
+                OnTogBtnTune(event);
+            }
+            else if (vk_state != VK_IDLE)
+            {
+                VoiceKeyerProcessEvent(VK_SPACE_BAR);
+            }
+            else if (g_tx.load(std::memory_order_acquire) && !endingTx.load(std::memory_order_acquire))
+            {
+                m_btnTogPTT->SetValue(false);
+                endingTx.store(true, std::memory_order_release);
+                togglePTT();
+            }
+        });
+    }
+    else if (!isTuning && !isTransmitBusy_())
+    {
+        // (However they came to be enabled.)
+        if (m_btnTogPTT->IsEnabled()) m_btnTogPTT->Enable(false);
+        if (m_btnTogTune->IsEnabled()) m_btnTogTune->Enable(false);
+        if (m_togBtnVoiceKeyer->IsEnabled() && vk_state == VK_IDLE) m_togBtnVoiceKeyer->Enable(false);
+    }
 }
 
 void MainFrame::applySettingsWhileRunning_(uint32_t effects)

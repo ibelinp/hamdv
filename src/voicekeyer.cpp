@@ -290,6 +290,15 @@ int MainFrame::VoiceKeyerStartTx(void)
 {
     int next_state;
 
+    // (Also when it's about to repeat, the radio having been tuned elsewhere.)
+    if (isFmTooLow_())
+    {
+        m_togBtnVoiceKeyer->SetBackgroundColour(wxNullColour);
+        m_togBtnVoiceKeyer->SetValue(false);
+        updateVoiceKeyerButtonLabel_();
+        return VK_IDLE;
+    }
+
     // start playing wave file or die trying
 
     SF_INFO sfInfo;
