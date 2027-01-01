@@ -4147,32 +4147,7 @@ void MainFrame::updateFmLimit_()
     }
     if (!isTooLow) return;
 
-    bool isTuning = m_btnTogTune->GetValue();
-    if ((isTuning || g_tx.load(std::memory_order_acquire)) && !isStoppingForFmLimit_)
-    {
-        isStoppingForFmLimit_ = true;
-        CallAfter([this]() {
-            isStoppingForFmLimit_ = false;
-            if (!isFmTooLow_()) return;
-            if (m_btnTogTune->GetValue())
-            {
-                m_btnTogTune->SetValue(false);
-                wxCommandEvent event;
-                OnTogBtnTune(event);
-            }
-            else if (vk_state != VK_IDLE)
-            {
-                VoiceKeyerProcessEvent(VK_SPACE_BAR);
-            }
-            else if (g_tx.load(std::memory_order_acquire) && !endingTx.load(std::memory_order_acquire))
-            {
-                m_btnTogPTT->SetValue(false);
-                endingTx.store(true, std::memory_order_release);
-                togglePTT();
-            }
-        });
-    }
-    else if (!isTuning && !isTransmitBusy_())
+    if (!isTransmitBusy_())
     {
         // (However they came to be enabled.)
         if (m_btnTogPTT->IsEnabled()) m_btnTogPTT->Enable(false);

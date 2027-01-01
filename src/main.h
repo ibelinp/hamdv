@@ -889,12 +889,11 @@ class MainFrame : public TopFrame
         void updateTransmitControls_();
 
         // ESCHER isn't transmitted on frequencies too low for it. Called all
-        // the time, updateFmLimit_() shows that, and stops transmitting if the
-        // radio is taken there.
+        // the time, updateFmLimit_() shows that. (The radio isn't asked where
+        // it is while transmitting, so that's never stopped by this.)
         bool isFmTooLow_();
         void updateFmLimit_();
         bool isFmLimitShown_ = false;
-        bool isStoppingForFmLimit_ = false;
 
         // Takes this station off the HamDV map if it's in analog.
         void reportAnalogToHamDV_();

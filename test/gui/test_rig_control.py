@@ -286,6 +286,18 @@ def test_fm_mode():
                 app.wait_until(lambda: app.get("main.textModeStatus")["label"] == displayed, timeout=15,
                                description="the radio's mode to be displayed")
 
+            # Taken too low for it while transmitting, which FreeDV only finds
+            # out afterwards: the radio isn't asked during its own PTT.
+            app.wait_until(lambda: app.get("main.btnPTT")["enabled"], timeout=20, description="PTT to be enabled")
+            app.click("main.btnPTT")
+            wait_for(radio.transmitting, "The radio isn't transmitting on 2m")
+            radio.set_frequency(14236000)
+            app.click("main.btnPTT")
+            wait_for(lambda: not radio.transmitting(), "The radio's still transmitting")
+            app.wait_until(lambda: not app.get("main.btnPTT")["enabled"], timeout=20, description="PTT to be disabled on 20m")
+            radio.set_frequency(145600000)
+            app.wait_until(lambda: app.get("main.btnPTT")["enabled"], timeout=20, description="PTT to be enabled on 2m")
+
             # Analog's the band's usual sideband, as from the others.
             app.wait_until(lambda: app.get("main.btnAnalog")["enabled"], timeout=20, description="analog to be enabled")
             app.click("main.btnAnalog")
