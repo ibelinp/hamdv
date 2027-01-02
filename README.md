@@ -18,7 +18,7 @@ and sound card handling, and adds more modes and a selector to switch between th
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV receiving NORA V1">
 
 > [!NOTE]
-> New in 3.4.0: MONDRIAN copes better with static crashes and takes out steady carriers, PACE V1 has fewer dropouts, and Start leaves your radio's frequency alone. Reports from the air are very welcome.
+> New in 3.4: MONDRIAN copes better with static crashes and takes out steady carriers, PACE V1 has fewer dropouts, and Start leaves your radio's frequency alone. Reports from the air are very welcome.
 > Please report what works and what doesn't under [Issues](https://github.com/ibelinp/hamdv/issues).
 
 ## Modes

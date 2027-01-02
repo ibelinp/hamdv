@@ -18,7 +18,7 @@ y el manejo de las tarjetas de sonido, y añade más modos y un selector para ca
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recibiendo NORA V1">
 
 > [!NOTE]
-> Novedad en 3.4.0: MONDRIAN aguanta mejor los chasquidos de estática y elimina las portadoras fijas, PACE V1 tiene menos cortes y al iniciar el módem tu radio se queda en su frecuencia. Los informes desde el aire son muy bienvenidos.
+> Novedad en 3.4: MONDRIAN aguanta mejor los chasquidos de estática y elimina las portadoras fijas, PACE V1 tiene menos cortes y al iniciar el módem tu radio se queda en su frecuencia. Los informes desde el aire son muy bienvenidos.
 > Cuéntanos qué funciona y qué no en [Issues](https://github.com/ibelinp/hamdv/issues). Puedes escribir en español.
 
 ## Modos

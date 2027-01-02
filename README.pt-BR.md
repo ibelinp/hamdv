@@ -18,7 +18,7 @@ e o uso das placas de som, e acrescenta mais modos e um seletor para alternar en
 <img src="contrib/hamdv-window.jpg" width="760" alt="HamDV recebendo NORA V1">
 
 > [!NOTE]
-> Novidade na 3.4.0: MONDRIAN lida melhor com os estalos de estática e remove portadoras fixas, PACE V1 tem menos cortes e, ao iniciar o modem, seu rádio fica na frequência em que está. Relatos de uso no ar são muito bem-vindos.
+> Novidade na 3.4: MONDRIAN lida melhor com os estalos de estática e remove portadoras fixas, PACE V1 tem menos cortes e, ao iniciar o modem, seu rádio fica na frequência em que está. Relatos de uso no ar são muito bem-vindos.
 > Conte o que funciona e o que não funciona em [Issues](https://github.com/ibelinp/hamdv/issues). Você pode escrever em português.
 
 ## Modos
