@@ -152,17 +152,6 @@ void ModeButtons::SetSelection(int index)
     }
 }
 
-void ModeButtons::SetHeard(std::vector<int> const& heard, const wxColour& colour)
-{
-    for (auto& button : buttons_)
-    {
-        bool isHeard = std::any_of(button.modes.begin(), button.modes.end(), [&](int mode) {
-            return std::find(heard.begin(), heard.end(), mode) != heard.end();
-        });
-        button.control->SetEdge(isHeard ? colour : wxNullColour);
-    }
-}
-
 void ModeButtons::onClick_(int index)
 {
     auto& modes = buttons_[index].modes;

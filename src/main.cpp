@@ -3705,8 +3705,6 @@ void MainFrame::showHeardMode_()
     m_stateBar->SetDetecting(isDetecting);
 
     StateBar::Heard shown;
-    std::vector<int> marked;
-    wxColour markColour;
     shown.isShown = isDetecting && m_RxRunning.load(std::memory_order_acquire) &&
         !g_tx.load(std::memory_order_acquire) && g_analog.load(std::memory_order_relaxed) == 0;
     if (shown.isShown)
@@ -3743,12 +3741,6 @@ void MainFrame::showHeardMode_()
                 if (heard.fadingHz > 0) shown.fading = fadingInWords(heard.fadingHz);
                 if (heard.fastestFadingHz > 0) shown.fastest = fadingInWords(heard.fastestFadingHz);
             }
-            for (unsigned int index = 0; !isInUse && mode != nullptr && index < m_choiceMode->GetCount(); index++)
-            {
-                auto button = (VoiceMode const*)m_choiceMode->GetClientData(index);
-                if (button == mode || (isRade && button->isRade())) marked.push_back((int)index);
-            }
-            markColour = shown.isNow ? shown.colour : DarkTheme::mutedText();
         }
 
         // Numbers that change all the time can't be read.
@@ -3768,7 +3760,6 @@ void MainFrame::showHeardMode_()
     }
     shownHeard_ = shown;
     m_stateBar->SetHeard(shown);
-    m_choiceMode->SetHeard(marked, markColour);
 }
 
 void MainFrame::startModem_()

@@ -44,10 +44,6 @@ public:
     int GetSelection() const { return selection_; }
     void SetSelection(int index);
 
-    // Gives the ones in heard (by index) an edge of this colour, and the
-    // others none.
-    void SetHeard(std::vector<int> const& heard, const wxColour& colour);
-
 private:
     struct Mode
     {

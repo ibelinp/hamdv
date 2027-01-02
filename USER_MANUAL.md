@@ -601,8 +601,8 @@ HF Fading channels, higher is more robust.
 ## Which Mode Is Heard
 
 While listening, HamDV shows which digital voice mode is on the air after "Detected:", even if it isn't the
-one in use. That mode's button gets a colored edge too (not on Linux). HamDV never changes the mode by itself: to
-receive the station, click the mode's button. When the station stops, the mode is dimmed for 30 seconds.
+one in use. HamDV never changes the mode or the mode buttons by itself: to receive the station, click the mode's
+button. When the station stops, the mode is dimmed for 30 seconds.
 
 * **Offset** is how far the station is above (+) or below (-) its place, in Hz. For RADE V2 it
   can be 62.5 Hz wrong until HamDV receives the station. In narrow windows, this and the next one are left out.
