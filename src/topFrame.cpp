@@ -651,15 +651,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_txtModeStatus->Enable(false); // enabled only if Hamlib is turned on
     m_txtModeStatus->SetMinSize(wxSize(m_txtModeStatus->GetTextExtent("USB-D").x + gap, -1));
 
-    // (Below it rather than in a column of its own, for the window to be as
-    // narrow as it could.)
-    m_btnFreqBack = new FlatButton(m_freqBox, _("Back"), wxBU_EXACTFIT);
-    m_btnFreqBack->SetName("main.btnFreqBack");
-    m_btnFreqBack->Disable();
-    wxBoxSizer* radioModeSizer = new wxBoxSizer(wxVERTICAL);
-    radioModeSizer->Add(m_txtModeStatus, 0, static_cast<int>(wxALIGN_CENTER_HORIZONTAL) | static_cast<int>(wxBOTTOM), gap / 2);
-    radioModeSizer->Add(m_btnFreqBack, 0, expanded);
-    reportFrequencySizer->Add(radioModeSizer, 0, centred | static_cast<int>(wxLEFT), gap);
+    reportFrequencySizer->Add(m_txtModeStatus, 0, centred | static_cast<int>(wxLEFT), gap);
     
     // A wxComboCtrl with our own list (rather than a native wxComboBox), so
     // that a frequency can be deleted from the open list: with Del on the

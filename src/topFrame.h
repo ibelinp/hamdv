@@ -291,7 +291,6 @@ class TopFrame : public wxFrame
         wxToggleButton* m_btnTogPTT;
         wxButton* m_btnPttHold;
         wxStaticText* m_textWorked;
-        wxButton* m_btnFreqBack;
         wxToggleButton* m_btnTogTune;
         wxAuiNotebook* m_auiNbookCtrl;
         wxComboCtrl*  m_cboReportFrequency;

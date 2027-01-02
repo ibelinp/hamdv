@@ -50,9 +50,6 @@ DefineFreeDVUnitTest(gui_util ActionQueueTest FreeDVBackend::fdv_util)
 # Header-only.
 DefineFreeDVUnitTest(gui_util MapStatusTest FreeDVBackend::fdv_util)
 
-# Header-only.
-DefineFreeDVUnitTest(gui_util FrequencyBackTest FreeDVBackend::fdv_util)
-
 DefineFreeDVUnitTest(gui_util CallsignTest fdv_gui_util ${FREEDV_LINK_LIBS})
 FreeDVUnitTestUsesWxWidgets(CallsignTest)
 

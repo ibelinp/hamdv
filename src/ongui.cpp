@@ -2543,22 +2543,6 @@ void MainFrame::tidyReportFrequencyBox_()
     if (text != tidied) setReportFrequencyBoxText_(tidied);
 }
 
-void MainFrame::updateFrequencyBack_()
-{
-    frequencyBack_.update(
-        wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency, std::chrono::steady_clock::now());
-
-    // (Not while transmitting, as with the box.)
-    uint64_t hz = frequencyBack_.target();
-    bool isUsable = hz != 0 && m_cboReportFrequency->IsEnabled();
-    if (m_btnFreqBack->IsEnabled() != isUsable) m_btnFreqBack->Enable(isUsable);
-
-    // TRANSLATORS: %s is a frequency.
-    wxString toolTip = hz != 0 ? wxString::Format(_("Back to %s"), wxGetApp().dialToRadioFrequency(hz)) :
-                                 _("Goes back to the frequency before this one.");
-    if (m_btnFreqBack->GetToolTipText() != toolTip) m_btnFreqBack->SetToolTip(toolTip);
-}
-
 // The frequency typed or shown in the box as the predefined list shows it
 // (rounded to 100 Hz, as it's used), or empty if it isn't a frequency.
 wxString MainFrame::reportFrequencyListString_(wxString const& text)

@@ -2542,38 +2542,6 @@ def test_frequency_units():
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def test_frequency_back():
-    """The Back button beside the frequency."""
-    def frequency(app):
-        return app.state()["config"]["reporting"]["reportingFrequency"]
-
-    def go_to(app, mhz):
-        app.set_value("main.cboReportFrequency", mhz)
-        app.key("main.cboReportFrequency", "Enter")
-
-    def wait_until_enabled(app):
-        app.wait_until(lambda: app.get("main.btnFreqBack")["enabled"], timeout=5, description="Back to be available")
-
-    with freedvtest.start(settings=settings(Reporting__Frequency=14236000)) as app:
-        app.wait_for_window("main")
-        check_equal(app.get("main.btnFreqBack")["enabled"], False, "Back with nowhere to go")
-        time.sleep(6)
-
-        # (Frequencies only passed on the way don't count.)
-        for mhz in ["21.3130", "10.1310", "7.1770"]:
-            go_to(app, mhz)
-        wait_until_enabled(app)
-        app.click("main.btnFreqBack")
-        check_equal(frequency(app), 14236000, "Frequency after going back")
-        check_equal(freedvtest.short_frequency(app.get("main.cboReportFrequency")["value"]), "14.2360", "Frequency displayed")
-
-        # And where that was.
-        wait_until_enabled(app)
-        app.click("main.btnFreqBack")
-        check_equal(frequency(app), 7177000, "Frequency after going back again")
-        quit_and_check_log(app)
-
-
 def test_frequency_as_on_radio():
     """The frequency's shown as radios do, to the Hz, and can be typed in that
     way or in MHz: once it's entered, or the box is left, it's tidied up."""
@@ -4366,7 +4334,6 @@ SCENARIOS = {
     "reporting_without_callsign": test_reporting_without_callsign,
     "band_names": test_band_names,
     "frequency_units": test_frequency_units,
-    "frequency_back": test_frequency_back,
     "frequency_as_on_radio": test_frequency_as_on_radio,
     "invalid_frequency": test_invalid_frequency,
     "config_migration_failure": test_config_migration_failure,

@@ -89,7 +89,6 @@
 #include "reporting/IReporter.h"
 #include "reporting/FreeDVReporter.h"
 #include "reporting/HamDVReporter.h"
-#include "gui/util/FrequencyBack.h"
 #include "gui/util/MapStatus.h"
 #include "logging/AdifRecord.h"
 #include "logging/WorkedLog.h"
@@ -781,9 +780,6 @@ class MainFrame : public TopFrame
         bool isPttHeld_ = false;
         bool isPttHeldByMouse_ = false; // (and not by a test)
         bool isPttHoldEnding_ = false;  // let go, and still to stop transmitting
-
-        FrequencyBack frequencyBack_;
-        void updateFrequencyBack_();
 
         // What the operator says on the HamDV map (see MapStatus).
         MapStatus mapStatus_;

@@ -1824,16 +1824,6 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, windowTitle_
     });
     pttHoldTimer_.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { onPttHoldTimer_(); });
 
-    m_btnFreqBack->Bind(wxEVT_BUTTON, [this](wxCommandEvent& event) {
-        updateFrequencyBack_();
-        uint64_t hz = frequencyBack_.goBack(std::chrono::steady_clock::now());
-        if (hz == 0) return;
-        setReportFrequencyBoxText_(wxGetApp().dialToRadioFrequency(hz));
-        // (The box doesn't pass it on while it's being typed in.)
-        OnChangeReportFrequency(event);
-    });
-    m_btnFreqBack->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent&) { updateFrequencyBack_(); });
-
     loadConfiguration_();
     
 #ifdef _USE_TIMER
