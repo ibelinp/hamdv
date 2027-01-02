@@ -995,6 +995,12 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
 
 # Release Notes
 
+## HamDV V3.4.1 January 2027
+
+1. Enhancements:
+    * Detect mode no longer puts a border on the mode buttons. "Detected:" still shows what it hears.
+    * The "Back" button beside the frequency is gone.
+
 ## HamDV V3.4.0 January 2027
 
 1. Enhancements:
