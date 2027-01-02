@@ -320,8 +320,8 @@ def test_fm_mode():
 
 
 def test_analog_sideband():
-    """Analog mode uses the sideband that's usual for the band, and stays on
-    the same audio when that means changing sideband."""
+    """Analog mode uses the sideband that's usual for the band, and the
+    radio stays on its frequency."""
     with Rigctld() as radio, audio_devices():
         radio.set_frequency(14236000)
         with freedvtest.start(settings=rig_settings(radio.address)) as app:
@@ -349,11 +349,10 @@ def test_analog_sideband():
             analog("USB", 14240000, "in analog mode on 20m")
             analog(digital, 14240000, "back in digital mode on 20m")
 
-            # 40m: lower sideband for analog, 3 kHz up so that the same
-            # stretch of the band is heard.
+            # 40m: lower sideband for analog, on the same frequency.
             tune("7.1770", 7177000)
-            analog("LSB", 7180000, "in analog mode on 40m")
-            wait_for_frequency(app, "7.1800", "Frequency displayed in analog mode on 40m")
+            analog("LSB", 7177000, "in analog mode on 40m")
+            wait_for_frequency(app, "7.1770", "Frequency displayed in analog mode on 40m")
             analog(digital, 7177000, "back in digital mode on 40m")
             wait_for_frequency(app, "7.1770", "Frequency displayed back in digital mode on 40m")
 

@@ -2160,28 +2160,15 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
         // Request mode change on the radio side
         auto currentMode = getCurrentMode_();
 
-        // The shift keeps the stretch of band the radio was hearing when the
-        // switch changes sideband: USB (and DIGU) hear above the dial, LSB
-        // (and DIGL) below.
-        constexpr int LSB_USB_FREQ_SHIFT_HZ = 3000;
-        bool wasLowerSideband = IsLowerSidebandMode(oldMode);
-        bool isLowerSideband = IsLowerSidebandMode(currentMode);
-        if (wasLowerSideband != isLowerSideband)
+        // The radio stays on its frequency, even where analog is on the other
+        // sideband.
+        if (!g_analog && IsLowerSidebandMode(oldMode) != IsLowerSidebandMode(currentMode))
         {
-            auto& reportingFrequency = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency;
-            reportingFrequency = isLowerSideband
-                ? reportingFrequency + LSB_USB_FREQ_SHIFT_HZ
-                : reportingFrequency - LSB_USB_FREQ_SHIFT_HZ;
-            rigController->setFrequency(reportingFrequency);
-
-            if (!g_analog)
+            // FreeDV's listed again after being hidden in analog, so tell
+            // the server where the radio actually is.
+            for (auto& obj : wxGetApp().m_reporters)
             {
-                // FreeDV's listed again after being hidden in analog, so tell
-                // the server where the radio actually is.
-                for (auto& obj : wxGetApp().m_reporters)
-                {
-                    obj->freqChange(reportingFrequency);
-                }
+                obj->freqChange(wxGetApp().appConfiguration.reportingConfiguration.reportingFrequency);
             }
         }
 

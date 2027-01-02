@@ -3416,7 +3416,7 @@ def test_sideband_analog():
     """Switching to analog, and back, on a band where that means changing
     sideband, with a radio FreeDV can retune: FreeDV isn't listed while it's in
     analog, and coming back tells the server the frequency the radio's actually
-    on once the 3 kHz shift is undone, rather than leaving it on where FreeDV
+    on, rather than leaving it on where FreeDV
     was before going in."""
     with ReporterServer() as server:
         viewer = server.viewer()
@@ -3435,13 +3435,12 @@ def test_sideband_analog():
                 viewer.wait_for_event("freq_change", CALLSIGN_OF_FREEDV,
                                       where=lambda data: data["freq"] == 7177000, timeout=20)
 
-                # 40m: analog is on the lower sideband, so the radio goes 3 kHz
-                # up to stay on the stretch of the band it was hearing. FreeDV
-                # isn't listed while in analog, so what it does there (including
+                # 40m: analog is on the lower sideband, and the radio stays on
+                # its frequency. FreeDV isn't listed while in analog, so what it does there (including
                 # a QSY) isn't reported.
                 app.click("main.btnAnalog")
-                app.wait_until(lambda: radio.mode() == "LSB" and radio.frequency() == 7180000, timeout=20,
-                               description="the radio to go to LSB on 7.1800")
+                app.wait_until(lambda: radio.mode() == "LSB" and radio.frequency() == 7177000, timeout=20,
+                               description="the radio to go to LSB on 7.1770")
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV not in viewer.callsigns(), timeout=20,
                                description="FreeDV to be hidden from the server")
 
@@ -3450,18 +3449,18 @@ def test_sideband_analog():
                 app.wait_until(lambda: radio.frequency() == 7160000, timeout=20,
                                description="the radio to follow to 7.1600")
 
-                # Back to digital: the shift's undone, and coming back on view
+                # Back to digital: coming back on view
                 # tells the server where the radio actually is rather than
                 # leaving it on where FreeDV was before going to analog.
                 app.click("main.btnAnalog")
-                app.wait_until(lambda: radio.mode() == digital and radio.frequency() == 7157000, timeout=20,
-                               description="the radio back on %s at 7.1570" % digital)
+                app.wait_until(lambda: radio.mode() == digital and radio.frequency() == 7160000, timeout=20,
+                               description="the radio back on %s at 7.1600" % digital)
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV in viewer.callsigns(), timeout=20,
                                description="FreeDV to be listed again")
                 viewer.wait_for_event("freq_change", CALLSIGN_OF_FREEDV,
-                                      where=lambda data: data["freq"] == 7157000, timeout=20)
+                                      where=lambda data: data["freq"] == 7160000, timeout=20)
                 wait_for_cell(app, CALLSIGN_OF_FREEDV, FREQUENCY,
-                              lambda text: text.replace(",", "").split(" ")[0] == "7.1570")
+                              lambda text: text.replace(",", "").split(" ")[0] == "7.1600")
 
                 stop_modem(app)
                 quit_and_check_log(app, with_hamlib=True)
@@ -3472,9 +3471,8 @@ def test_sideband_analog():
 def test_sideband_follow_analog():
     """Going to a station on the sideband it's on, then switching to analog on
     a band where analog is on the other one (a USB station on 40 m): the radio
-    goes to the sideband usual for analog there, 3 kHz up to stay on the
-    stretch of band it was hearing, and back to the station's sideband and
-    frequency when digital comes back."""
+    goes to the sideband usual for analog there, on the same frequency, and
+    back to the station's sideband when digital comes back."""
     with ReporterServer() as server:
         # USB on 40 m, where analog is on LSB.
         k1abc = server.station("K1ABC", "FN42")
@@ -3507,15 +3505,13 @@ def test_sideband_follow_analog():
                 app.wait_until(lambda: app.get("main.textModeStatus")["label"] == "USB-D", timeout=15,
                                description="the mode shown to be USB-D")
 
-                # Analog: LSB, as everywhere on 40 m, 3 kHz up from where the
-                # digital signal was. FreeDV isn't listed while in analog.
+                # Analog: LSB, as everywhere on 40 m, on the same frequency. FreeDV isn't listed while in analog.
                 app.click("main.btnAnalog")
-                wait_for_radio(7180000, "LSB", "Radio after switching to analog on a USB station on 40 m")
+                wait_for_radio(7177000, "LSB", "Radio after switching to analog on a USB station on 40 m")
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV not in viewer.callsigns(), timeout=20,
                                description="FreeDV to be hidden from the server")
 
-                # Back to digital: the shift's undone and their sideband
-                # comes back, which is what the server's told too.
+                # Back to digital: their sideband comes back, which is what the server's told too.
                 app.click("main.btnAnalog")
                 wait_for_radio(7177000, "PKTUSB", "Radio after switching back to digital")
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV in viewer.callsigns(), timeout=20,
